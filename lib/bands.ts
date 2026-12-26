@@ -40,6 +40,22 @@ const BANDS: Band[] = [
   },
 ];
 
+/** What a student of each class can follow. Index 0 is Class 1. */
+const DEPTH: string[] = [
+  "Can read very little. Sentences of at most 6 words. Only things they can see or touch. No science words at all. Numbers up to 20.",
+  "Reads short sentences of at most 8 words. Only things they can see or touch. No science words. Numbers up to 100.",
+  "Knows simple facts about plants, animals, food and water. Sentences of at most 9 words. At most one new word, explained at once.",
+  "Can follow a simple cause and effect. Sentences of at most 10 words. At most one new word, explained at once. Simple fractions as parts of a thing.",
+  "Can follow two causes together. At most two new subject words, each explained in plain words. Fractions and decimals are fine.",
+  "Is starting real science and maths. Name the process and say in plain words what it means. No formulas.",
+  "Knows basic process names. Say how one thing leads to the next. A word equation or simple formula is fine.",
+  "Is ready for reasons, not only facts. Say why it happens. Simple formulas and symbols are fine.",
+  "Uses exact terms and simple laws. Give the formula or word equation, and say what each part means.",
+  "Is preparing for the Class 10 board exam. Use exact terms, a balanced equation or formula, and a point that exams often ask.",
+  "Has chosen a subject stream. Go into the mechanism, not only the result. Use correct symbols, units and conditions.",
+  "Is preparing for the Class 12 board and entrance exams. Give the full mechanism, conditions and limits, and a common exam trap.",
+];
+
 /** Whole number 1 to 12, or null. Accepts a numeric string. */
 export function normalizeClassLevel(value: unknown): number | null {
   const n = typeof value === "string" && value.trim() !== "" ? Number(value) : value;
@@ -54,5 +70,12 @@ export function bandForClass(classLevel: number): Band {
 }
 
 export function bandRule(classLevel: number): string {
-  return bandForClass(classLevel).rule;
+  return `${bandForClass(classLevel).rule} This student: ${DEPTH[classLevel - 1]}`;
+}
+
+/** Narration speed. Younger children need more time. */
+export function paceForClass(classLevel: number): number {
+  if (classLevel <= 2) return 0.8;
+  if (classLevel <= 5) return 0.88;
+  return 0.95;
 }

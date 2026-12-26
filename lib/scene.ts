@@ -125,7 +125,7 @@ type Raw = Record<string, unknown>;
 const isRaw = (v: unknown): v is Raw => !!v && typeof v === "object" && !Array.isArray(v);
 const list = (v: unknown): Raw[] => (Array.isArray(v) ? v.filter(isRaw) : []);
 const text = (v: unknown, max: number) =>
-  (typeof v === "string" ? v : "").replace(/[<>]/g, "").replace(/\s+/g, " ").trim().slice(0, max);
+  (typeof v === "string" ? v : "").replace(/[-=]+>/g, "→").replace(/[<>]/g, "").replace(/\s+/g, " ").trim().slice(0, max);
 const pick = <T extends string>(v: unknown, from: readonly T[], fallback: T): T =>
   from.includes(v as T) ? (v as T) : fallback;
 const whole = (v: unknown, min: number, max: number) =>

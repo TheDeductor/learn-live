@@ -12,7 +12,7 @@ const ring = (cx: number, cy: number, r: number) =>
 const oval = (cx: number, cy: number, rx: number, ry: number) =>
   `M ${cx - rx} ${cy} A ${rx} ${ry} 0 1 0 ${cx + rx} ${cy} A ${rx} ${ry} 0 1 0 ${cx - rx} ${cy} Z`;
 
-const CLOUD = "M 26 62 C 8 62 6 40 24 38 C 24 18 50 12 58 28 C 72 18 90 30 84 44 C 98 48 94 62 80 62 Z";
+const CLOUD = "M 26 86 C 8 86 6 64 24 62 C 24 42 50 36 58 52 C 72 42 90 54 84 68 C 98 72 94 86 80 86 Z";
 
 export const ICONS = {
   sun: [
@@ -23,7 +23,7 @@ export const ICONS = {
   ],
   cloud: [
     p(CLOUD, "blue", "normal", true),
-    p("M 34 44 C 38 38 44 38 48 42 M 62 40 C 68 36 74 38 76 44", "blue", "fine"),
+    p("M 34 68 C 38 62 44 62 48 66 M 62 64 C 68 60 74 62 76 68", "blue", "fine"),
   ],
   rain: [
     p("M 26 52 C 8 52 6 32 24 30 C 24 10 50 6 58 20 C 72 12 90 22 84 36 C 98 40 94 52 80 52 Z", "grey", "normal", true),

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bandForClass, bandRule, normalizeClassLevel } from "@/lib/bands";
+import { bandForClass, bandRule, normalizeClassLevel, paceForClass } from "@/lib/bands";
 
 describe("normalizeClassLevel", () => {
   it("accepts whole numbers from 1 to 12", () => {
@@ -33,6 +33,17 @@ describe("class bands", () => {
     expect(bandForClass(7).stepsMax).toBe(5);
     expect(bandForClass(10).stepsMin).toBe(5);
     expect(bandForClass(10).stepsMax).toBe(6);
+  });
+
+  it("gives every class its own guidance", () => {
+    const rules = Array.from({ length: 12 }, (_, i) => bandRule(i + 1));
+    expect(new Set(rules).size).toBe(12);
+    expect(rules.join()).not.toContain("undefined");
+  });
+
+  it("speaks more slowly to younger children", () => {
+    expect(paceForClass(1)).toBeLessThan(paceForClass(4));
+    expect(paceForClass(4)).toBeLessThan(paceForClass(9));
   });
 
   it("writes a band rule for every class", () => {

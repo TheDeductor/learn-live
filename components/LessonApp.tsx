@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEv
 import Board, { type BoardDrawing } from "./Board";
 import Handwriting from "./Handwriting";
 import HeroSketch from "./HeroSketch";
+import { bandForClass, paceForClass, type BandId } from "@/lib/bands";
 import MicButton from "./MicButton";
 import Teacher, { type TeacherMood } from "./Teacher";
 import {
@@ -78,12 +79,36 @@ const STAGE_OF: Record<Phase, number> = {
   done: 3,
 };
 
-const EXAMPLES: Record<LangCode, string[]> = {
-  "hi-IN": ["पौधों को धूप क्यों चाहिए?", "बारिश कैसे होती है?", "1/2 + 1/4 कितना होता है?"],
-  "te-IN": ["మొక్కలకు సూర్యకాంతి ఎందుకు కావాలి?", "వర్షం ఎలా పడుతుంది?", "1/2 + 1/4 ఎంత?"],
-  "ta-IN": ["தாவரங்களுக்கு சூரிய ஒளி ஏன் தேவை?", "மழை எப்படி பெய்கிறது?", "1/2 + 1/4 எவ்வளவு?"],
-  "en-IN": ["Why do plants need sunlight?", "How does rain form?", "What is 1/2 + 1/4?"],
+/** Starter doubts that suit the class, in the lesson language. */
+const EXAMPLES: Record<BandId, Record<LangCode, string[]>> = {
+  primary: {
+    "hi-IN": ["पौधों को धूप क्यों चाहिए?", "बारिश कैसे होती है?", "1/2 + 1/4 कितना होता है?"],
+    "te-IN": ["మొక్కలకు సూర్యకాంతి ఎందుకు కావాలి?", "వర్షం ఎలా పడుతుంది?", "1/2 + 1/4 ఎంత?"],
+    "ta-IN": ["தாவரங்களுக்கு சூரிய ஒளி ஏன் தேவை?", "மழை எப்படி பெய்கிறது?", "1/2 + 1/4 எவ்வளவு?"],
+    "en-IN": ["Why do plants need sunlight?", "How does rain form?", "What is 1/2 + 1/4?"],
+  },
+  middle: {
+    "hi-IN": ["प्रकाश संश्लेषण कैसे होता है?", "बल्ब कैसे जलता है?", "दिन और रात क्यों होते हैं?"],
+    "te-IN": ["కిరణజన్య సంయోగక్రియ ఎలా జరుగుతుంది?", "బల్బు ఎలా వెలుగుతుంది?", "పగలు, రాత్రి ఎందుకు వస్తాయి?"],
+    "ta-IN": ["ஒளிச்சேர்க்கை எப்படி நடக்கிறது?", "பல்பு எப்படி எரிகிறது?", "பகல், இரவு ஏன் வருகின்றன?"],
+    "en-IN": ["How does photosynthesis work?", "How does a bulb light up?", "Why do we have day and night?"],
+  },
+  senior: {
+    "hi-IN": ["ओम का नियम क्या है?", "अम्ल और क्षार मिलने पर क्या होता है?", "माँग वक्र नीचे क्यों ढलता है?"],
+    "te-IN": ["ఓమ్ నియమం అంటే ఏమిటి?", "ఆమ్లం, క్షారం కలిస్తే ఏమవుతుంది?", "డిమాండ్ రేఖ కిందికి ఎందుకు వాలుతుంది?"],
+    "ta-IN": ["ஓம் விதி என்றால் என்ன?", "அமிலமும் காரமும் சேர்ந்தால் என்ன ஆகும்?", "தேவை வளைவு ஏன் கீழே சரிகிறது?"],
+    "en-IN": ["What is Ohm's law?", "What happens when an acid meets a base?", "Why does the demand curve slope down?"],
+  },
 };
+
+/** What the class choice changes, shown beside it. */
+const CLASS_NOTE: Record<BandId, string> = {
+  primary: "Short steps, easy words and a slower voice",
+  middle: "Everyday examples, with new words explained",
+  senior: "Exact terms, formulas and an exam-style question",
+};
+
+type Doubt = { q: string; a: string };
 
 /** Said aloud after a wrong answer, in the lesson language. */
 const TRY_AGAIN: Record<LangCode, string> = {
@@ -108,6 +133,7 @@ type TtsResponse = { audioBase64: string; mime?: string };
 type AudioState = "idle" | "loading" | "playing" | "ended" | "fallback" | "blocked";
 
 type SavedLessonState = {
+  levelNow: number | null;
   classLevel: number;
   lang: LangCode;
   topic: string;
@@ -245,7 +271,14 @@ function Writing({ topic, title, note }: { topic?: string; title: string; note?:
 }
 
 export default function LessonApp() {
-  const [classLevel, setClassLevel] = useState(7);
+  const [myClass, setMyClass] = useState(7);
+  // Set only while a topic is being taught again at another level.
+  const [levelNow, setLevelNow] = useState<number | null>(null);
+  const classLevel = levelNow ?? myClass;
+  const [askOpen, setAskOpen] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const [doubt, setDoubt] = useState("");
+  const [doubts, setDoubts] = useState<Doubt[]>([]);
   const [lang, setLang] = useState<LangCode>("hi-IN");
   const [topic, setTopic] = useState("");
   const [phase, setPhase] = useState<Phase>("start");
@@ -331,9 +364,11 @@ export default function LessonApp() {
 
   const fetchTtsAudio = useCallback(
     (text: string, myRun: number): Promise<string | null> => {
-      const trimmed = text.trim().slice(0, TTS_MAX_CHARS);
+      // An arrow in an equation is a short pause when spoken.
+      const trimmed = text.replace(/→/g, ",").trim().slice(0, TTS_MAX_CHARS);
       if (!trimmed) return Promise.resolve(null);
-      const cacheKey = `${lang}|${trimmed}`;
+      const pace = paceForClass(classLevel);
+      const cacheKey = `${lang}|${pace}|${trimmed}`;
       const cached = ttsCacheRef.current.get(cacheKey);
       if (cached) {
         ttsCacheRef.current.delete(cacheKey);
@@ -349,7 +384,7 @@ export default function LessonApp() {
           const res = await fetch("/api/speech/tts", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ text: trimmed, lang }),
+            body: JSON.stringify({ text: trimmed, lang, pace }),
           });
           if (!res.ok) return null;
           const data = (await res.json()) as Partial<TtsResponse>;
@@ -374,7 +409,7 @@ export default function LessonApp() {
       ttsInFlightRef.current.set(cacheKey, promise);
       return promise;
     },
-    [lang, light],
+    [classLevel, lang, light],
   );
 
   const stopDocPolling = useCallback(() => {
@@ -399,8 +434,9 @@ export default function LessonApp() {
         if (raw) {
           const s = JSON.parse(raw) as Partial<SavedLessonState>;
           if (typeof s.classLevel === "number" && s.classLevel >= 1 && s.classLevel <= 12) {
-            setClassLevel(s.classLevel);
+            setMyClass(s.classLevel);
           }
+          if (typeof s.levelNow === "number" && s.levelNow >= 1 && s.levelNow <= 12) setLevelNow(s.levelNow);
           if (typeof s.lang === "string" && LANGS.some((l) => l.code === s.lang)) {
             setLang(s.lang as LangCode);
           }
@@ -444,7 +480,8 @@ export default function LessonApp() {
       return;
     }
     const payload: SavedLessonState = {
-      classLevel,
+      classLevel: myClass,
+      levelNow,
       lang,
       topic,
       phase,
@@ -469,7 +506,8 @@ export default function LessonApp() {
       // Ignore quota errors on large SVG drawings.
     }
   }, [
-    classLevel,
+    myClass,
+    levelNow,
     lang,
     topic,
     phase,
@@ -489,11 +527,20 @@ export default function LessonApp() {
     docTruncated,
   ]);
 
+  const closeAsk = useCallback(() => {
+    setAskOpen(false);
+    setAsking(false);
+    setDoubt("");
+    setDoubts([]);
+  }, []);
+
   const resetLesson = useCallback(
     (keepTopic = false) => {
       runId.current += 1;
       stopStepPlayback();
       stopDocPolling();
+      closeAsk();
+      setLevelNow(null);
       setPhase("start");
       setPlan(null);
       setTeacherLine(null);
@@ -525,7 +572,7 @@ export default function LessonApp() {
       }
       window.setTimeout(() => topicRef.current?.focus(), 0);
     },
-    [pageText, stopDocPolling, stopStepPlayback],
+    [closeAsk, pageText, stopDocPolling, stopStepPlayback],
   );
 
   const totalSteps = drawing ? (drawing.kind === "svg" ? drawing.steps.length : drawing.captions.length) : 0;
@@ -533,7 +580,8 @@ export default function LessonApp() {
   const keyterms = extractKeytermsFromPlan(plan);
 
   useEffect(() => {
-    // No speech is requested while the Voice switch is off.
+    // No speech is requested while the Voice switch is off, or while the student asks a doubt.
+    if (askOpen) return;
     if (phase !== "board" || !drawing || totalSteps === 0 || !voiceOn) return;
 
     let cancelled = false;
@@ -614,11 +662,12 @@ export default function LessonApp() {
       cancelled = true;
       stopStepPlayback();
     };
-  }, [phase, step, drawing, totalSteps, voiceOn, replayNonce, fetchTtsAudio, followWords, stopStepPlayback]);
+  }, [phase, step, drawing, totalSteps, voiceOn, askOpen, replayNonce, fetchTtsAudio, followWords, stopStepPlayback]);
 
   // Everything the teacher says outside the drawing: her question, the check and the result.
   let spokenLine = "";
-  if (phase === "collect" || phase === "notice") spokenLine = teacherLine ?? "";
+  if (askOpen) spokenLine = doubts[doubts.length - 1]?.a ?? "";
+  else if (phase === "collect" || phase === "notice") spokenLine = teacherLine ?? "";
   else if (phase === "check") spokenLine = plan?.check.question ?? "";
   else if (phase === "done" && outcome === "wrong") spokenLine = TRY_AGAIN[lang];
   else if (phase === "done") spokenLine = (whySaid ? recap : plan?.check.why) ?? "";
@@ -706,7 +755,11 @@ export default function LessonApp() {
     }
   }
 
-  function appendTranscript(target: "topic" | "answer", text: string) {
+  function appendTranscript(target: "topic" | "answer" | "doubt", text: string) {
+    if (target === "doubt") {
+      setDoubt((prev) => (prev.trim() ? `${prev.trim()} ${text}` : text));
+      return;
+    }
     if (target === "topic") {
       setTopic((prev) => (prev.trim() ? `${prev.trim()} ${text}` : text));
       window.setTimeout(() => topicRef.current?.focus(), 0);
@@ -847,8 +900,13 @@ export default function LessonApp() {
     }
   }
 
-  async function handleStart(e: FormEvent<HTMLFormElement>) {
+  function handleStart(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    void startLesson(null);
+  }
+
+  /** `level` teaches this topic at another class, without changing the student's own class. */
+  async function startLesson(level: number | null) {
     if (docReading) {
       setError("Wait for the page to finish reading, or click Cancel.");
       return;
@@ -867,6 +925,8 @@ export default function LessonApp() {
     const myRun = ++runId.current;
     setError(null);
     setConsentWarn(false);
+    closeAsk();
+    setLevelNow(level);
     setPhase("planning");
     setLit({ ...EMPTY_LIT, docai: page.length >= 2 });
     setPlan(null);
@@ -884,7 +944,7 @@ export default function LessonApp() {
     try {
       const res = await postJson<{ plan: LessonPlan }>("/api/lesson", {
         mode: "plan",
-        classLevel,
+        classLevel: level ?? myClass,
         lang,
         input: combinedInput,
       });
@@ -1038,7 +1098,44 @@ export default function LessonApp() {
     else goCheck();
   }
 
+  async function sendDoubt(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const q = doubt.trim();
+    if (!plan || asking) return;
+    if (!q) {
+      setError("Write your question first.");
+      return;
+    }
+    const myRun = runId.current;
+    setError(null);
+    setAsking(true);
+    const onBoard = drawing ? stepCaptionAt(drawing, step) : "";
+    try {
+      const res = await postJson<ChatResponse>("/api/chat", {
+        classLevel,
+        lang,
+        plan,
+        messages: [
+          ...doubts.slice(-2).flatMap((d) => [
+            { role: "user", content: d.q },
+            { role: "assistant", content: d.a },
+          ]),
+          { role: "user", content: `The board now shows: "${onBoard}"\nMy question: ${q}` },
+        ],
+      });
+      if (runId.current !== myRun) return;
+      light("sarvam105b");
+      setDoubts((all) => [...all, { q, a: res.reply }]);
+      setDoubt("");
+    } catch (err) {
+      if (runId.current === myRun) setError(messageOf(err));
+    } finally {
+      if (runId.current === myRun) setAsking(false);
+    }
+  }
+
   function goCheck() {
+    closeAsk();
     setError(null);
     setOutcome(null);
     setPhase("check");
@@ -1141,8 +1238,8 @@ export default function LessonApp() {
               id="class-select"
               name="classLevel"
               className={styles.select}
-              value={classLevel}
-              onChange={(e) => setClassLevel(Number(e.target.value))}
+              value={myClass}
+              onChange={(e) => setMyClass(Number(e.target.value))}
             >
               {CLASSES.map((n) => (
                 <option key={n} value={n}>
@@ -1150,6 +1247,9 @@ export default function LessonApp() {
                 </option>
               ))}
             </select>
+            <span className={styles.classNote} aria-live="polite">
+              {CLASS_NOTE[bandForClass(myClass).id]}
+            </span>
           </label>
           <fieldset className={styles.langs}>
             <legend className={styles.fieldLabel}>Teach me in</legend>
@@ -1193,7 +1293,7 @@ export default function LessonApp() {
           {!topic.trim() && pageText === null && !docReading && (
             <div className={styles.examples}>
               <span className={styles.examplesLabel}>Or try one of these</span>
-              {EXAMPLES[lang].map((example) => (
+              {EXAMPLES[bandForClass(myClass).id][lang].map((example) => (
                 <button
                   key={example}
                   type="button"
@@ -1520,6 +1620,24 @@ export default function LessonApp() {
             <button type="button" className={styles.btnPrimary} onClick={() => resetLesson(false)}>
               Try another topic
             </button>
+            <button type="button" className={styles.btnGhost} onClick={() => setAskOpen(true)}>
+              Ask a question
+            </button>
+          </div>
+          <div className={styles.again}>
+            {classLevel > 1 && (
+              <button type="button" className={styles.btnText} onClick={() => startLesson(Math.max(1, classLevel - 3))}>
+                Teach it simpler
+              </button>
+            )}
+            {classLevel < 12 && (
+              <button type="button" className={styles.btnText} onClick={() => startLesson(Math.min(12, classLevel + 3))}>
+                Go deeper
+              </button>
+            )}
+            <button type="button" className={styles.btnText} onClick={() => window.print()}>
+              Print or save my notes
+            </button>
           </div>
         </>
       ) : (
@@ -1540,14 +1658,90 @@ export default function LessonApp() {
       );
   }
 
+  const canAsk = plan !== null && (phase === "board" || (phase === "done" && outcome === "correct"));
+  if (canAsk && askOpen) {
+    const last = doubts[doubts.length - 1];
+    panel = (
+      <form className={styles.form} onSubmit={sendDoubt}>
+        <label className={styles.panelTitle} htmlFor="doubt-input">
+          Ask the teacher
+        </label>
+        {last && (
+          <div className={styles.reply}>
+            <p className={styles.label}>{last.q}</p>
+            <p className={styles.recapText} aria-live="polite">
+              <Handwriting text={last.a} now={wordNow} />
+            </p>
+          </div>
+        )}
+        <textarea
+          id="doubt-input"
+          name="doubt"
+          className={styles.textarea}
+          rows={2}
+          maxLength={500}
+          value={doubt}
+          onChange={(e) => setDoubt(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+              e.preventDefault();
+              e.currentTarget.form?.requestSubmit();
+            }
+          }}
+          placeholder={last ? "Ask one more thing" : "What is not clear?"}
+          autoFocus
+        />
+        {errorLine}
+        {consentLine}
+        <div className={styles.actions}>
+          <button type="submit" className={styles.btnPrimary} disabled={asking}>
+            {asking ? "Thinking" : "Ask"}
+          </button>
+          <MicButton
+            lang={lang}
+            consent={consent}
+            onRequireConsent={requireConsent}
+            keyterms={keyterms}
+            idleLabel="Speak"
+            onTranscript={(text) => appendTranscript("doubt", text)}
+            onListen={stopStepPlayback}
+            onSaarasUsed={() => light("saaras")}
+            onError={setError}
+          />
+        </div>
+        <button
+          type="button"
+          className={styles.btnText}
+          onClick={() => {
+            closeAsk();
+            setError(null);
+          }}
+        >
+          {phase === "board" ? "Back to the drawing" : "Close"}
+        </button>
+      </form>
+    );
+  } else if (phase === "board") {
+    panel = (
+      <>
+        {panel}
+        <div className={styles.actions}>
+          <button type="button" className={styles.btnGhost} onClick={() => setAskOpen(true)}>
+            Ask about this step
+          </button>
+        </div>
+      </>
+    );
+  }
+
   // ---------- the teacher ----------
 
   let mood: TeacherMood = "idle";
-  if (phase === "planning" || phase === "judging" || phase === "drawing") mood = "thinking";
+  if (phase === "planning" || phase === "judging" || phase === "drawing" || asking) mood = "thinking";
   else if (audioState === "playing") mood = "talking";
   else if (phase === "done" && outcome === "correct") mood = "happy";
 
-  const canSpeak = voiceOn && (phase === "board" || spokenLine !== "");
+  const canSpeak = voiceOn && ((phase === "board" && !askOpen) || spokenLine !== "");
   const voiceNote = !canSpeak
     ? ""
     : audioState === "loading"
@@ -1641,6 +1835,19 @@ export default function LessonApp() {
           </section>
         )}
       </main>
+
+      {phase === "done" && plan && drawing && (
+        <div className={styles.notes} lang={lang}>
+          <h2>What the teacher said</h2>
+          <ol>
+            {Array.from({ length: totalSteps }, (_, i) => (
+              <li key={i}>{stepCaptionAt(drawing, i + 1)}</li>
+            ))}
+          </ol>
+          <h2>Remember this</h2>
+          <p>{recap ?? plan.check.why}</p>
+        </div>
+      )}
 
       <footer className={styles.band}>
         <p id="products-label">Sarvam AI used in this lesson</p>
