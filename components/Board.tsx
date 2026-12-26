@@ -13,10 +13,77 @@ type Props = {
   step: number;
 };
 
+type Box = { x1: number; y1: number; x2: number; y2: number };
+
+const FILLED_SHAPE_SELECTOR = "rect, circle, ellipse, polygon, path";
+
+function safeBBox(el: SVGGraphicsElement): Box | null {
+  try {
+    const r = el.getBBox();
+    if (!Number.isFinite(r.width) || !Number.isFinite(r.height) || (r.width === 0 && r.height === 0)) {
+      return null;
+    }
+    return { x1: r.x, y1: r.y, x2: r.x + r.width, y2: r.y + r.height };
+  } catch {
+    return null;
+  }
+}
+
+function boxesOverlap(a: Box, b: Box, pad = 0): boolean {
+  return a.x1 - pad < b.x2 && a.x2 + pad > b.x1 && a.y1 - pad < b.y2 && a.y2 + pad > b.y1;
+}
+
+function overlapArea(a: Box, b: Box): number {
+  const w = Math.min(a.x2, b.x2) - Math.max(a.x1, b.x1);
+  const h = Math.min(a.y2, b.y2) - Math.max(a.y1, b.y1);
+  return w > 0 && h > 0 ? w * h : 0;
+}
+
+function isOpaqueFill(el: Element): boolean {
+  const fill = (el.getAttribute("fill") ?? "").trim().toLowerCase();
+  if (!fill || fill === "none" || fill === "transparent") return false;
+  const opacity = el.getAttribute("fill-opacity");
+  if (opacity !== null && Number(opacity) <= 0.05) return false;
+  return true;
+}
+
+function groupMetrics(g: SVGGElement) {
+  const box = safeBBox(g);
+  const textBoxes: Box[] = [];
+  for (const t of Array.from(g.querySelectorAll("text"))) {
+    const b = safeBBox(t);
+    if (b) textBoxes.push(b);
+  }
+  const coverBoxes: Box[] = [...textBoxes];
+  for (const shape of Array.from(g.querySelectorAll(FILLED_SHAPE_SELECTOR))) {
+    if (!isOpaqueFill(shape)) continue;
+    const b = safeBBox(shape as SVGGraphicsElement);
+    if (b) coverBoxes.push(b);
+  }
+  return { box, textBoxes, coverBoxes };
+}
+
+function earlierCollidesWithLater(
+  earlier: ReturnType<typeof groupMetrics>,
+  later: ReturnType<typeof groupMetrics>,
+): boolean {
+  for (const tb of earlier.textBoxes) {
+    for (const cb of later.coverBoxes) {
+      if (boxesOverlap(tb, cb, 1)) return true;
+    }
+  }
+  if (earlier.box && later.box) {
+    const area = (earlier.box.x2 - earlier.box.x1) * (earlier.box.y2 - earlier.box.y1);
+    if (area > 0 && overlapArea(earlier.box, later.box) / area > 0.35) return true;
+  }
+  return false;
+}
+
 /**
- * Shows the notebook page. For an SVG drawing, only steps up to the current
- * step are visible: past and current steps stay, future steps are hidden.
- * data-dim="true" fades an earlier step; data-hide="true" hides it.
+ * Shows the notebook page. For an SVG drawing, steps up to the current step stay
+ * visible when they sit in separate areas; any earlier step whose text or box
+ * collides with a later visible step is automatically hidden so layers never
+ * stack into unreadable overlap.
  */
 export default function Board({ drawing, step }: Props) {
   const pageRef = useRef<HTMLDivElement>(null);
@@ -25,16 +92,43 @@ export default function Board({ drawing, step }: Props) {
     if (drawing.kind !== "svg") return;
     const root = pageRef.current?.querySelector("svg");
     if (!root) return;
-    const groups = Array.from(root.children).filter(
-      (el): el is SVGGElement => el.tagName.toLowerCase() === "g" && el.hasAttribute("data-step"),
-    );
-    for (const g of groups) {
+    const groups = Array.from(root.children)
+      .filter((el): el is SVGGElement => el.tagName.toLowerCase() === "g" && el.hasAttribute("data-step"))
+      .sort((a, b) => Number(a.getAttribute("data-step")) - Number(b.getAttribute("data-step")));
+
+    const keptLater: ReturnType<typeof groupMetrics>[] = [];
+    const opacities = new Map<SVGGElement, number>();
+
+    for (let i = groups.length - 1; i >= 0; i--) {
+      const g = groups[i];
       const n = Number(g.getAttribute("data-step"));
-      let opacity = 1;
-      if (n > step) opacity = 0;
-      else if (n < step && g.getAttribute("data-hide") === "true") opacity = 0;
-      else if (n < step && g.getAttribute("data-dim") === "true") opacity = 0.25;
+      if (n > step) {
+        opacities.set(g, 0);
+        continue;
+      }
+      if (n === step) {
+        opacities.set(g, 1);
+        keptLater.push(groupMetrics(g));
+        continue;
+      }
+      if (g.getAttribute("data-hide") === "true") {
+        opacities.set(g, 0);
+        continue;
+      }
+      const metrics = groupMetrics(g);
+      const collides = keptLater.some((later) => earlierCollidesWithLater(metrics, later));
+      if (collides) {
+        opacities.set(g, 0);
+        continue;
+      }
+      opacities.set(g, g.getAttribute("data-dim") === "true" ? 0.25 : 1);
+      keptLater.push(metrics);
+    }
+
+    for (const g of groups) {
+      const opacity = opacities.get(g) ?? 0;
       g.style.opacity = String(opacity);
+      g.style.pointerEvents = opacity === 0 ? "none" : "auto";
       g.style.transition = "opacity var(--speed) var(--ease)";
     }
   }, [drawing, step]);

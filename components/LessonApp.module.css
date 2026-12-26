@@ -60,6 +60,33 @@
   background: var(--paper-deep);
 }
 
+.voiceToggle {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1.5px solid var(--rule);
+  border-radius: var(--r-pill);
+  background: var(--paper);
+  color: var(--ink-soft);
+  font-size: var(--t-sm);
+  font-weight: 700;
+  white-space: nowrap;
+  transition:
+    background-color var(--speed) var(--ease),
+    border-color var(--speed) var(--ease),
+    color var(--speed) var(--ease);
+}
+
+.voiceToggle:hover {
+  background: var(--paper-deep);
+  border-color: var(--ink-soft);
+}
+
+.voiceToggleOn {
+  background: var(--pen-green-wash);
+  border-color: var(--pen-green);
+  color: var(--pen-green);
+}
+
 .strip {
   display: flex;
   align-items: center;
@@ -147,6 +174,56 @@
 .stepCountSolo {
   display: block;
   margin-inline: auto;
+}
+
+.audioBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--rule-soft);
+}
+
+.audioButtons {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.btnSmall {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 6px 14px;
+  border: 1.5px solid var(--rule);
+  border-radius: var(--r-pill);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: var(--t-sm);
+  font-weight: 700;
+  transition:
+    background-color var(--speed) var(--ease),
+    border-color var(--speed) var(--ease);
+}
+
+.btnSmall:hover:not(:disabled) {
+  background: var(--paper-deep);
+  border-color: var(--ink-soft);
+}
+
+.btnSmallOn {
+  background: var(--pen-green-wash);
+  border-color: var(--pen-green);
+  color: var(--pen-green);
+}
+
+.audioStatus {
+  font-size: var(--t-sm);
+  font-weight: 700;
+  color: var(--ink-soft);
 }
 
 .emptyBoard {
@@ -292,8 +369,39 @@
 .actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-3);
   margin-top: var(--space-2);
+}
+
+.consent {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-sm);
+  background: var(--paper-deep);
+  font-size: var(--t-sm);
+  line-height: 1.4;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+
+.consentWarn {
+  border-color: var(--pen-red);
+  background: var(--pen-red-wash);
+  color: var(--pen-red);
+  font-weight: 700;
+}
+
+.consentBox {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  flex: none;
+  accent-color: var(--ink);
 }
 
 .btnPrimary,

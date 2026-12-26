@@ -45,6 +45,10 @@
 
 .canvas :global(svg) text {
   font-family: var(--font-hand-stack);
+  paint-order: stroke;
+  stroke: var(--paper);
+  stroke-width: 2.5px;
+  stroke-linejoin: round;
 }
 
 .captionBar {

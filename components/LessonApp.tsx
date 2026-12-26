@@ -1,9 +1,16 @@
 "use client";
 
-import { useCallback, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import Board, { type BoardDrawing } from "./Board";
+import MicButton from "./MicButton";
 import { LANGS, type LangCode } from "@/lib/langs";
 import type { LessonPlan, Verdict } from "@/lib/types";
+import {
+  base64ToAudioUrl,
+  extractKeytermsFromPlan,
+  stepCaptionAt,
+  stepFallbackMs,
+} from "@/lib/voice";
 import styles from "./LessonApp.module.css";
 
 const PRODUCTS = [
@@ -46,6 +53,8 @@ type DrawResponse =
 
 type JudgeResponse = { verdict: Verdict; misconceptionId: string | null; confidence: number };
 type ChatResponse = { reply: string };
+type TtsResponse = { audioBase64: string; mime?: string };
+type AudioState = "idle" | "loading" | "playing" | "ended" | "fallback" | "blocked";
 
 async function postJson<T>(url: string, body: unknown): Promise<T> {
   let res: Response;
@@ -111,36 +120,236 @@ export default function LessonApp() {
   const [recap, setRecap] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [lit, setLit] = useState<Record<ProductKey, boolean>>({ ...EMPTY_LIT });
+  const [consent, setConsent] = useState(false);
+  const [consentWarn, setConsentWarn] = useState(false);
+  const [voiceOn, setVoiceOn] = useState(false);
+  const [audioState, setAudioState] = useState<AudioState>("idle");
+  const [replayNonce, setReplayNonce] = useState(0);
 
   const topicRef = useRef<HTMLTextAreaElement>(null);
+  const answerRef = useRef<HTMLTextAreaElement>(null);
+  const consentRef = useRef<HTMLInputElement>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const fallbackTimerRef = useRef<number | null>(null);
+  const ttsCacheRef = useRef<Map<string, string>>(new Map());
+  const ttsInFlightRef = useRef<Map<string, Promise<string | null>>>(new Map());
   const runId = useRef(0);
 
   const light = useCallback((key: ProductKey) => {
     setLit((prev) => (prev[key] ? prev : { ...prev, [key]: true }));
   }, []);
 
-  const resetLesson = useCallback((keepTopic = false) => {
-    runId.current += 1;
-    setPhase("start");
-    setPlan(null);
-    setTeacherLine(null);
-    setAnswer("");
-    setAnswersSoFar([]);
-    setProbeCount(0);
-    setVerdict(null);
-    setMisconceptionId(null);
-    setDrawing(null);
-    setStep(1);
-    setOutcome(null);
-    setRecap(null);
-    setError(null);
-    setLit({ ...EMPTY_LIT });
-    if (!keepTopic) setTopic("");
-    window.setTimeout(() => topicRef.current?.focus(), 0);
+  const stopStepPlayback = useCallback(() => {
+    if (fallbackTimerRef.current !== null) {
+      window.clearTimeout(fallbackTimerRef.current);
+      fallbackTimerRef.current = null;
+    }
+    const audio = audioRef.current;
+    if (audio) {
+      audio.onplaying = null;
+      audio.onended = null;
+      audio.onerror = null;
+      try {
+        audio.pause();
+      } catch {
+        // Ignore pause errors.
+      }
+      audioRef.current = null;
+    }
   }, []);
+
+  const fetchTtsAudio = useCallback(
+    (text: string, myRun: number): Promise<string | null> => {
+      const trimmed = text.trim();
+      if (!trimmed) return Promise.resolve(null);
+      const cacheKey = `${lang}|${trimmed}`;
+      const cached = ttsCacheRef.current.get(cacheKey);
+      if (cached) {
+        if (runId.current === myRun) light("bulbul");
+        return Promise.resolve(cached);
+      }
+      const inFlight = ttsInFlightRef.current.get(cacheKey);
+      if (inFlight) return inFlight;
+
+      const promise = (async () => {
+        try {
+          const res = await fetch("/api/speech/tts", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ text: trimmed, lang }),
+          });
+          if (!res.ok) return null;
+          const data = (await res.json()) as Partial<TtsResponse>;
+          if (typeof data.audioBase64 !== "string" || !data.audioBase64) return null;
+          const url = base64ToAudioUrl(data.audioBase64, data.mime || "audio/wav");
+          ttsCacheRef.current.set(cacheKey, url);
+          if (runId.current === myRun) light("bulbul");
+          return url;
+        } catch {
+          return null;
+        } finally {
+          ttsInFlightRef.current.delete(cacheKey);
+        }
+      })();
+
+      ttsInFlightRef.current.set(cacheKey, promise);
+      return promise;
+    },
+    [lang, light],
+  );
+
+  const resetLesson = useCallback(
+    (keepTopic = false) => {
+      runId.current += 1;
+      stopStepPlayback();
+      setPhase("start");
+      setPlan(null);
+      setTeacherLine(null);
+      setAnswer("");
+      setAnswersSoFar([]);
+      setProbeCount(0);
+      setVerdict(null);
+      setMisconceptionId(null);
+      setDrawing(null);
+      setStep(1);
+      setOutcome(null);
+      setRecap(null);
+      setError(null);
+      setAudioState("idle");
+      setConsentWarn(false);
+      setLit({ ...EMPTY_LIT });
+      if (!keepTopic) setTopic("");
+      window.setTimeout(() => topicRef.current?.focus(), 0);
+    },
+    [stopStepPlayback],
+  );
 
   const totalSteps = drawing ? (drawing.kind === "svg" ? drawing.steps.length : drawing.captions.length) : 0;
   const lastAnswer = answersSoFar[answersSoFar.length - 1] ?? "";
+  const keyterms = extractKeytermsFromPlan(plan);
+
+  useEffect(() => {
+    // Only request/play TTS audio when the user opts in via the Voice toggle.
+    if (phase !== "board" || !drawing || totalSteps === 0 || !voiceOn) return;
+
+    let cancelled = false;
+    const myRun = runId.current;
+    const currentStep = step;
+    const caption = stepCaptionAt(drawing, currentStep);
+    const nextCaption = currentStep < totalSteps ? stepCaptionAt(drawing, currentStep + 1) : "";
+
+    const scheduleAdvance = () => {
+      if (cancelled || currentStep >= totalSteps) return;
+      fallbackTimerRef.current = window.setTimeout(() => {
+        fallbackTimerRef.current = null;
+        if (cancelled) return;
+        setStep((s) => (s === currentStep ? s + 1 : s));
+      }, stepFallbackMs(caption));
+    };
+
+    if (!caption.trim()) {
+      scheduleAdvance();
+      return () => {
+        cancelled = true;
+        stopStepPlayback();
+      };
+    }
+
+    // Prefetch the next step's audio while the current step plays.
+    if (nextCaption.trim()) {
+      void fetchTtsAudio(nextCaption, myRun);
+    }
+
+    void (async () => {
+      await Promise.resolve();
+      if (cancelled) return;
+      setAudioState("loading");
+
+      const url = await fetchTtsAudio(caption, myRun);
+      if (cancelled) return;
+      if (!url) {
+        setAudioState("fallback");
+        scheduleAdvance();
+        return;
+      }
+
+      const audio = new Audio(url);
+      audioRef.current = audio;
+
+      audio.onplaying = () => {
+        if (!cancelled) setAudioState("playing");
+      };
+      audio.onended = () => {
+        if (cancelled) return;
+        setAudioState("ended");
+        if (currentStep < totalSteps) {
+          setStep((s) => (s === currentStep ? s + 1 : s));
+        }
+      };
+      audio.onerror = () => {
+        if (cancelled) return;
+        setAudioState("fallback");
+        scheduleAdvance();
+      };
+
+      try {
+        await audio.play();
+      } catch {
+        if (cancelled) return;
+        setAudioState("blocked");
+        scheduleAdvance();
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      stopStepPlayback();
+    };
+  }, [phase, step, drawing, totalSteps, voiceOn, replayNonce, fetchTtsAudio, stopStepPlayback]);
+
+  function requireConsent() {
+    setConsentWarn(true);
+    setError("Tick the parent/guardian consent box below before recording your voice.");
+    window.setTimeout(() => consentRef.current?.focus(), 0);
+  }
+
+  function handleConsentChange(checked: boolean) {
+    setConsent(checked);
+    if (checked) {
+      setConsentWarn(false);
+      setError((prev) =>
+        prev === "Tick the parent/guardian consent box below before recording your voice."
+          ? null
+          : prev,
+      );
+    }
+  }
+
+  function handleReplay() {
+    if (phase !== "board") return;
+    if (!voiceOn) setVoiceOn(true);
+    setReplayNonce((n) => n + 1);
+  }
+
+  function handleToggleVoice() {
+    setVoiceOn((on) => {
+      if (on) {
+        stopStepPlayback();
+        setAudioState("idle");
+      }
+      return !on;
+    });
+  }
+
+  function appendTranscript(target: "topic" | "answer", text: string) {
+    if (target === "topic") {
+      setTopic((prev) => (prev.trim() ? `${prev.trim()} ${text}` : text));
+      window.setTimeout(() => topicRef.current?.focus(), 0);
+    } else {
+      setAnswer((prev) => (prev.trim() ? `${prev.trim()} ${text}` : text));
+      window.setTimeout(() => answerRef.current?.focus(), 0);
+    }
+  }
 
   async function handleStart(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -359,6 +568,20 @@ export default function LessonApp() {
 
   let boardArea: ReactNode;
   if (drawing && (phase === "board" || phase === "check" || phase === "done")) {
+    const audioStatus = !voiceOn
+      ? "Voice off · click Listen to hear"
+      : audioState === "loading"
+        ? "Loading voice..."
+        : audioState === "playing"
+          ? "Speaking..."
+          : audioState === "fallback"
+            ? "Voice unavailable · reading timer"
+            : audioState === "blocked"
+              ? "Tap Replay to hear this step"
+              : audioState === "ended" && step === totalSteps
+                ? "Tap Check question when ready."
+                : "";
+
     boardArea = (
       <div className={styles.boardWrap}>
         <Board drawing={drawing} step={step} />
@@ -381,6 +604,30 @@ export default function LessonApp() {
             </span>
           )}
         </div>
+        {phase === "board" && (
+          <div className={styles.audioBar}>
+            <div className={styles.audioButtons}>
+              <button
+                type="button"
+                className={voiceOn ? `${styles.btnSmall} ${styles.btnSmallOn}` : styles.btnSmall}
+                onClick={handleToggleVoice}
+                aria-pressed={voiceOn}
+              >
+                {voiceOn ? "Voice on" : "Listen"}
+              </button>
+              {voiceOn && (
+                <button type="button" className={styles.btnSmall} onClick={handleReplay}>
+                  Replay
+                </button>
+              )}
+            </div>
+            {audioStatus && (
+              <span className={styles.audioStatus} aria-live="polite">
+                {audioStatus}
+              </span>
+            )}
+          </div>
+        )}
       </div>
     );
   } else if (phase === "drawFailed") {
@@ -461,8 +708,27 @@ export default function LessonApp() {
             onChange={(e) => setTopic(e.target.value)}
             placeholder="Example: Why do plants need sunlight?"
           />
-          <p className={styles.hint}>Type in any language. A guess or a half question is fine.</p>
+          <p className={styles.hint}>Type or speak in any language. You can edit the words before starting.</p>
+          <label className={consentWarn ? `${styles.consent} ${styles.consentWarn}` : styles.consent}>
+            <input
+              ref={consentRef}
+              type="checkbox"
+              className={styles.consentBox}
+              checked={consent}
+              onChange={(e) => handleConsentChange(e.target.checked)}
+            />
+            <span>For a student under 18: my parent or guardian knows and agrees to voice recording.</span>
+          </label>
           <div className={styles.actions}>
+            <MicButton
+              lang={lang}
+              consent={consent}
+              onRequireConsent={requireConsent}
+              idleLabel="Speak topic"
+              onTranscript={(text) => appendTranscript("topic", text)}
+              onSaarasUsed={() => light("saaras")}
+              onError={setError}
+            />
             <button type="submit" className={styles.btnPrimary}>
               Start lesson
             </button>
@@ -509,15 +775,38 @@ export default function LessonApp() {
           </label>
           <textarea
             id="answer-input"
+            ref={answerRef}
             className={styles.textarea}
             rows={4}
             maxLength={1500}
             value={answer}
             onChange={(e) => setAnswer(e.target.value)}
-            placeholder="Write what you think, in your own words."
+            placeholder="Write what you think, or speak and edit your words here."
           />
-          <p className={styles.hint}>Even a guess is fine.</p>
+          <p className={styles.hint}>Even a guess is fine. Spoken words appear here so you can edit them first.</p>
+          {!consent && (
+            <label className={consentWarn ? `${styles.consent} ${styles.consentWarn}` : styles.consent}>
+              <input
+                ref={consentRef}
+                type="checkbox"
+                className={styles.consentBox}
+                checked={consent}
+                onChange={(e) => handleConsentChange(e.target.checked)}
+              />
+              <span>For a student under 18: my parent or guardian knows and agrees to voice recording.</span>
+            </label>
+          )}
           <div className={styles.actions}>
+            <MicButton
+              lang={lang}
+              consent={consent}
+              onRequireConsent={requireConsent}
+              keyterms={keyterms}
+              idleLabel="Speak answer"
+              onTranscript={(text) => appendTranscript("answer", text)}
+              onSaarasUsed={() => light("saaras")}
+              onError={setError}
+            />
             <button type="submit" className={styles.btnPrimary}>
               Send answer
             </button>
@@ -654,6 +943,15 @@ export default function LessonApp() {
               ))}
             </select>
           </label>
+          <button
+            type="button"
+            className={voiceOn ? `${styles.voiceToggle} ${styles.voiceToggleOn}` : styles.voiceToggle}
+            onClick={handleToggleVoice}
+            aria-pressed={voiceOn}
+            title="Turn teacher voice on or off (saves credits when off)"
+          >
+            {voiceOn ? "Voice: On" : "Voice: Off"}
+          </button>
           {lessonActive && (
             <button type="button" className={styles.btnGhost} onClick={() => resetLesson(false)}>
               New lesson

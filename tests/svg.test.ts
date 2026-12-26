@@ -97,10 +97,10 @@ describe("validateSvg: structure", () => {
     expect(errorsOf(raw).join(" ")).toContain("direct child");
   });
 
-  it("needs a caption on every step, max 220 chars", () => {
+  it("needs a caption on every step, max 160 chars", () => {
     expect(errorsOf(makeSvg().replace(' data-caption="Step 1: plants make food."', "")).join(" ")).toContain("data-caption");
-    const long = "x".repeat(221);
-    expect(errorsOf(makeSvg({ captions: [long, "Two.", "Three."] })).join(" ")).toContain("longer than 220");
+    const long = "x".repeat(161);
+    expect(errorsOf(makeSvg({ captions: [long, "Two.", "Three."] })).join(" ")).toContain("longer than 160");
   });
 
   it("limits text labels per step", () => {
@@ -144,5 +144,54 @@ describe("validateSvg: fix step rule", () => {
 
   it("forbids a fix step when there is no misconception", () => {
     expect(errorsOf(makeSvg({ fix: true }), false).join(" ")).toContain("do not use data-fix");
+  });
+});
+
+describe("validateSvg: overlap checks", () => {
+  it("rejects overlapping text inside the same step", () => {
+    const raw = makeSvg().replace(
+      ">Step 1</text>",
+      '>Step 1</text><text x="32" y="80" font-size="14" fill="#1a1a19">Overlap</text>',
+    );
+    expect(errorsOf(raw).join(" ")).toContain("overlaps");
+  });
+
+  it("rejects overlapping text across steps unless the earlier step uses data-hide", () => {
+    const overlapping = makeSvg().replace(
+      '<text x="30" y="118"',
+      '<text x="30" y="78"',
+    );
+    expect(errorsOf(overlapping).join(" ")).toContain("overlaps step 2");
+
+    const hidden = overlapping.replace(
+      'data-step="1"',
+      'data-step="1" data-hide="true"',
+    );
+    expect(errorsOf(hidden)).toEqual([]);
+  });
+
+  it("rejects a later step filled shape that covers an earlier step's text", () => {
+    const raw = makeSvg().replace(
+      '<rect x="20" y="100" width="120" height="28" stroke="#1a1a19" stroke-width="2"/>',
+      '<rect x="20" y="62" width="160" height="40" fill="#f5dcd4" stroke="#c2412d" stroke-width="2"/>',
+    );
+    expect(errorsOf(raw).join(" ")).toContain("filled shape covers step 1 text");
+
+    const hidden = raw.replace('data-step="1"', 'data-step="1" data-hide="true"');
+    expect(errorsOf(hidden)).toEqual([]);
+  });
+
+  it("respects text-anchor middle for bounds checking", () => {
+    const centered = makeSvg().replace(
+      '<text x="30" y="78" font-size="14" fill="#1a1a19">Step 1</text>',
+      '<text x="160" y="78" font-size="14" text-anchor="middle" fill="#1a1a19">Centered label</text>',
+    );
+    expect(errorsOf(centered)).toEqual([]);
+
+    const overflowing = makeSvg().replace(
+      '<text x="30" y="78" font-size="14" fill="#1a1a19">Step 1</text>',
+      '<text x="305" y="78" font-size="14" text-anchor="middle" fill="#1a1a19">Way too wide</text>',
+    );
+    expect(errorsOf(overflowing).join(" ")).toContain("outside the frame");
   });
 });

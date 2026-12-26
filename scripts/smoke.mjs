@@ -229,8 +229,8 @@ const tests = {
 
   // 5. Bulbul: one short Hindi line.
   bulbul: async () => {
-    const model = process.env.BULBUL_MODEL || "bulbul:v3";
-    const speaker = process.env.BULBUL_SPEAKER || "ishita";
+    const model = process.env.BULBUL_MODEL || "bulbul:v4-flash";
+    const speaker = process.env.BULBUL_SPEAKER || "ishita_hi_edtech";
     const data = await api("bulbul", "POST", "/text-to-speech", {
       json: {
         text: "नमस्ते, यह एक छोटा परीक्षण है।",

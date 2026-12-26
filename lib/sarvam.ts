@@ -2,6 +2,9 @@ export const SARVAM_BASE = "https://api.sarvam.ai";
 export const DEEPSEEK_MODEL = "deepseekv4.1-flash-1214";
 export const CHAT_MODEL = "sarvam-105b-conversations";
 export const PRISM_MODEL = "sarvam-prism";
+export const STT_MODEL = "saaras:v4";
+export const TTS_MODEL = "bulbul:v4-flash";
+export const DEFAULT_TTS_SPEAKER = "ishita_hi_edtech";
 
 export type ErrorCode = "MISSING_KEY" | "NO_CREDITS" | "RATE_LIMIT" | "TIMEOUT" | "UPSTREAM" | "BAD_INPUT";
 
@@ -35,19 +38,22 @@ function retryBaseMs(): number {
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-export type SarvamJsonOptions = {
+export type SarvamRequestOptions = {
   method?: "GET" | "POST";
-  json?: unknown;
   timeoutMs?: number;
   /** Extra tries after the first call. Default 2. */
   retries?: number;
 };
 
-/**
- * Server-side JSON call to Sarvam with a timeout and retry on 429/502/503/504
- * and on network errors. Never call this from client code: the key stays on the server.
- */
-export async function sarvamJson<T>(path: string, options: SarvamJsonOptions = {}): Promise<T> {
+export type SarvamJsonOptions = SarvamRequestOptions & {
+  json?: unknown;
+};
+
+async function sarvamRequest<T>(
+  path: string,
+  buildInit: (key: string) => RequestInit,
+  options: SarvamRequestOptions = {},
+): Promise<T> {
   const key = getApiKey();
   if (!key) {
     throw new SarvamError("MISSING_KEY", "The server has no Sarvam key. Add SARVAM_API_KEY to .env.local.", {
@@ -65,12 +71,7 @@ export async function sarvamJson<T>(path: string, options: SarvamJsonOptions = {
     let res: Response;
     try {
       res = await fetch(SARVAM_BASE + path, {
-        method: options.method ?? "POST",
-        headers: {
-          "api-subscription-key": key,
-          "Content-Type": "application/json",
-        },
-        body: options.json === undefined ? undefined : JSON.stringify(options.json),
+        ...buildInit(key),
         signal: AbortSignal.timeout(timeoutMs),
       });
     } catch (err) {
@@ -117,6 +118,47 @@ export async function sarvamJson<T>(path: string, options: SarvamJsonOptions = {
   }
 
   throw lastError ?? new SarvamError("UPSTREAM", "Sarvam could not answer this request.");
+}
+
+/**
+ * Server-side JSON call to Sarvam with a timeout and retry on 429/502/503/504
+ * and on network errors. Never call this from client code: the key stays on the server.
+ */
+export async function sarvamJson<T>(path: string, options: SarvamJsonOptions = {}): Promise<T> {
+  return sarvamRequest<T>(
+    path,
+    (key) => ({
+      method: options.method ?? "POST",
+      headers: {
+        "api-subscription-key": key,
+        "Content-Type": "application/json",
+      },
+      body: options.json === undefined ? undefined : JSON.stringify(options.json),
+    }),
+    options,
+  );
+}
+
+/**
+ * Server-side multipart/form-data call to Sarvam. Leaves Content-Type unset so fetch
+ * emits the multipart boundary automatically.
+ */
+export async function sarvamForm<T>(
+  path: string,
+  form: FormData,
+  options: SarvamRequestOptions = {},
+): Promise<T> {
+  return sarvamRequest<T>(
+    path,
+    (key) => ({
+      method: options.method ?? "POST",
+      headers: {
+        "api-subscription-key": key,
+      },
+      body: form,
+    }),
+    options,
+  );
 }
 
 export function badInput(message: string): Response {
