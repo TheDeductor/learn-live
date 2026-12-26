@@ -1,3 +1,4 @@
+/* Movement lives in lib/rig.ts. */
 .teacher {
   display: block;
   width: 100%;
@@ -5,162 +6,26 @@
   overflow: visible;
 }
 
-.head {
-  transform-box: fill-box;
-  transform-origin: 50% 100%;
+.rise > * {
+  animation: rise 1.8s ease-in-out infinite;
 }
 
-/* One face and one arm show at a time. */
-.smileEyes,
-.mouthHmm,
-.mouthOpen,
-.armThink,
-.armListen,
-.armCheer {
-  display: none;
+.rise > :nth-child(2) {
+  animation-delay: 0.2s;
 }
 
-.eyes {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: blink 4.6s infinite;
+.rise > :nth-child(3) {
+  animation-delay: 0.4s;
 }
 
-.talking .mouthRest,
-.happy .mouthRest,
-.thinking .mouthRest,
-.happy .eyes,
-.thinking .armPoint,
-.listening .armPoint,
-.happy .armPoint {
-  display: none;
-}
-
-.talking .mouthOpen,
-.happy .mouthOpen,
-.happy .smileEyes,
-.happy .armCheer,
-.thinking .mouthHmm,
-.thinking .armThink,
-.listening .armListen {
-  display: inline;
-}
-
-.mouthOpen {
-  transform-box: fill-box;
-  transform-origin: 50% 0;
-}
-
-.talking .mouthOpen {
-  animation: talk 0.62s linear infinite;
-}
-
-.talking .head {
-  animation: nod 2.6s ease-in-out infinite;
-}
-
-.talking .armPoint {
-  transform-box: fill-box;
-  transform-origin: 90% 80%;
-  animation: gesture 3.1s ease-in-out infinite;
-}
-
-/* Her eyes go to the board while she explains it. */
-.talking .eyes {
-  animation: look 5.2s ease-in-out infinite;
-}
-
-/* A hand behind the ear, leaning towards the student. */
-.listening .head {
-  transform: rotate(-7deg);
-}
-
-.listening .brows {
-  transform: translateY(-3px);
-}
-
-.thinking .head {
-  transform: rotate(-5deg);
-}
-
-.thinking .eyes {
-  animation: none;
-  transform: translate(2px, -4px);
-}
-
-.happy .armCheer {
-  transform-box: fill-box;
-  transform-origin: 90% 100%;
-  animation: cheer 0.7s ease-in-out 3;
-}
-
-@keyframes blink {
-  0%,
-  94%,
-  100% {
-    transform: scaleY(1);
-  }
-  97% {
-    transform: scaleY(0.1);
-  }
-}
-
-@keyframes talk {
-  0% {
-    transform: scaleY(0.3);
-  }
-  18% {
-    transform: scaleY(0.95);
-  }
-  34% {
-    transform: scaleY(0.45);
-  }
-  56% {
-    transform: scaleY(0.8);
-  }
-  74% {
-    transform: scaleY(0.2);
-  }
-  100% {
-    transform: scaleY(0.3);
-  }
-}
-
-@keyframes look {
-  0%,
-  58%,
-  100% {
-    transform: translate(-4px, 0);
-  }
-  64%,
-  92% {
-    transform: none;
-  }
-  78% {
-    transform: scaleY(0.1);
-  }
-}
-
-@keyframes nod {
+@keyframes rise {
   50% {
-    transform: rotate(-2.5deg) translateY(1px);
-  }
-}
-
-@keyframes gesture {
-  50% {
-    transform: rotate(5deg);
-  }
-}
-
-@keyframes cheer {
-  50% {
-    transform: rotate(9deg);
+    transform: translateY(-5px);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .teacher * {
-    animation: none !important;
+  .rise > * {
+    animation: none;
   }
 }

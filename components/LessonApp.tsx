@@ -20,6 +20,7 @@ import {
 import { EXAMPLES, EXAMPLES_SHOWN } from "@/lib/examples";
 import { addLesson, loadLessons, saveLessons, type PastLesson } from "@/lib/history";
 import { LANGS, type LangCode } from "@/lib/langs";
+import { speakWith } from "@/lib/mouth";
 import { playSound, setSounds } from "@/lib/sounds";
 import type { LessonPlan, Verdict, CheckQuestion } from "@/lib/types";
 import {
@@ -368,6 +369,7 @@ export default function LessonApp() {
 
   /** Mark each word as the clip reaches it. Stops when the clip is replaced or stopped. */
   const followWords = useCallback((audio: HTMLAudioElement, text: string) => {
+    speakWith(audio);
     const tick = () => {
       if (audioRef.current !== audio) return;
       if (Number.isFinite(audio.duration) && audio.duration > 0) {
@@ -703,7 +705,7 @@ export default function LessonApp() {
     };
   }, [phase, step, drawing, totalSteps, voiceOn, askOpen, replayNonce, fetchTtsAudio, followWords, stopStepPlayback]);
 
-  // Everything the teacher says outside the drawing: her question, the check and the result.
+  // Everything the teacher says outside the drawing: the opening question, the check and the result.
   let spokenLine = "";
   const quizNow = quiz?.questions[quiz.at];
   const quizPick = quiz?.picks[quiz.at];
@@ -1365,7 +1367,7 @@ export default function LessonApp() {
 
   // ---------- board: the teacher writes here ----------
 
-  // She has finished this step, so the next button asks for a tap.
+  // The voice has finished this step, so the next button asks for a tap.
   const stepHeard = phase === "board" && !askOpen && voiceOn && (audioState === "ended" || audioState === "fallback");
 
   let surface: ReactNode;
@@ -2066,7 +2068,7 @@ export default function LessonApp() {
   const canSpeak = voiceOn && !listening && ((phase === "board" && !askOpen) || spokenLine !== "");
   const voiceNote = !canSpeak
     ? ""
-    : audioState === "loading"
+    : audioState === "loading" && mood !== "happy"
       ? "Getting ready to speak"
       : audioState === "blocked"
         ? "Tap me to hear this"
@@ -2151,7 +2153,7 @@ export default function LessonApp() {
         {phase !== "start" && (
           <section ref={panelRef} className={styles.panel} aria-label="Your side">
             {panel}
-            <div className={styles.teacherSpot}>
+            <div className={mood === "happy" || (phase === "done" && outcome === "correct") ? `${styles.teacherSpot} ${styles.teacherCheer}` : styles.teacherSpot}>
               <p className={voiceNote ? styles.bubble : `${styles.bubble} ${styles.bubbleOff}`} role="status">
                 {voiceNote}
               </p>

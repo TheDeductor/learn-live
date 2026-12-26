@@ -422,7 +422,7 @@
   min-width: 0;
 }
 
-/* The teacher stands behind the tray and points at her own drawing. */
+/* The teacher stands behind the tray and points at the drawing. */
 .askSketch {
   position: relative;
   align-self: end;
@@ -737,7 +737,7 @@
   cursor: default;
 }
 
-/* What she says about her voice, in a speech bubble over her head. */
+/* What the teacher says about the voice, in a speech bubble overhead. */
 .bubble {
   position: relative;
   flex: none;
@@ -763,6 +763,11 @@
   border: 8px solid transparent;
   border-bottom-width: 0;
   border-top-color: var(--board);
+}
+
+/* Room for the cap to fly. */
+.teacherCheer .bubble {
+  margin-bottom: 30px;
 }
 
 .bubbleOff {
@@ -963,7 +968,7 @@
   min-width: 9.6em;
 }
 
-/* She has finished: a short nudge, then it stays still. */
+/* The voice has finished: a short nudge, then it stays still. */
 .btnReady {
   animation: nudge 900ms var(--ease) 2;
 }
@@ -1045,6 +1050,21 @@
 }
 
 /* ---------- small laptops ---------- */
+
+/* A result fills the panel, so the teacher celebrates above it. */
+@media (min-width: 901px) and (max-height: 880px) {
+  .teacherCheer {
+    order: -1;
+    flex: none;
+    height: 226px;
+    margin-bottom: 0;
+  }
+
+  .panel:has(.teacherCheer) {
+    gap: var(--space-3);
+    padding-top: 0;
+  }
+}
 
 @media (min-width: 901px) and (max-height: 780px) {
   .board {

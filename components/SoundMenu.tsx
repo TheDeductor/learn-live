@@ -8,9 +8,9 @@ export type SoundPrefs = { voice: boolean; slow: boolean; auto: boolean; effects
 export const DEFAULT_PREFS: SoundPrefs = { voice: true, slow: false, auto: false, effects: true };
 
 const ROWS: { key: keyof SoundPrefs; label: string; hint: string }[] = [
-  { key: "voice", label: "Teacher's voice", hint: "She reads each step aloud" },
+  { key: "voice", label: "Teacher's voice", hint: "Reads each step aloud" },
   { key: "slow", label: "Speak slower", hint: "More time for every word" },
-  { key: "auto", label: "Play all steps", hint: "Moves on when she finishes" },
+  { key: "auto", label: "Play all steps", hint: "Moves on after each one" },
   { key: "effects", label: "Classroom sounds", hint: "Eraser, magnets and answers" },
 ];
 

@@ -42,10 +42,24 @@ In drawings: blue is for objects, green for living things or results, orange for
 purple for a second thing being compared, grey for notes, and red only for the idea to fix.
 
 ## The teacher
-One illustrated character stands beside the board. Her pose shows the lesson state: idle (pointing),
-talking (her eyes go to the board), listening (hand behind her ear while the student records), thinking,
-happy. What she says about her voice appears in a speech bubble over her head. Tap her to hear the last line again. She is the only filled illustration;
-everything on the board stays in marker lines with a light 16% tint.
+A cartoon marker pen who came to life: yellow barrel, blue cap worn as a hat, white gloves, red
+sneakers, one gap in the teeth. The marker stands beside the board and the pose shows the lesson state:
+
+- idle: points at the board, blinks, taps a foot
+- talking: mouth moves, cap bounces, eyes go to the board
+- thinking: hand on chin, one eyebrow up, ink dots rising
+- listening: a big ear pops out while the student records
+- happy: jumps, cap flies off, sunglasses drop on
+
+Every joint is a spring (`lib/rig.ts`), so poses flow into each other and the cap and hands trail behind
+the body. Nothing is a loop: blinks, glances and small habits come at uneven times. The lips follow the
+loudness of the real voice clip (`lib/mouth.ts`). The eyes follow the cursor, the student's typing, or the
+marker on the board, and the finger points at the label being said. Left alone for 45 seconds, the marker
+nods off. A tap makes it wobble.
+
+Funny in the face and hands, never in the lesson itself. What the marker says about its voice appears in
+a speech bubble. Tap to hear the last line again. This is the only filled illustration; everything on
+the board stays in marker lines with a light 16% tint.
 
 ## Notes, chat and quiz
 - Example doubts are paper notes held by magnets. Only the start screen has them.
@@ -92,7 +106,7 @@ drawings and words appear at once.
 Made in the browser (`lib/sounds.ts`): magnet, eraser, right answer, try again, finished quiz. All are
 short and quiet, and each answers an action. No background music. The Sound menu holds the teacher's
 voice, slower speech, playing all steps, and classroom sounds. By default the student moves to the next
-step; the Next button nudges once she has finished.
+step; the Next button nudges once the voice has finished.
 
 ## Light
 The wall light follows the time of day: warm morning, white noon, amber evening, even tube light at night.
