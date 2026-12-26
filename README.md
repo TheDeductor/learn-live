@@ -213,6 +213,9 @@ lib/
   svg.ts                   # DOMPurify + structural/geometry SVG validator
   types.ts                 # Shared TypeScript types
   voice.ts                 # Client recorder/timer/caption helpers
+  sounds.ts                # Short classroom sounds, made in the browser
+  history.ts               # Past lessons kept on this device
+  examples.ts              # Starter doubts per class band and language
 scripts/
   smoke.mjs                # Live smoke test across all 6 Sarvam products
 tests/

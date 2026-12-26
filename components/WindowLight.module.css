@@ -17,11 +17,11 @@
 }
 
 .morning {
-  --beam: rgb(255 247 219 / 0.72);
+  --beam: rgb(255 250 235 / 0.6);
 }
 
 .evening {
-  --beam: rgb(255 224 186 / 0.6);
+  --beam: rgb(255 233 208 / 0.55);
 }
 
 /* No sun: an even tube light from above. */

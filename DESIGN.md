@@ -43,7 +43,8 @@ purple for a second thing being compared, grey for notes, and red only for the i
 
 ## The teacher
 One illustrated character stands beside the board. Her pose shows the lesson state: idle (pointing),
-talking, thinking, happy. Tap her to hear the last line again. She is the only filled illustration;
+talking (her eyes go to the board), listening (hand behind her ear while the student records), thinking,
+happy. What she says about her voice appears in a speech bubble over her head. Tap her to hear the last line again. She is the only filled illustration;
 everything on the board stays in marker lines with a light 16% tint.
 
 ## Notes, chat and quiz
@@ -51,6 +52,8 @@ everything on the board stays in marker lines with a light 16% tint.
 - Chat: the student's words sit right in blue; the teacher's reply sits left on white, in handwriting.
 - Quiz: green marks the right answer, red the wrong pick, and the reason always follows. The teacher
   cheers only when more than half are right. No streaks, no points, no confetti.
+- Score: one marker star per question. A missed one stays a dotted outline.
+- Past lessons are paper notes too, up to six, kept only on this device. The student's answers are not kept.
 
 ## Type
 - **Interface: Anek** (Latin, Devanagari, Telugu, Tamil). One family drawn for all four scripts.
@@ -61,6 +64,7 @@ everything on the board stays in marker lines with a light 16% tint.
 ## Board surface
 Dot grid every 24px (`--board-dot`), and the date in the top corner during a lesson, as on a real
 classroom board. A diagram grows across the steps; it is never replaced by a new one.
+Each drawing has two arrangements: nearly square for phones and tablets, wide for laptops.
 
 ## Layout
 - Start: one full-width board. It asks one question; class and language sit above it.
@@ -78,9 +82,20 @@ classroom board. A diagram grows across the steps; it is never replaced by a new
 - **Products**: a name gets a check mark only after that product returned a real reply.
 
 ## Motion
-The board is the only thing that moves by itself: a marker draws each step stroke by stroke, and the
-teacher's words are written in. Other transitions are 200ms and answer a tap. With reduced motion,
+In a lesson the board is the only thing that moves by itself: a marker draws each step stroke by stroke, and the
+teacher's words are written in. Other transitions are 200ms and answer a tap. When the board changes, an eraser rubs the old writing off. A label grows a little as the teacher says
+it. On the start screen only, a branch outside the window sways. Extra decoration makes lessons harder
+to learn from, so nothing ambient runs once a lesson starts. With reduced motion,
 drawings and words appear at once.
+
+## Sound
+Made in the browser (`lib/sounds.ts`): magnet, eraser, right answer, try again, finished quiz. All are
+short and quiet, and each answers an action. No background music. The Sound menu holds the teacher's
+voice, slower speech, playing all steps, and classroom sounds. By default the student moves to the next
+step; the Next button nudges once she has finished.
+
+## Light
+The wall light follows the time of day: warm morning, white noon, amber evening, even tube light at night.
 
 ## Copy
 Short, kind Indian classroom English. Say what happened and what to do next. Never write "Wrong".
