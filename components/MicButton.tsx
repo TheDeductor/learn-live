@@ -17,8 +17,8 @@ type Props = {
   keyterms?: string[];
   disabled?: boolean;
   idleLabel?: string;
-  /** Called as recording starts, so other sound can stop. */
-  onListen?: () => void;
+  /** Called with true as recording starts, so other sound can stop, and false when it ends. */
+  onListen?: (listening: boolean) => void;
   onTranscript: (text: string) => void;
   onSaarasUsed: () => void;
   onError: (message: string | null) => void;
@@ -71,6 +71,11 @@ export default function MicButton({
   const startedAtRef = useRef(0);
   const discardRef = useRef(false);
   const mountedRef = useRef(true);
+  const onListenRef = useRef(onListen);
+
+  useEffect(() => {
+    onListenRef.current = onListen;
+  }, [onListen]);
 
   const stopTimer = useCallback(() => {
     if (timerRef.current !== null) {
@@ -100,6 +105,7 @@ export default function MicButton({
           // Ignore stop errors during unmount.
         }
       }
+      if (recorderRef.current) onListenRef.current?.(false);
       recorderRef.current = null;
       releaseStream();
     };
@@ -247,6 +253,7 @@ export default function MicButton({
       stopTimer();
       releaseStream();
       recorderRef.current = null;
+      if (mountedRef.current) onListenRef.current?.(false);
       const durationSeconds = (Date.now() - startedAtRef.current) / 1000;
       const rawMime = recorder.mimeType || preferredMime || "audio/webm";
       const mime = rawMime.split(";")[0].trim().toLowerCase() || "audio/webm";
@@ -270,13 +277,14 @@ export default function MicButton({
       releaseStream();
       recorderRef.current = null;
       if (mountedRef.current) {
+        onListenRef.current?.(false);
         onError("Recording stopped unexpectedly. Try again or type your answer.");
         setMicState("idle");
         setElapsed(0);
       }
     };
 
-    onListen?.();
+    onListenRef.current?.(true);
     recorder.start();
     setElapsed(0);
     setMicState("recording");

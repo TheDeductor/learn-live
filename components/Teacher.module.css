@@ -15,6 +15,7 @@
 .mouthHmm,
 .mouthOpen,
 .armThink,
+.armListen,
 .armCheer {
   display: none;
 }
@@ -30,6 +31,7 @@
 .thinking .mouthRest,
 .happy .eyes,
 .thinking .armPoint,
+.listening .armPoint,
 .happy .armPoint {
   display: none;
 }
@@ -39,7 +41,8 @@
 .happy .smileEyes,
 .happy .armCheer,
 .thinking .mouthHmm,
-.thinking .armThink {
+.thinking .armThink,
+.listening .armListen {
   display: inline;
 }
 
@@ -60,6 +63,20 @@
   transform-box: fill-box;
   transform-origin: 90% 80%;
   animation: gesture 3.1s ease-in-out infinite;
+}
+
+/* Her eyes go to the board while she explains it. */
+.talking .eyes {
+  animation: look 5.2s ease-in-out infinite;
+}
+
+/* A hand behind the ear, leaning towards the student. */
+.listening .head {
+  transform: rotate(-7deg);
+}
+
+.listening .brows {
+  transform: translateY(-3px);
 }
 
 .thinking .head {
@@ -106,6 +123,21 @@
   }
   100% {
     transform: scaleY(0.3);
+  }
+}
+
+@keyframes look {
+  0%,
+  58%,
+  100% {
+    transform: translate(-4px, 0);
+  }
+  64%,
+  92% {
+    transform: none;
+  }
+  78% {
+    transform: scaleY(0.1);
   }
 }
 

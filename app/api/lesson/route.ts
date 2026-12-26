@@ -9,7 +9,7 @@ import { chatJson } from "@/lib/model";
 import { guardRequest } from "@/lib/guard";
 import { bandForClass, normalizeClassLevel } from "@/lib/bands";
 import { isLangCode, LANG_CODES, type LangCode } from "@/lib/langs";
-import { layoutScene, MAX_SCENE_TEXTS } from "@/lib/layout";
+import { layoutScene, MAX_SCENE_TEXTS, WIDE_W } from "@/lib/layout";
 import { normalizeScene } from "@/lib/scene";
 import { DRAW_SCHEMA, PLAN_SCHEMA, SCENE_SCHEMA } from "@/lib/schemas";
 import { mixOptions, normalizePlan, parseJsonObject } from "@/lib/plan";
@@ -37,7 +37,9 @@ function drawingFromScene(
   if (!scene) return { drawing: null, errors };
   // The layout output still goes through the same safety checks as model SVG.
   const check = validateSvg(layoutScene(scene), { fixExpected, maxTexts: MAX_SCENE_TEXTS });
-  return check.ok ? { drawing: check.drawing, errors: [] } : { drawing: null, errors: check.errors };
+  if (!check.ok) return { drawing: null, errors: check.errors };
+  const wide = validateSvg(layoutScene(scene, WIDE_W), { fixExpected, maxTexts: MAX_SCENE_TEXTS, width: WIDE_W });
+  return { drawing: { ...check.drawing, wide: wide.ok ? wide.drawing.svg : undefined }, errors: [] };
 }
 
 function capCaptionForTts(text: string): string {
@@ -169,7 +171,7 @@ async function handleDraw(
       );
       const raw = parseJsonObject(firstMessageContent(payload));
       const { drawing, errors: sceneErrors } = drawingFromScene(raw, classLevel, verdict === "misconception");
-      if (drawing) return Response.json({ ok: true, fallback: false, svg: drawing.svg, steps: drawing.steps });
+      if (drawing) return Response.json({ ok: true, fallback: false, svg: drawing.svg, wide: drawing.wide, steps: drawing.steps });
       console.warn(`[draw] scene failed: ${sceneErrors.join("; ")}`);
     } catch (err) {
       if (!(err instanceof SarvamError) || (err.code !== "TIMEOUT" && err.code !== "UPSTREAM")) throw err;

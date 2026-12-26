@@ -6,7 +6,9 @@ import { estimateTextWidth as roughWidth } from "./svg";
 /** Wrapped labels use one <text> per line, so a full board holds more than raw SVG may. */
 export const MAX_SCENE_TEXTS = 30;
 
-const W = 320;
+/** Phone boards are nearly square. Laptops have a wide board, so they get their own arrangement. */
+export const TALL_W = 320;
+export const WIDE_W = 440;
 const H = 300;
 const MARGIN = 14;
 
@@ -66,7 +68,7 @@ function fit(text: string, width: number, size: number, maxLines: number): { lin
 
 const lineHeight = (size: number) => size * 1.28;
 
-function setLines(fitted: { lines: string[]; size: number }, x: number, top: number, align: Align): Line[] {
+function placeLines(W: number, fitted: { lines: string[]; size: number }, x: number, top: number, align: Align): Line[] {
   const { size } = fitted;
   return fitted.lines.map((text, i) => {
     const width = Math.min(estimateTextWidth(text, size), W - 8);
@@ -94,7 +96,10 @@ const quad = (a: Pt, c: Pt, b: Pt, t: number): Pt => [
   (1 - t) ** 2 * a[1] + 2 * (1 - t) * t * c[1] + t * t * b[1],
 ];
 
-export function layoutScene(scene: Scene): string {
+export function layoutScene(scene: Scene, W = TALL_W): string {
+  const wide = W > TALL_W;
+  const setLines = (fitted: { lines: string[]; size: number }, x: number, top: number, align: Align) =>
+    placeLines(W, fitted, x, top, align);
   const groups = scene.steps.map(() => [] as string[]);
   const put = (step: number, svg: string) => groups[step - 1].push(svg);
   /** Everything already on the board, so later marks can avoid it. */
@@ -126,7 +131,7 @@ export function layoutScene(scene: Scene): string {
   };
 
   /** A sketch with its words under it, centred in a cell. */
-  const drawItem = (item: SceneItem, cell: Box, textSize: number, tight = false) => {
+  const drawItem = (item: SceneItem, cell: Box, textSize: number, tight = false, rowLines = 1) => {
     const width = cell.x2 - cell.x1;
     const cx = (cell.x1 + cell.x2) / 2;
     const label = fit(item.label, width, textSize, 2);
@@ -134,8 +139,9 @@ export function layoutScene(scene: Scene): string {
     let note = item.note && !(tight && item.sketch.length) ? fit(item.note, width, 12, 2) : null;
     const spare = cell.y2 - cell.y1 - label.lines.length * lineHeight(label.size) - 6;
     if (note && item.sketch.length && spare - note.lines.length * lineHeight(note.size) < 56) note = null;
+    // Neighbours in a row keep the same room for words, so sketches and labels line up.
     const wordsHeight =
-      label.lines.length * lineHeight(label.size) + (note ? note.lines.length * lineHeight(note.size) + 2 : 0);
+      Math.max(label.lines.length, rowLines) * lineHeight(label.size) + (note ? note.lines.length * lineHeight(note.size) + 2 : 0);
     const size = item.sketch.length ? clamp(Math.min(width, cell.y2 - cell.y1 - wordsHeight - 6), 0, 116) : 0;
     const height = wordsHeight + (size ? size + 4 : 0);
     let y = clamp((cell.y1 + cell.y2 - height) / 2, cell.y1, cell.y2);
@@ -172,31 +178,48 @@ export function layoutScene(scene: Scene): string {
     const rows = Math.ceil(items.length / cols);
     const cw = (area.x2 - area.x1) / cols;
     const ch = areaH / rows;
+    const cellWidth = cw - 26;
     items.forEach((item, i) => {
       const row = Math.floor(i / cols);
+      const rowLines = Math.max(
+        ...items.slice(row * cols, (row + 1) * cols).map((it) => fit(it.label, cellWidth, 17, 2).lines.length),
+      );
       const inRow = i % cols;
       // A flow turns back at the end of a row so neighbours stay side by side.
       const col = scene.layout === "flow" && row % 2 ? cols - 1 - inRow : inRow;
       const cx = area.x1 + cw * (col + 0.5);
       const cy = area.y1 + ch * (row + 0.5);
-      drawItem(item, { x1: cx - cw / 2 + 13, y1: cy - ch / 2 + 11, x2: cx + cw / 2 - 13, y2: cy + ch / 2 - 11 }, 17);
+      drawItem(item, { x1: cx - cw / 2 + 13, y1: cy - ch / 2 + 11, x2: cx + cw / 2 - 13, y2: cy + ch / 2 - 11 }, 17, false, rowLines);
     });
     if (scene.layout === "compare") {
       put(1, pathSvg(`M ${midX} ${n(area.y1 + 6)} L ${midX} ${n(area.y2 - 6)}`, "#9aa3ab", 1.4));
     }
   } else if (scene.layout === "cycle" || scene.layout === "hub") {
     const ring = scene.layout === "hub" ? items.slice(1) : items;
-    const w = 90;
+    const w = wide ? 118 : 90;
     const h = Math.min(96, areaH * (scene.layout === "hub" ? 0.32 : 0.41));
-    if (scene.layout === "hub") drawItem(items[0], cellAt(midX, midY, 92, areaH - 2 * h - 8), 17, true);
-    ring.forEach((item, i) => {
+    if (scene.layout === "hub" && wide) {
+      // Wide board: the main thing stands tall in the middle, with the rest in a column on each side.
+      drawItem(items[0], cellAt(midX, midY, 128, Math.min(areaH, 180)), 18, true);
+      const left = Math.ceil(ring.length / 2);
+      ring.forEach((item, i) => {
+        const onLeft = i < left;
+        const rows = onLeft ? left : ring.length - left;
+        const slot = areaH / rows;
+        const cy = area.y1 + slot * ((onLeft ? i : i - left) + 0.5);
+        drawItem(item, cellAt(onLeft ? area.x1 + w / 2 : area.x2 - w / 2, cy, w, Math.min(slot - 10, 132)), 16, true);
+      });
+    } else if (scene.layout === "hub") {
+      drawItem(items[0], cellAt(midX, midY, 92, areaH - 2 * h - 8), 17, true);
+    }
+    if (!(scene.layout === "hub" && wide)) ring.forEach((item, i) => {
       const angle = -Math.PI / 2 + (i / ring.length) * Math.PI * 2;
-      const cell = cellAt(midX + Math.cos(angle) * 140, midY + Math.sin(angle) * (areaH / 2), w, h);
+      const cell = cellAt(midX + Math.cos(angle) * W * 0.4375, midY + Math.sin(angle) * (areaH / 2), w, h);
       drawItem(item, cell, 15, true);
     });
   } else if (scene.layout === "labelled") {
     const [main, ...parts] = items;
-    const side = 72;
+    const side = wide ? 112 : 72;
     const size = Math.min(W - 2 * (side + 10), areaH - 8);
     const ox = midX - size / 2;
     const oy = midY - size / 2;
@@ -212,7 +235,7 @@ export function layoutScene(scene: Scene): string {
       const sorted = [...column].sort((a, b) => a.at![1] - b.at![1]);
       const slot = areaH / Math.max(sorted.length, 1);
       sorted.forEach((item, i) => {
-        const label = fit(item.label, side, 15, 2);
+        const label = fit(item.label, side, wide ? 16 : 15, 2);
         const top = area.y1 + slot * (i + 0.5) - (label.lines.length * lineHeight(label.size)) / 2;
         const lines = setLines(label, align === "start" ? 8 : W - 8, top, align);
         const box = join(lines.map((l) => l.box));
@@ -348,7 +371,7 @@ export function layoutScene(scene: Scene): string {
         if (best && best.cost <= cost) continue;
         const m = run[Math.floor(run.length / 2)];
         const [s, e] = [run[0], run[run.length - 1]];
-        best = { start: s, end: e, control: [2 * m[0] - (s[0] + e[0]) / 2, 2 * m[1] - (s[1] + e[1]) / 2], cost };
+        best = { start: s, end: e, control: [clamp(2 * m[0] - (s[0] + e[0]) / 2, 6, W - 6), clamp(2 * m[1] - (s[1] + e[1]) / 2, 6, H - 6)], cost };
       }
       if (!best) continue;
       const { start, control, end } = best;
@@ -393,19 +416,20 @@ export function layoutScene(scene: Scene): string {
   // The idea to fix gets its own strip, so it never lands on the drawing.
   const fixStep = scene.steps.findIndex((s) => s.fix) + 1;
   if (scene.wrong_idea && fixStep) {
+    const room = W / 2 - 38;
     const strip = (text: string) => {
-      const oneLine = fit(text, 122, 15, 1);
-      return estimateTextWidth(text, oneLine.size) <= 122 ? oneLine : fit(text, 122, 13, 2);
+      const oneLine = fit(text, room, 15, 1);
+      return estimateTextWidth(text, oneLine.size) <= room ? oneLine : fit(text, room, 13, 2);
     };
-    const wrong = setLines(strip(scene.wrong_idea), 82, 258, "middle");
-    const right = setLines(strip(scene.right_idea), 238, 258, "middle");
+    const wrong = setLines(strip(scene.wrong_idea), W / 4 + 2, 258, "middle");
+    const right = setLines(strip(scene.right_idea), (W * 3) / 4 - 2, 258, "middle");
     wrong.forEach((l) => put(fixStep, textSvg(l, RED)));
     for (const l of wrong) {
       const y = l.y - l.size * 0.32;
       put(fixStep, pathSvg(`M ${n(l.box.x1 - 3)} ${n(y + 3)} L ${n(l.box.x2 + 3)} ${n(y - 3)}`, RED, 2.6));
     }
     const y = wrong[0].y - 5;
-    put(fixStep, pathSvg(`M 150 ${n(y)} L 168 ${n(y)}${arrowHead([168, y], [150, y], 7)}`, HEX.grey, 2.6));
+    put(fixStep, pathSvg(`M ${midX - 10} ${n(y)} L ${midX + 8} ${n(y)}${arrowHead([midX + 8, y], [midX - 10, y], 7)}`, HEX.grey, 2.6));
     right.forEach((l) => put(fixStep, textSvg(l, HEX.green)));
   }
 

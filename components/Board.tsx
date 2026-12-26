@@ -1,14 +1,15 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import type { LangCode } from "@/lib/langs";
 import type { BoardStep } from "@/lib/types";
+import { labelsForWord } from "@/lib/voice";
 import Handwriting from "./Handwriting";
 import { inkify, playInk } from "./ink";
 import styles from "./Board.module.css";
 
 export type BoardDrawing =
-  | { kind: "svg"; svg: string; steps: BoardStep[] }
+  | { kind: "svg"; svg: string; wide?: string; steps: BoardStep[] }
   | { kind: "text"; captions: string[] };
 
 type Props = {
@@ -17,9 +18,18 @@ type Props = {
   lang?: LangCode;
   /** Word of the caption being spoken, or null. */
   now?: number | null;
+  /** The key word is not marked while a question is being asked: it could give the answer away. */
+  plain?: boolean;
   /** Change this to draw the current step again. */
   replay?: number;
 };
+
+const WIDE_BOARD = "(min-width: 901px)";
+function watchWidth(changed: () => void) {
+  const query = window.matchMedia(WIDE_BOARD);
+  query.addEventListener("change", changed);
+  return () => query.removeEventListener("change", changed);
+}
 
 const TEXT_FALLBACK_TITLE: Record<LangCode, string> = {
   "en-IN": "My sketch failed. Here is the idea in words.",
@@ -107,8 +117,10 @@ function earlierCollidesWithLater(
  * collides with a later visible step is automatically hidden so layers never
  * stack into unreadable overlap.
  */
-export default function Board({ drawing, step, lang = "en-IN", now = null, replay = 0 }: Props) {
+export default function Board({ drawing, step, lang = "en-IN", now = null, plain = false, replay = 0 }: Props) {
   const pageRef = useRef<HTMLDivElement>(null);
+  const roomy = useSyncExternalStore(watchWidth, () => window.matchMedia(WIDE_BOARD).matches, () => false);
+  const wide = roomy && drawing.kind === "svg" && Boolean(drawing.wide);
 
   useEffect(() => {
     if (drawing.kind !== "svg") return;
@@ -175,7 +187,23 @@ export default function Board({ drawing, step, lang = "en-IN", now = null, repla
       cancelled = true;
       finishInk?.();
     };
-  }, [drawing, step, replay]);
+  }, [drawing, step, replay, wide]);
+
+  // A label lights up as the teacher says it.
+  useEffect(() => {
+    if (drawing.kind !== "svg" || now === null) return;
+    const root = pageRef.current?.querySelector("svg");
+    if (!root) return;
+    const caption = drawing.steps[step - 1]?.caption ?? "";
+    const labels = Array.from(root.querySelectorAll<SVGTextElement>(":scope > g[data-step] text")).filter(
+      (el) => Number(el.closest("g[data-step]")?.getAttribute("data-step")) <= step,
+    );
+    const said = labelsForWord(caption, now, labels.map((el) => el.textContent ?? "")).map((i) => labels[i]);
+    for (const el of said) el.setAttribute("data-said", "");
+    return () => {
+      for (const el of said) el.removeAttribute("data-said");
+    };
+  }, [drawing, step, now, wide]);
 
   if (drawing.kind === "text") {
     const total = drawing.captions.length;
@@ -197,11 +225,11 @@ export default function Board({ drawing, step, lang = "en-IN", now = null, repla
 
   return (
     <div className={styles.wrap}>
-      <div className={styles.surface}>
+      <div className={wide ? `${styles.surface} ${styles.surfaceWide}` : styles.surface}>
         <div
           ref={pageRef}
-          className={styles.canvas}
-          dangerouslySetInnerHTML={{ __html: drawing.svg }}
+          className={plain ? `${styles.canvas} ${styles.plain}` : styles.canvas}
+          dangerouslySetInnerHTML={{ __html: (wide && drawing.wide) || drawing.svg }}
         />
       </div>
       <div

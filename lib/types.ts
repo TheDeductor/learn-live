@@ -21,4 +21,4 @@ export type Verdict = "correct" | "partial" | "misconception" | "unclear";
 
 export type BoardStep = { step: number; caption: string; fix: boolean };
 
-export type Drawing = { svg: string; steps: BoardStep[] };
+export type Drawing = { svg: string; /** The same steps arranged for a wide board. */ wide?: string; steps: BoardStep[] };

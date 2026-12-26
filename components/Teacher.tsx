@@ -1,6 +1,6 @@
 import styles from "./Teacher.module.css";
 
-export type TeacherMood = "idle" | "talking" | "thinking" | "happy";
+export type TeacherMood = "idle" | "talking" | "thinking" | "happy" | "listening";
 
 const INK = "#1c2733";
 const SKIN = "#b9784c";
@@ -103,6 +103,9 @@ export default function Teacher({ mood }: { mood: TeacherMood }) {
       </g>
       <g className={styles.armThink}>
         <Arm d="M70 180 C40 226 62 226 88 156" hand={[93, 143]} />
+      </g>
+      <g className={styles.armListen}>
+        <Arm d="M70 180 C30 200 28 140 58 106" hand={[62, 98]} />
       </g>
       <g className={styles.armCheer}>
         <Pen x={24} y={62} turn={-14} />

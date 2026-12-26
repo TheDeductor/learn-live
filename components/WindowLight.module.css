@@ -1,0 +1,68 @@
+.wall {
+  --beam: rgb(255 255 255 / 0.5);
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  /* Light from a classroom window, falling across the wall. */
+  background-image: linear-gradient(
+    112deg,
+    transparent 12%,
+    var(--beam) 12.2% 27%,
+    transparent 27.2% 29%,
+    var(--beam) 29.2% 44%,
+    transparent 44.2%
+  );
+}
+
+.morning {
+  --beam: rgb(255 247 219 / 0.72);
+}
+
+.evening {
+  --beam: rgb(255 224 186 / 0.6);
+}
+
+/* No sun: an even tube light from above. */
+.night {
+  background-image: radial-gradient(120% 70% at 50% 0, rgb(255 255 255 / 0.55), transparent 70%);
+}
+
+.branch {
+  position: absolute;
+  top: -26px;
+  right: -40px;
+  width: min(560px, 60vw);
+  color: rgb(44 99 121 / 0.13);
+  transform-origin: 100% 5%;
+  animation: breeze 9s ease-in-out infinite;
+}
+
+.night .branch {
+  display: none;
+}
+
+@keyframes breeze {
+  50% {
+    transform: rotate(-2.2deg) translateY(5px);
+  }
+}
+
+@media (max-width: 900px) {
+  .branch {
+    width: 300px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .branch {
+    animation: none;
+  }
+}
+
+@media print {
+  .wall {
+    display: none;
+  }
+}

@@ -68,6 +68,24 @@ export function base64ToAudioUrl(audioBase64: string, mime = "audio/wav"): strin
 }
 
 
+const bare = (word: string) => word.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu, "");
+
+/** Same word, allowing for a short ending: "leaf" and "leafs", "पौधा" and "पौधों". */
+function sameWord(a: string, b: string): boolean {
+  if (a.length < 3 || b.length < 3) return a === b && /\p{N}/u.test(a);
+  const [short, long] = a.length <= b.length ? [a, b] : [b, a];
+  return long.startsWith(short) && long.length - short.length <= 2;
+}
+
+/** Which labels hold the word being spoken. Little words such as "to" match nothing. */
+export function labelsForWord(caption: string, at: number, labels: string[]): number[] {
+  const word = bare(caption.split(/\s+/).filter(Boolean)[at] ?? "");
+  if (!word || LITTLE.has(word)) return [];
+  return labels.flatMap((label, i) => (label.split(/\s+/).some((w) => sameWord(bare(w), word)) ? [i] : []));
+}
+
+const LITTLE = new Set(["the", "and", "for", "are", "its", "this", "that", "with", "from", "into", "और", "है।", "है"]);
+
 /** Index of the word being spoken when a clip is `ratio` (0 to 1) of the way through. */
 export function wordAt(text: string, ratio: number): number {
   const words = text.split(/\s+/).filter(Boolean);

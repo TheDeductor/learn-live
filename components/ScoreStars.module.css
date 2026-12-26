@@ -1,0 +1,53 @@
+.stars {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.stars svg {
+  width: 58px;
+  height: 58px;
+  overflow: visible;
+}
+
+.stars path {
+  fill: none;
+  stroke: var(--frame-dark);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-dasharray: 0.02;
+}
+
+.on {
+  animation: stamp 420ms var(--ease) backwards;
+}
+
+.stars .on path {
+  fill: #ffd84d;
+  stroke: var(--orange);
+  stroke-width: 3.4;
+  stroke-dasharray: 1;
+  animation: outline 520ms var(--ease) backwards;
+}
+
+@keyframes stamp {
+  from {
+    transform: scale(0.5) rotate(-24deg);
+  }
+  60% {
+    transform: scale(1.12) rotate(5deg);
+  }
+}
+
+@keyframes outline {
+  from {
+    fill-opacity: 0;
+    stroke-dashoffset: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .on,
+  .stars .on path {
+    animation: none;
+  }
+}

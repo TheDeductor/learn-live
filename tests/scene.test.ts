@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { layoutScene, MAX_SCENE_TEXTS } from "@/lib/layout";
+import { layoutScene, MAX_SCENE_TEXTS, WIDE_W } from "@/lib/layout";
 import { LAYOUTS, normalizeScene, placePath } from "@/lib/scene";
 import { FIGURES } from "@/lib/figures";
 import { ICONS } from "@/lib/icons";
@@ -100,6 +100,8 @@ describe("normalizeScene and layoutScene", () => {
       it(`lays out ${layout} with ${count} items without breaking a drawing rule`, () => {
         const { scene, errors } = normalizeScene(rawScene(layout, count), opts);
         expect(errors).toEqual([]);
+        const wide = validateSvg(layoutScene(scene!, WIDE_W), { fixExpected: false, maxTexts: MAX_SCENE_TEXTS, width: WIDE_W });
+        expect(wide.ok ? [] : wide.errors).toEqual([]);
         const result = validateSvg(layoutScene(scene!), { fixExpected: false, maxTexts: MAX_SCENE_TEXTS });
         expect(result.ok ? [] : result.errors).toEqual([]);
       });
