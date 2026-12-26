@@ -1,0 +1,87 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/*
+  The ruled paper lives only inside the board canvas (see DESIGN.md).
+  Ruled lines are the notebook metaphor, not page decoration.
+*/
+.page {
+  width: 100%;
+  max-width: min(100%, 64vh);
+  margin-inline: auto;
+  aspect-ratio: 320 / 300;
+  padding: var(--space-2);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-md);
+  background-color: var(--paper);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 31px,
+    var(--rule-soft) 31px,
+    var(--rule-soft) 32px
+  );
+  overflow: hidden;
+}
+
+.canvas {
+  width: 100%;
+  height: 100%;
+}
+
+.canvas :global(svg) {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Hidden until Board's effect reveals the current step. */
+.canvas :global(svg) > g[data-step] {
+  opacity: 0;
+}
+
+.canvas :global(svg) text {
+  font-family: var(--font-hand-stack);
+}
+
+.captionBar {
+  background: var(--paper-deep);
+  border-radius: var(--r-md);
+  padding: var(--space-3) var(--space-5);
+}
+
+.captionFix {
+  background: var(--pen-red-wash);
+}
+
+.captionLabel {
+  display: block;
+  margin-bottom: 2px;
+  font-size: var(--t-xs);
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.captionFix .captionLabel {
+  color: var(--pen-red);
+}
+
+.caption {
+  font-size: var(--t-lg);
+  line-height: 1.5;
+}
+
+.textTitle {
+  font-family: var(--font-display-stack);
+  font-size: var(--t-2xl);
+  line-height: 1.15;
+  margin-bottom: var(--space-4);
+}
+
+.textCaption {
+  font-size: var(--t-lg);
+  line-height: 1.55;
+}

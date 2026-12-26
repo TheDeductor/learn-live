@@ -1,0 +1,144 @@
+import type { CheckQuestion, LessonPlan, Misconception } from "./types";
+
+/** Pull one JSON object out of a model reply, with or without code fences. */
+export function parseJsonObject(text: unknown): Record<string, unknown> | null {
+  if (typeof text !== "string") return null;
+  let s = text.trim();
+  const fence = s.match(/^```(?:json)?\s*([\s\S]*?)```$/i);
+  if (fence) s = fence[1].trim();
+  const start = s.indexOf("{");
+  const end = s.lastIndexOf("}");
+  if (start < 0 || end <= start) return null;
+  try {
+    const parsed: unknown = JSON.parse(s.slice(start, end + 1));
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+      ? (parsed as Record<string, unknown>)
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+const ID_RE = /^[a-z][a-z0-9_]{2,30}$/;
+
+function cleanString(value: unknown, max: number): string | null {
+  if (typeof value !== "string") return null;
+  const text = value.trim();
+  return text.length > 0 && text.length <= max ? text : null;
+}
+
+/** Runtime check of a plan from the model. Returns the clean plan or a list of errors. */
+export function normalizePlan(raw: unknown): { plan: LessonPlan | null; errors: string[] } {
+  const errors: string[] = [];
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return { plan: null, errors: ["Reply was not a JSON object."] };
+  }
+  const r = raw as Record<string, unknown>;
+
+  const topic = cleanString(r.topic, 160);
+  if (!topic) errors.push("topic must be 1 to 160 characters");
+
+  const school_topic = typeof r.school_topic === "boolean" ? r.school_topic : null;
+  if (school_topic === null) errors.push("school_topic must be true or false");
+
+  const ask_first = cleanString(r.ask_first, 300);
+  if (!ask_first) errors.push("ask_first must be 1 to 300 characters");
+
+  const confidence = r.confidence === "solid" || r.confidence === "rough" ? r.confidence : null;
+  if (!confidence) errors.push('confidence must be "solid" or "rough"');
+
+  let key_points: string[] | null = null;
+  if (!Array.isArray(r.key_points) || r.key_points.length < 2 || r.key_points.length > 5) {
+    errors.push("key_points must be an array of 2 to 5 strings");
+  } else {
+    const points: string[] = [];
+    r.key_points.forEach((item, i) => {
+      const s = cleanString(item, 300);
+      if (s) points.push(s);
+      else errors.push(`key_points[${i}] must be 1 to 300 characters`);
+    });
+    if (points.length === r.key_points.length) key_points = points;
+  }
+
+  let misconceptions: Misconception[] | null = null;
+  if (
+    !Array.isArray(r.common_misconceptions) ||
+    r.common_misconceptions.length < 2 ||
+    r.common_misconceptions.length > 5
+  ) {
+    errors.push("common_misconceptions must be an array of 2 to 5 objects");
+  } else {
+    const list: Misconception[] = [];
+    const seen = new Set<string>();
+    r.common_misconceptions.forEach((item, i) => {
+      if (!item || typeof item !== "object" || Array.isArray(item)) {
+        errors.push(`common_misconceptions[${i}] must be an object with id and desc`);
+        return;
+      }
+      const m = item as Record<string, unknown>;
+      const id = typeof m.id === "string" ? m.id.trim() : "";
+      const desc = cleanString(m.desc, 300);
+      if (!ID_RE.test(id)) {
+        errors.push(`common_misconceptions[${i}].id must be short snake_case like "soil_food"`);
+      } else if (id === "none") {
+        errors.push(`common_misconceptions[${i}].id must not be "none"`);
+      } else if (seen.has(id)) {
+        errors.push(`common_misconceptions[${i}].id "${id}" is repeated`);
+      }
+      if (!desc) errors.push(`common_misconceptions[${i}].desc must be 1 to 300 characters`);
+      if (ID_RE.test(id) && id !== "none" && desc && !seen.has(id)) {
+        seen.add(id);
+        list.push({ id, desc });
+      }
+    });
+    if (list.length === r.common_misconceptions.length) misconceptions = list;
+  }
+
+  let check: CheckQuestion | null = null;
+  if (!r.check || typeof r.check !== "object" || Array.isArray(r.check)) {
+    errors.push("check must be an object");
+  } else {
+    const c = r.check as Record<string, unknown>;
+    const question = cleanString(c.question, 400);
+    if (!question) errors.push("check.question must be 1 to 400 characters");
+    const why = cleanString(c.why, 300);
+    if (!why) errors.push("check.why must be 1 to 300 characters");
+    let options: string[] | null = null;
+    if (!Array.isArray(c.options) || c.options.length < 3 || c.options.length > 4) {
+      errors.push("check.options must have 3 or 4 answers");
+    } else {
+      const opts: string[] = [];
+      c.options.forEach((o, i) => {
+        const s = cleanString(o, 120);
+        if (s) opts.push(s);
+        else errors.push(`check.options[${i}] must be 1 to 120 characters`);
+      });
+      if (opts.length === c.options.length) options = opts;
+    }
+    const idx = c.correct_index;
+    const idxOk =
+      typeof idx === "number" && Number.isInteger(idx) && idx >= 0 && Array.isArray(c.options) && idx < c.options.length;
+    if (!idxOk) errors.push("check.correct_index must point at one option");
+    if (question && why && options && idxOk) {
+      check = { question, options, why, correct_index: idx as number };
+    }
+  }
+
+  if (
+    errors.length ||
+    !topic ||
+    school_topic === null ||
+    !ask_first ||
+    !confidence ||
+    !key_points ||
+    !misconceptions ||
+    !check
+  ) {
+    return { plan: null, errors: errors.length ? errors : ["Invalid plan."] };
+  }
+
+  return {
+    plan: { topic, school_topic, key_points, ask_first, common_misconceptions: misconceptions, check, confidence },
+    errors: [],
+  };
+}
