@@ -2,7 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
 import Board, { type BoardDrawing } from "./Board";
+import Handwriting from "./Handwriting";
+import HeroSketch from "./HeroSketch";
 import MicButton from "./MicButton";
+import Teacher, { type TeacherMood } from "./Teacher";
 import {
   DOC_MAX_BYTES,
   DOC_POLL_INTERVAL_MS,
@@ -15,11 +18,15 @@ import {
   extractKeytermsFromPlan,
   stepCaptionAt,
   stepFallbackMs,
+  wordAt,
 } from "@/lib/voice";
 import styles from "./LessonApp.module.css";
 
 const SESSION_KEY = "whiteboard-teacher:session:v1";
+const VOICE_KEY = "whiteboard-teacher:voice";
 const TTS_CLIENT_CACHE_MAX = 50;
+const TTS_MAX_CHARS = 300;
+const NEXT_STEP_PAUSE_MS = 700;
 const COMBINED_INPUT_MAX = 4000;
 
 const PRODUCTS = [
@@ -55,6 +62,36 @@ type Phase =
   | "board"
   | "check"
   | "done";
+
+const STAGES = ["Your doubt", "Your idea", "The drawing", "Quick check"];
+
+const STAGE_OF: Record<Phase, number> = {
+  start: 0,
+  planning: 0,
+  notice: 0,
+  collect: 1,
+  judging: 1,
+  drawing: 2,
+  drawFailed: 2,
+  board: 2,
+  check: 3,
+  done: 3,
+};
+
+const EXAMPLES: Record<LangCode, string[]> = {
+  "hi-IN": ["पौधों को धूप क्यों चाहिए?", "बारिश कैसे होती है?", "1/2 + 1/4 कितना होता है?"],
+  "te-IN": ["మొక్కలకు సూర్యకాంతి ఎందుకు కావాలి?", "వర్షం ఎలా పడుతుంది?", "1/2 + 1/4 ఎంత?"],
+  "ta-IN": ["தாவரங்களுக்கு சூரிய ஒளி ஏன் தேவை?", "மழை எப்படி பெய்கிறது?", "1/2 + 1/4 எவ்வளவு?"],
+  "en-IN": ["Why do plants need sunlight?", "How does rain form?", "What is 1/2 + 1/4?"],
+};
+
+/** Said aloud after a wrong answer, in the lesson language. */
+const TRY_AGAIN: Record<LangCode, string> = {
+  "hi-IN": "कोई बात नहीं। बोर्ड को एक बार फिर देखते हैं।",
+  "te-IN": "పర్వాలేదు. బోర్డును మరోసారి చూద్దాం.",
+  "ta-IN": "பரவாயில்லை. பலகையை மீண்டும் ஒருமுறை பார்ப்போம்.",
+  "en-IN": "That's okay. Let's look at the board once more.",
+};
 
 type DrawResponse =
   | { ok: true; fallback: false; svg: string; steps: { step: number; caption: string; fix: boolean }[] }
@@ -151,6 +188,62 @@ function CheckIcon() {
   );
 }
 
+function SpeakerIcon({ on }: { on: boolean }) {
+  return (
+    <svg className={styles.speaker} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor" />
+      <path
+        d={on ? "M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" : "M16 9.5l5 5M21 9.5l-5 5"}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+function ReplayIcon() {
+  return (
+    <svg className={styles.speaker} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d="M5 12a7 7 0 1 0 2.2-5.1M4.5 4.5v4h4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+/** Markers resting on the ledge when the tray has no controls. */
+function TrayPens() {
+  return (
+    <svg className={styles.pens} viewBox="0 0 300 18" aria-hidden="true" focusable="false">
+      {(["--blue", "--red", "--green", "--orange"] as const).map((color, i) => (
+        <g key={color} transform={`translate(${i * 62} 0)`} fill={`var(${color})`}>
+          <rect x="0" y="5" width="18" height="12" rx="3" />
+          <rect x="18" y="5.5" width="30" height="11" rx="1.5" fill="#fff" stroke="#9aa8b1" />
+          <rect x="24" y="5.5" width="9" height="11" />
+        </g>
+      ))}
+      <rect x="256" y="1" width="42" height="9" rx="2" fill="#35617a" />
+      <rect x="256" y="10" width="42" height="7" rx="1.5" fill="#f1f5f7" stroke="#9aa8b1" />
+    </svg>
+  );
+}
+
+/** Waiting state: a marker line draws itself while the teacher works. */
+function Writing({ topic, title, note }: { topic?: string; title: string; note?: string }) {
+  return (
+    <div className={styles.written} role="status">
+      {topic && <p className={styles.writtenTopic}>{topic}</p>}
+      <p className={styles.writtenMain}>
+        <Handwriting text={title} />
+      </p>
+      <svg className={styles.stroke} viewBox="0 0 240 24" aria-hidden="true" focusable="false">
+        <path d="M4 14 C 30 4, 44 22, 68 13 S 108 4, 130 13 S 176 21, 196 12 S 226 9, 236 12" pathLength="1" />
+      </svg>
+      {note && <p className={styles.hint}>{note}</p>}
+    </div>
+  );
+}
+
 export default function LessonApp() {
   const [classLevel, setClassLevel] = useState(7);
   const [lang, setLang] = useState<LangCode>("hi-IN");
@@ -171,7 +264,9 @@ export default function LessonApp() {
   const [lit, setLit] = useState<Record<ProductKey, boolean>>({ ...EMPTY_LIT });
   const [consent, setConsent] = useState(false);
   const [consentWarn, setConsentWarn] = useState(false);
-  const [voiceOn, setVoiceOn] = useState(false);
+  const [voiceOn, setVoiceOn] = useState(true);
+  const [wordNow, setWordNow] = useState<number | null>(null);
+  const [whySaid, setWhySaid] = useState(false);
   const [audioState, setAudioState] = useState<AudioState>("idle");
   const [replayNonce, setReplayNonce] = useState(0);
   const [pageText, setPageText] = useState<string | null>(null);
@@ -184,6 +279,8 @@ export default function LessonApp() {
   const topicRef = useRef<HTMLTextAreaElement>(null);
   const answerRef = useRef<HTMLTextAreaElement>(null);
   const consentRef = useRef<HTMLInputElement>(null);
+  const boardRef = useRef<HTMLElement>(null);
+  const panelRef = useRef<HTMLElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const docRunRef = useRef(0);
   const docPollTimerRef = useRef<number | null>(null);
@@ -216,11 +313,25 @@ export default function LessonApp() {
       }
       audioRef.current = null;
     }
+    setAudioState("idle");
+    setWordNow(null);
+  }, []);
+
+  /** Mark each word as the clip reaches it. Stops when the clip is replaced or stopped. */
+  const followWords = useCallback((audio: HTMLAudioElement, text: string) => {
+    const tick = () => {
+      if (audioRef.current !== audio) return;
+      if (Number.isFinite(audio.duration) && audio.duration > 0) {
+        setWordNow(audio.ended ? null : wordAt(text, audio.currentTime / audio.duration));
+      }
+      if (!audio.ended) window.requestAnimationFrame(tick);
+    };
+    tick();
   }, []);
 
   const fetchTtsAudio = useCallback(
     (text: string, myRun: number): Promise<string | null> => {
-      const trimmed = text.trim();
+      const trimmed = text.trim().slice(0, TTS_MAX_CHARS);
       if (!trimmed) return Promise.resolve(null);
       const cacheKey = `${lang}|${trimmed}`;
       const cached = ttsCacheRef.current.get(cacheKey);
@@ -283,6 +394,7 @@ export default function LessonApp() {
     void Promise.resolve().then(() => {
       if (cancelled) return;
       try {
+        if (window.localStorage.getItem(VOICE_KEY) === "off") setVoiceOn(false);
         const raw = window.sessionStorage.getItem(SESSION_KEY);
         if (raw) {
           const s = JSON.parse(raw) as Partial<SavedLessonState>;
@@ -421,7 +533,7 @@ export default function LessonApp() {
   const keyterms = extractKeytermsFromPlan(plan);
 
   useEffect(() => {
-    // Only request/play TTS audio when the user opts in via the Voice toggle.
+    // No speech is requested while the Voice switch is off.
     if (phase !== "board" || !drawing || totalSteps === 0 || !voiceOn) return;
 
     let cancelled = false;
@@ -469,13 +581,19 @@ export default function LessonApp() {
       audioRef.current = audio;
 
       audio.onplaying = () => {
-        if (!cancelled) setAudioState("playing");
+        if (cancelled) return;
+        setAudioState("playing");
+        followWords(audio, caption);
       };
       audio.onended = () => {
         if (cancelled) return;
         setAudioState("ended");
+        setWordNow(null);
         if (currentStep < totalSteps) {
-          setStep((s) => (s === currentStep ? s + 1 : s));
+          fallbackTimerRef.current = window.setTimeout(() => {
+            fallbackTimerRef.current = null;
+            setStep((s) => (s === currentStep ? s + 1 : s));
+          }, NEXT_STEP_PAUSE_MS);
         }
       };
       audio.onerror = () => {
@@ -489,7 +607,6 @@ export default function LessonApp() {
       } catch {
         if (cancelled) return;
         setAudioState("blocked");
-        scheduleAdvance();
       }
     })();
 
@@ -497,40 +614,96 @@ export default function LessonApp() {
       cancelled = true;
       stopStepPlayback();
     };
-  }, [phase, step, drawing, totalSteps, voiceOn, replayNonce, fetchTtsAudio, stopStepPlayback]);
+  }, [phase, step, drawing, totalSteps, voiceOn, replayNonce, fetchTtsAudio, followWords, stopStepPlayback]);
+
+  // Everything the teacher says outside the drawing: her question, the check and the result.
+  let spokenLine = "";
+  if (phase === "collect" || phase === "notice") spokenLine = teacherLine ?? "";
+  else if (phase === "check") spokenLine = plan?.check.question ?? "";
+  else if (phase === "done" && outcome === "wrong") spokenLine = TRY_AGAIN[lang];
+  else if (phase === "done") spokenLine = (whySaid ? recap : plan?.check.why) ?? "";
+
+  useEffect(() => {
+    if (!voiceOn || !spokenLine.trim()) return;
+    let cancelled = false;
+    const myRun = runId.current;
+
+    void (async () => {
+      await Promise.resolve();
+      if (cancelled) return;
+      setAudioState("loading");
+      const url = await fetchTtsAudio(spokenLine, myRun);
+      if (cancelled) return;
+      if (!url) {
+        setAudioState("fallback");
+        setWhySaid(true);
+        return;
+      }
+      const audio = new Audio(url);
+      audioRef.current = audio;
+      audio.onplaying = () => {
+        if (cancelled) return;
+        setAudioState("playing");
+        followWords(audio, spokenLine);
+      };
+      audio.onended = () => {
+        if (cancelled) return;
+        setAudioState("ended");
+        setWordNow(null);
+        // The recap follows the reason, never on top of it.
+        setWhySaid(true);
+      };
+      audio.onerror = () => {
+        if (!cancelled) setAudioState("fallback");
+      };
+      try {
+        await audio.play();
+      } catch {
+        if (!cancelled) setAudioState("blocked");
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      stopStepPlayback();
+    };
+  }, [phase, spokenLine, voiceOn, replayNonce, fetchTtsAudio, followWords, stopStepPlayback]);
+
+  // Arrow keys move through the drawing.
+  useEffect(() => {
+    if (phase !== "board") return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.altKey || e.ctrlKey || e.metaKey || (e.target as HTMLElement).closest("input, textarea, select")) return;
+      if (e.key === "ArrowRight") setStep((s) => Math.min(s + 1, totalSteps));
+      if (e.key === "ArrowLeft") setStep((s) => Math.max(s - 1, 1));
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [phase, totalSteps]);
 
   function requireConsent() {
     setConsentWarn(true);
-    setError("Tick the parent/guardian consent box below before recording your voice.");
+    setError(null);
     window.setTimeout(() => consentRef.current?.focus(), 0);
   }
 
   function handleConsentChange(checked: boolean) {
     setConsent(checked);
-    if (checked) {
-      setConsentWarn(false);
-      setError((prev) =>
-        prev === "Tick the parent/guardian consent box below before recording your voice."
-          ? null
-          : prev,
-      );
-    }
+    if (checked) setConsentWarn(false);
   }
 
   function handleReplay() {
-    if (phase !== "board") return;
-    if (!voiceOn) setVoiceOn(true);
     setReplayNonce((n) => n + 1);
   }
 
   function handleToggleVoice() {
-    setVoiceOn((on) => {
-      if (on) {
-        stopStepPlayback();
-        setAudioState("idle");
-      }
-      return !on;
-    });
+    if (voiceOn) stopStepPlayback();
+    setVoiceOn(!voiceOn);
+    try {
+      window.localStorage.setItem(VOICE_KEY, voiceOn ? "off" : "on");
+    } catch {
+      // The choice then lasts only for this visit.
+    }
   }
 
   function appendTranscript(target: "topic" | "answer", text: string) {
@@ -575,6 +748,7 @@ export default function LessonApp() {
     stopDocPolling();
     const myDocRun = docRunRef.current;
     const startedAt = Date.now();
+    setError(null);
     setDocError(null);
     setPageText(null);
     setDocPageCount(0);
@@ -692,6 +866,7 @@ export default function LessonApp() {
 
     const myRun = ++runId.current;
     setError(null);
+    setConsentWarn(false);
     setPhase("planning");
     setLit({ ...EMPTY_LIT, docai: page.length >= 2 });
     setPlan(null);
@@ -888,6 +1063,7 @@ export default function LessonApp() {
     }
 
     setOutcome("correct");
+    setWhySaid(false);
     setRecap(null);
     setPhase("done");
 
@@ -911,145 +1087,97 @@ export default function LessonApp() {
     }
   }
 
-  // ---------- board sheet ----------
+  // Panel and board stack on small screens: bring the part that changed into view.
+  useEffect(() => {
+    if (phase === "start" || !window.matchMedia("(max-width: 900px)").matches) return;
+    const target = phase === "check" || phase === "done" ? panelRef.current : boardRef.current;
+    target?.scrollIntoView({ block: "start" });
+  }, [phase]);
 
-  let boardArea: ReactNode;
-  if (drawing && (phase === "board" || phase === "check" || phase === "done")) {
-    const audioStatus = !voiceOn
-      ? "Voice off · click Listen to hear"
-      : audioState === "loading"
-        ? "Loading voice..."
-        : audioState === "playing"
-          ? "Speaking..."
-          : audioState === "fallback"
-            ? "Voice unavailable · reading timer"
-            : audioState === "blocked"
-              ? "Tap Replay to hear this step"
-              : audioState === "ended" && step === totalSteps
-                ? "Tap Check question when ready."
-                : "";
+  // ---------- shared pieces ----------
 
-    boardArea = (
-      <div className={styles.boardWrap}>
-        <Board drawing={drawing} step={step} lang={lang} />
-        <div className={styles.boardControls}>
-          {phase === "board" ? (
-            <>
-              <button type="button" className={styles.btnGhost} onClick={prevStep} disabled={step <= 1}>
-                Back
-              </button>
-              <span className={styles.stepCount}>
-                Step {step} of {totalSteps}
-              </span>
-              <button type="button" className={styles.btnPrimary} onClick={nextStep}>
-                {step < totalSteps ? "Next" : "Check question"}
-              </button>
-            </>
-          ) : (
-            <span className={`${styles.stepCount} ${styles.stepCountSolo}`}>
-              Step {step} of {totalSteps}
-            </span>
-          )}
-        </div>
-        {phase === "board" && (
-          <div className={styles.audioBar}>
-            <div className={styles.audioButtons}>
-              <button
-                type="button"
-                className={voiceOn ? `${styles.btnSmall} ${styles.btnSmallOn}` : styles.btnSmall}
-                onClick={handleToggleVoice}
-                aria-pressed={voiceOn}
-              >
-                {voiceOn ? "Voice on" : "Listen"}
-              </button>
-              {voiceOn && (
-                <button type="button" className={styles.btnSmall} onClick={handleReplay}>
-                  Replay
-                </button>
-              )}
-            </div>
-            {audioStatus && (
-              <span className={styles.audioStatus}>
-                {audioStatus}
-              </span>
-            )}
-          </div>
-        )}
-      </div>
-    );
-  } else if (phase === "drawFailed") {
-    boardArea = (
-      <div className={styles.emptyBoard}>
-        <p className={styles.displayBig}>The pencil slipped.</p>
-        <p className={styles.emptyHint}>The board could not load. The teacher can try once more.</p>
-        {error && (
-          <p className={styles.boardError} role="alert">
-            {error}
-          </p>
-        )}
-        <button
-          type="button"
-          className={styles.btnPrimary}
-          onClick={() => runDraw(verdict ?? "unclear", misconceptionId, answersSoFar)}
-        >
-          Draw again
-        </button>
-      </div>
-    );
-  } else if (plan && phase !== "start" && phase !== "planning") {
-    const hint =
-      phase === "judging"
-        ? "Checking your idea..."
-        : phase === "drawing"
-          ? "The teacher is drawing..."
-          : phase === "notice"
-            ? "Let's pick a school topic."
-            : "The drawing comes after your answer.";
-    boardArea = (
-      <div className={styles.topicPage}>
-        <p className={styles.topicLabel}>Today</p>
-        <p className={styles.topicText}>{plan.topic}</p>
-        <p className={styles.topicHint} aria-live="polite">
-          {hint}
-        </p>
-      </div>
-    );
-  } else {
-    boardArea = (
-      <div className={styles.emptyBoard}>
-        <p className={styles.displayBig}>
-          {phase === "planning" ? "Opening the notebook..." : "What shall we draw today?"}
-        </p>
-        <p className={styles.emptyHint}>
-          {phase === "planning"
-            ? "Finding the best way to explain your topic."
-            : "Type a topic or a doubt. We will sketch it step by step."}
-        </p>
-      </div>
-    );
-  }
+  const errorLine = error && (
+    <p className={styles.error} role="alert">
+      {error}
+    </p>
+  );
 
-  // ---------- teacher sheet ----------
+  // Asked only when the student first reaches for the microphone.
+  const consentLine = (consentWarn || consent) && (
+    <label className={consentWarn ? `${styles.consent} ${styles.consentWarn}` : styles.consent}>
+      <input
+        id="voice-consent"
+        name="voiceConsent"
+        ref={consentRef}
+        type="checkbox"
+        className={styles.consentBox}
+        checked={consent}
+        onChange={(e) => handleConsentChange(e.target.checked)}
+      />
+      <span>
+        {consentWarn && <strong>Tick this box, then tap the microphone again. </strong>}
+        For a student under 18: my parent or guardian knows and agrees to voice recording.
+      </span>
+    </label>
+  );
 
-  let panel: ReactNode = null;
+  // ---------- board: the teacher writes here ----------
+
+  let surface: ReactNode;
+  let tray: ReactNode = null;
+
   if (phase === "start") {
-    panel = (
-      <>
-        <h2 className={styles.panelTitle}>Pick a topic</h2>
-        {error && (
-          <p className={styles.error} role="alert">
-            {error}
-          </p>
-        )}
-        <form className={styles.form} onSubmit={handleStart}>
-          <label className={styles.label} htmlFor="topic-input">
-            Topic or doubt
+    const tooLong =
+      topic.trim() &&
+      pageText?.trim() &&
+      topic.trim().length + pageText.trim().length + 16 > COMBINED_INPUT_MAX;
+
+    surface = (
+      <div className={styles.ask}>
+        <div className={styles.setup}>
+          <label className={styles.field} htmlFor="class-select">
+            <span className={styles.fieldLabel}>I am in</span>
+            <select
+              id="class-select"
+              name="classLevel"
+              className={styles.select}
+              value={classLevel}
+              onChange={(e) => setClassLevel(Number(e.target.value))}
+            >
+              {CLASSES.map((n) => (
+                <option key={n} value={n}>
+                  Class {n}
+                </option>
+              ))}
+            </select>
+          </label>
+          <fieldset className={styles.langs}>
+            <legend className={styles.fieldLabel}>Teach me in</legend>
+            {LANGS.map((l) => (
+              <label key={l.code} className={styles.lang}>
+                <input
+                  type="radio"
+                  name="lang"
+                  value={l.code}
+                  checked={lang === l.code}
+                  onChange={() => setLang(l.code)}
+                />
+                <span lang={l.code}>{l.label}</span>
+              </label>
+            ))}
+          </fieldset>
+        </div>
+
+        <div className={styles.askBody}>
+        <div className={styles.askMain}>
+          <label className={styles.askTitle} htmlFor="topic-input">
+            What do you want to understand?
           </label>
           <textarea
             id="topic-input"
             name="topic"
             ref={topicRef}
-            className={styles.textarea}
+            className={styles.topicInput}
             rows={2}
             maxLength={3000}
             value={topic}
@@ -1059,259 +1187,334 @@ export default function LessonApp() {
                 setError(null);
               }
             }}
-            placeholder="Example: Why do plants need sunlight? Or paste text from a textbook page."
+            placeholder="Write your doubt here"
           />
-          <p className={styles.hint}>Type, speak, paste textbook text, or upload a page below.</p>
-          <div className={styles.docBox}>
-            <input
-              id="page-upload"
-              name="pageUpload"
-              ref={fileInputRef}
-              type="file"
-              accept="application/pdf,image/jpeg,image/png,image/tiff,image/webp"
-              hidden
-              onChange={handleFileChange}
-            />
-            <div className={styles.docRow}>
-              <button
-                type="button"
-                className={styles.btnSmall}
-                disabled={docReading}
-                onClick={() => fileInputRef.current?.click()}
-              >
-                {docReading ? `Reading page... ${docElapsed} s` : pageText ? "Replace page" : "Upload a page"}
-              </button>
-              {docReading ? (
-                <button type="button" className={styles.btnSmall} onClick={cancelDocRead}>
-                  Cancel
+          {errorLine}
+          {!topic.trim() && pageText === null && !docReading && (
+            <div className={styles.examples}>
+              <span className={styles.examplesLabel}>Or try one of these</span>
+              {EXAMPLES[lang].map((example) => (
+                <button
+                  key={example}
+                  type="button"
+                  lang={lang}
+                  className={styles.example}
+                  onClick={() => {
+                    setTopic(example);
+                    setError(null);
+                    topicRef.current?.focus();
+                  }}
+                >
+                  {example}
                 </button>
-              ) : (
-                <span className={styles.docHint}>PDF or photo · max 10 MB</span>
+              ))}
+            </div>
+          )}
+          {docError && (
+            <p className={styles.error} role="alert">
+              {docError}
+            </p>
+          )}
+          {pageText !== null && (
+            <div className={styles.docPreview}>
+              <div className={styles.docPreviewHead}>
+                <label htmlFor="page-text" className={styles.label}>
+                  Text from your page{docPageCount > 1 ? ` (${docPageCount} pages)` : ""}
+                </label>
+                <button type="button" className={styles.btnText} onClick={removePageText}>
+                  Remove page
+                </button>
+              </div>
+              <textarea
+                id="page-text"
+                name="pageText"
+                className={styles.textarea}
+                rows={4}
+                maxLength={3000}
+                value={pageText}
+                onChange={(e) => setPageText(e.target.value)}
+              />
+              {docTruncated && (
+                <p className={styles.hint}>
+                  Only the first {pageText.length} characters were kept to fit one lesson.
+                </p>
+              )}
+              {tooLong && (
+                <p className={styles.hint}>
+                  Your topic and page together exceed {COMBINED_INPUT_MAX} characters, so the end will be trimmed.
+                </p>
               )}
             </div>
-            {docError && (
-              <p className={styles.docError} role="alert">
-                {docError}
-              </p>
-            )}
-            {pageText !== null && (
-              <div className={styles.docPreview}>
-                <div className={styles.docPreviewHead}>
-                  <span className={styles.panelLabel}>
-                    From your page{docPageCount > 1 ? ` (${docPageCount} pages)` : ""}
-                  </span>
-                  <button type="button" className={styles.docRemove} onClick={removePageText}>
-                    Remove
-                  </button>
-                </div>
-                <textarea
-                  id="page-text"
-                  name="pageText"
-                  className={styles.docTextarea}
-                  rows={4}
-                  maxLength={3000}
-                  value={pageText}
-                  onChange={(e) => setPageText(e.target.value)}
-                  aria-label="Text read from uploaded page"
-                />
-                {docTruncated && (
-                  <p className={styles.docHint}>
-                    Only the first {pageText.length} characters were kept to fit one lesson.
-                  </p>
-                )}
-                {topic.trim() &&
-                  pageText.trim() &&
-                  topic.trim().length + pageText.trim().length + 16 > COMBINED_INPUT_MAX && (
-                    <p className={styles.docHint}>
-                      Your topic and page together exceed {COMBINED_INPUT_MAX} characters, so the end will be trimmed.
-                    </p>
-                  )}
-              </div>
-            )}
+          )}
+          {consentLine}
+        </div>
+        <div className={styles.askSketch}>
+          <div className={styles.askDrawing}>
+            <HeroSketch lang={lang} />
           </div>
-          <label className={consentWarn ? `${styles.consent} ${styles.consentWarn}` : styles.consent}>
-            <input
-              id="voice-consent"
-              name="voiceConsent"
-              ref={consentRef}
-              type="checkbox"
-              className={styles.consentBox}
-              checked={consent}
-              onChange={(e) => handleConsentChange(e.target.checked)}
-            />
-            <span>For a student under 18: my parent or guardian knows and agrees to voice recording.</span>
-          </label>
-          <div className={styles.actions}>
-            <MicButton
-              lang={lang}
-              consent={consent}
-              onRequireConsent={requireConsent}
-              idleLabel="Speak topic"
-              onTranscript={(text) => appendTranscript("topic", text)}
-              onSaarasUsed={() => light("saaras")}
-              onError={setError}
-            />
-            <button type="submit" className={styles.btnPrimary}>
-              Start lesson
+          <div className={styles.askTeacher}>
+            <Teacher mood="idle" />
+          </div>
+        </div>
+        </div>
+      </div>
+    );
+
+    tray = (
+      <>
+        <div className={styles.trayGroup}>
+          <MicButton
+            lang={lang}
+            consent={consent}
+            onRequireConsent={requireConsent}
+            idleLabel="Speak"
+            onTranscript={(text) => appendTranscript("topic", text)}
+            onListen={stopStepPlayback}
+            onSaarasUsed={() => light("saaras")}
+            onError={setError}
+          />
+          <input
+            id="page-upload"
+            name="pageUpload"
+            ref={fileInputRef}
+            type="file"
+            accept="application/pdf,image/jpeg,image/png,image/tiff,image/webp"
+            aria-label="Textbook page"
+            hidden
+            onChange={handleFileChange}
+          />
+          <button
+            type="button"
+            className={styles.btnGhost}
+            disabled={docReading}
+            onClick={() => fileInputRef.current?.click()}
+          >
+            {docReading ? `Reading page, ${docElapsed} s` : pageText !== null ? "Replace page" : "Upload textbook page"}
+          </button>
+          {docReading ? (
+            <button type="button" className={styles.btnGhost} onClick={cancelDocRead}>
+              Cancel
             </button>
-          </div>
-        </form>
+          ) : (
+            <span className={styles.trayHint}>PDF or photo, up to 10 MB</span>
+          )}
+        </div>
+        <button type="submit" className={styles.btnPrimary}>
+          Start lesson
+        </button>
       </>
     );
   } else if (phase === "planning") {
-    panel = (
-      <>
-        <h2 className={styles.panelTitle}>Planning the lesson...</h2>
-        <p className={styles.note}>The teacher will ask what you already know.</p>
-      </>
+    surface = (
+      <Writing title="Planning your lesson" note="The teacher will first ask what you already know." />
     );
-  } else if (phase === "notice") {
-    panel = (
-      <>
-        <p className={styles.panelLabel}>Teacher</p>
-        <p className={styles.speech} aria-live="polite">
-          {teacherLine}
-        </p>
-        <div className={styles.actions}>
-          <button type="button" className={styles.btnPrimary} onClick={() => resetLesson(true)}>
-            Change topic
-          </button>
-        </div>
-      </>
+  } else if (phase === "drawFailed") {
+    surface = (
+      <div className={styles.written}>
+        <p className={styles.writtenMain}>The drawing did not load.</p>
+        {errorLine}
+        <p className={styles.hint}>Your answer is saved. Ask the teacher to draw it again.</p>
+      </div>
     );
-  } else if (phase === "collect") {
-    panel = (
-      <>
-        <p className={styles.panelLabel}>Teacher</p>
-        <p className={styles.speech} aria-live="polite">
-          {teacherLine}
-        </p>
-        {error && (
-          <p className={styles.error} role="alert">
-            {error}
-          </p>
-        )}
-        <form className={styles.form} onSubmit={sendAnswer}>
-          <label className={styles.label} htmlFor="answer-input">
-            Your answer
-          </label>
-          <textarea
-            id="answer-input"
-            name="answer"
-            ref={answerRef}
-            className={styles.textarea}
-            rows={4}
-            maxLength={1500}
-            value={answer}
-            onChange={(e) => {
-              setAnswer(e.target.value);
-              if (error === "Write your answer first. A guess is fine too.") {
-                setError(null);
-              }
-            }}
-            placeholder="Write what you think, or speak and edit your words here."
-          />
-          <p className={styles.hint}>Even a guess is fine. Spoken words appear here so you can edit them first.</p>
-          {!consent && (
-            <label className={consentWarn ? `${styles.consent} ${styles.consentWarn}` : styles.consent}>
-              <input
-                id="voice-consent"
-                name="voiceConsent"
-                ref={consentRef}
-                type="checkbox"
-                className={styles.consentBox}
-                checked={consent}
-                onChange={(e) => handleConsentChange(e.target.checked)}
-              />
-              <span>For a student under 18: my parent or guardian knows and agrees to voice recording.</span>
-            </label>
-          )}
-          <div className={styles.actions}>
-            <MicButton
-              lang={lang}
-              consent={consent}
-              onRequireConsent={requireConsent}
-              keyterms={keyterms}
-              idleLabel="Speak answer"
-              onTranscript={(text) => appendTranscript("answer", text)}
-              onSaarasUsed={() => light("saaras")}
-              onError={setError}
-            />
-            <button type="submit" className={styles.btnPrimary}>
-              Send answer
-            </button>
-            <button type="button" className={styles.btnGhost} onClick={skipToTeach}>
-              Just teach me
+    tray = (
+      <button
+        type="button"
+        className={`${styles.btnPrimary} ${styles.trayEnd}`}
+        onClick={() => runDraw(verdict ?? "unclear", misconceptionId, answersSoFar)}
+      >
+        Draw again
+      </button>
+    );
+  } else if (drawing && (phase === "board" || phase === "check" || phase === "done")) {
+    surface = <Board drawing={drawing} step={step} lang={lang} now={phase === "board" ? wordNow : null} replay={replayNonce} />;
+
+    tray =
+      phase === "board" ? (
+        <>
+          <div className={styles.trayGroup}>
+            <button type="button" className={styles.btnGhost} onClick={handleReplay}>
+              <ReplayIcon />
+              Replay
             </button>
           </div>
-        </form>
-      </>
+          <ol className={styles.steps} aria-label="Steps">
+            {Array.from({ length: totalSteps }, (_, i) => i + 1).map((n) => {
+              const isFix = drawing.kind === "svg" && drawing.steps[n - 1]?.fix;
+              const classes = [styles.step];
+              if (n <= step) classes.push(styles.stepSeen);
+              if (n === step) classes.push(styles.stepNow);
+              if (isFix) classes.push(styles.stepFix);
+              return (
+                <li key={n}>
+                  <button
+                    type="button"
+                    className={classes.join(" ")}
+                    aria-current={n === step ? "step" : undefined}
+                    aria-label={`Step ${n} of ${totalSteps}${isFix ? ", the idea to fix" : ""}`}
+                    onClick={() => setStep(n)}
+                  >
+                    {n}
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+          <div className={styles.trayGroup}>
+            <button type="button" className={styles.btnGhost} onClick={prevStep} disabled={step <= 1}>
+              Back
+            </button>
+            <button type="button" className={`${styles.btnPrimary} ${styles.btnNext}`} onClick={nextStep}>
+              {step < totalSteps ? "Next" : "Check question"}
+            </button>
+          </div>
+        </>
+      ) : null;
+  } else if (plan && (phase === "judging" || phase === "drawing")) {
+    surface = (
+      <Writing
+        topic={plan.topic}
+        title={phase === "judging" ? "Reading your answer" : "Drawing it for you"}
+        note={phase === "drawing" ? "This can take up to a minute." : undefined}
+      />
     );
-  } else if (phase === "judging") {
+  } else {
+    // collect and notice: the teacher's own words are the main thing on the board.
+    surface = (
+      <div className={styles.written} aria-live="polite">
+        {plan && <p className={styles.writtenTopic}>{plan.topic}</p>}
+        <p className={styles.writtenMain}>
+          <Handwriting text={teacherLine ?? ""} now={wordNow} />
+        </p>
+      </div>
+    );
+    if (phase === "notice") {
+      tray = (
+        <button
+          type="button"
+          className={`${styles.btnPrimary} ${styles.trayEnd}`}
+          onClick={() => resetLesson(true)}
+        >
+          Change topic
+        </button>
+      );
+    }
+  }
+
+  // ---------- panel: the student answers here ----------
+
+  let panel: ReactNode = null;
+  if (phase === "collect") {
+    panel = (
+      <form className={styles.form} onSubmit={sendAnswer}>
+        <label className={styles.panelTitle} htmlFor="answer-input">
+          Your answer
+        </label>
+        <p className={styles.hint}>A guess is fine. It helps the teacher see how you think.</p>
+        <textarea
+          id="answer-input"
+          name="answer"
+          ref={answerRef}
+          className={styles.textarea}
+          rows={5}
+          maxLength={1500}
+          value={answer}
+          onChange={(e) => {
+            setAnswer(e.target.value);
+            if (error === "Write your answer first. A guess is fine too.") {
+              setError(null);
+            }
+          }}
+          placeholder="Write what you think"
+        />
+        {errorLine}
+        {consentLine}
+        <div className={styles.actions}>
+          <button type="submit" className={styles.btnPrimary}>
+            Send answer
+          </button>
+          <MicButton
+            lang={lang}
+            consent={consent}
+            onRequireConsent={requireConsent}
+            keyterms={keyterms}
+            idleLabel="Speak"
+            onTranscript={(text) => appendTranscript("answer", text)}
+            onListen={stopStepPlayback}
+            onSaarasUsed={() => light("saaras")}
+            onError={setError}
+          />
+        </div>
+        <button type="button" className={styles.btnText} onClick={skipToTeach}>
+          I don&apos;t know, just teach me
+        </button>
+      </form>
+    );
+  } else if (phase === "judging" || phase === "drawing" || phase === "drawFailed") {
     panel = (
       <>
-        <h2 className={styles.panelTitle}>Checking your idea...</h2>
-        <p className={styles.note}>Just a moment.</p>
-      </>
-    );
-  } else if (phase === "drawing" || phase === "drawFailed") {
-    panel = (
-      <>
-        <p className={styles.panelLabel}>You said</p>
-        <p className={styles.quoteSpeech}>{lastAnswer}</p>
+        <h2 className={styles.panelTitle}>You said</h2>
+        <p className={styles.quote}>{lastAnswer}</p>
       </>
     );
   } else if (phase === "board") {
-    panel = (
-      <>
-        {verdict === "misconception" ? (
-          <div className={`${styles.verdict} ${styles.verdictFix}`}>
-            <h2 className={styles.verdictTitle}>Let&apos;s fix one idea.</h2>
-            <p className={styles.verdictQuote}>You said: &ldquo;{lastAnswer}&rdquo;</p>
-            <p className={styles.verdictNote}>Watch the red step on the board. We will fix it together.</p>
+    panel =
+      verdict === "misconception" ? (
+        <>
+          <h2 className={`${styles.panelTitle} ${styles.textRed}`}>Let&apos;s fix one idea</h2>
+          <p>Watch for the red step on the board.</p>
+          <div>
+            <p className={styles.label}>You said</p>
+            <p className={`${styles.quote} ${styles.quoteFix}`}>{lastAnswer}</p>
           </div>
-        ) : verdict === "correct" ? (
-          <div className={styles.verdict}>
-            <h2 className={styles.verdictTitle}>You got the idea!</h2>
-            <p className={styles.verdictNote}>Let&apos;s draw it on the board to be sure.</p>
-          </div>
-        ) : verdict === "partial" ? (
-          <div className={styles.verdict}>
-            <h2 className={styles.verdictTitle}>Good start.</h2>
-            <p className={styles.verdictNote}>Let&apos;s add the missing idea.</p>
-          </div>
-        ) : (
-          <div className={styles.verdict}>
-            <h2 className={styles.verdictTitle}>Let&apos;s look at this idea together.</h2>
-            <p className={styles.verdictNote}>Watch each step on the board.</p>
-          </div>
-        )}
-        <p className={styles.hint}>Use Back and Next under the board. Tap Check question on the last step.</p>
-      </>
-    );
+        </>
+      ) : verdict === "correct" ? (
+        <>
+          <h2 className={`${styles.panelTitle} ${styles.textGreen}`}>You got the idea!</h2>
+          <p>Let&apos;s draw it on the board to be sure.</p>
+        </>
+      ) : verdict === "partial" ? (
+        <>
+          <h2 className={styles.panelTitle}>Good start</h2>
+          <p>Let&apos;s add the missing idea.</p>
+        </>
+      ) : (
+        <>
+          <h2 className={styles.panelTitle}>Let&apos;s look at this together</h2>
+          <p>Go through each step at your own speed. One question comes at the end.</p>
+        </>
+      );
   } else if (phase === "check" && plan) {
     panel = (
       <>
-        <h2 className={styles.question}>{plan.check.question}</h2>
-        <p className={styles.panelLabel}>Choose one answer</p>
-        <div className={styles.options}>
+        <h2 className={styles.panelTitle}>{plan.check.question}</h2>
+        <ol className={styles.options}>
           {plan.check.options.map((opt, i) => (
-            <button key={`${opt}-${i}`} type="button" className={styles.option} onClick={() => chooseOption(i)}>
-              {String.fromCharCode(65 + i)}. {opt}
-            </button>
+            <li key={`${opt}-${i}`}>
+              <button type="button" className={styles.option} onClick={() => chooseOption(i)}>
+                <span className={styles.optionLetter}>{String.fromCharCode(65 + i)}</span>
+                <span>{opt}</span>
+              </button>
+            </li>
           ))}
-        </div>
+        </ol>
       </>
     );
   } else if (phase === "done" && plan) {
     panel =
       outcome === "correct" ? (
         <>
-          <h2 className={styles.resultOk}>Yes, that&apos;s right!</h2>
-          <p className={styles.why}>{plan.check.why}</p>
+          <h2 className={`${styles.result} ${styles.textGreen}`} role="status">
+            <svg className={styles.tick} viewBox="0 0 44 40" aria-hidden="true" focusable="false">
+              <path d="M5 22 C10 25 14 30 16 35 C22 21 30 11 40 5" pathLength="1" />
+            </svg>
+            Yes, that&apos;s right!
+          </h2>
+          <p>{plan.check.why}</p>
           <div className={styles.recap}>
-            <p className={styles.recapLabel}>Quick recap</p>
-            <p className={styles.recapText}>{recap ?? "Writing a quick recap..."}</p>
+            <h3 className={styles.label}>Remember this</h3>
+            <p className={styles.recapText} aria-live="polite">
+              {recap ?? "Writing a quick recap..."}
+            </p>
           </div>
           <div className={styles.actions}>
             <button type="button" className={styles.btnPrimary} onClick={() => resetLesson(false)}>
@@ -1321,8 +1524,10 @@ export default function LessonApp() {
         </>
       ) : (
         <>
-          <h2 className={styles.resultNo}>Not quite.</h2>
-          <p className={styles.note}>Look at the board once more, then try the question again.</p>
+          <h2 className={`${styles.result} ${styles.textRed}`} role="status">
+            Not quite.
+          </h2>
+          <p>Look at the board once more, then try the question again.</p>
           <div className={styles.actions}>
             <button type="button" className={styles.btnPrimary} onClick={reviewBoard}>
               Look at the board again
@@ -1335,60 +1540,76 @@ export default function LessonApp() {
       );
   }
 
-  const lessonActive = phase !== "start";
+  // ---------- the teacher ----------
+
+  let mood: TeacherMood = "idle";
+  if (phase === "planning" || phase === "judging" || phase === "drawing") mood = "thinking";
+  else if (audioState === "playing") mood = "talking";
+  else if (phase === "done" && outcome === "correct") mood = "happy";
+
+  const canSpeak = voiceOn && (phase === "board" || spokenLine !== "");
+  const voiceNote = !canSpeak
+    ? ""
+    : audioState === "loading"
+      ? "Getting ready to speak"
+      : audioState === "blocked"
+        ? "Tap me to hear this"
+        : audioState === "fallback"
+          ? "My voice is not working. Please read along."
+          : audioState === "ended"
+            ? "Tap me to hear it again"
+            : "";
+
+  const stage = STAGE_OF[phase];
+  const board = (
+    <>
+      <div className={styles.board}>
+        {phase !== "start" && (
+          <p className={styles.boardDate}>
+            {new Date().toLocaleDateString("en-IN", { day: "numeric", month: "long" })}
+          </p>
+        )}
+        {surface}
+      </div>
+      <div className={tray ? styles.tray : `${styles.tray} ${styles.trayEmpty}`}>{tray ?? <TrayPens />}</div>
+    </>
+  );
 
   return (
-    <main className={styles.page}>
+    <div className={styles.page}>
       <header className={styles.topbar}>
-        <div>
-          <h1 className={styles.brandTitle}>Whiteboard Teacher</h1>
-          <p className={styles.tagline}>Draw your doubt, see the idea.</p>
-        </div>
-        <div className={styles.controls}>
-          <label className={styles.field} htmlFor="class-select">
-            <span className={styles.fieldLabel}>Class</span>
-            <select
-              id="class-select"
-              name="classLevel"
-              className={styles.select}
-              value={classLevel}
-              disabled={phase !== "start"}
-              onChange={(e) => setClassLevel(Number(e.target.value))}
-            >
-              {CLASSES.map((n) => (
-                <option key={n} value={n}>
-                  Class {n}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className={styles.field} htmlFor="lang-select">
-            <span className={styles.fieldLabel}>Language</span>
-            <select
-              id="lang-select"
-              name="lang"
-              className={styles.select}
-              value={lang}
-              disabled={phase !== "start"}
-              onChange={(e) => setLang(e.target.value as LangCode)}
-            >
-              {LANGS.map((l) => (
-                <option key={l.code} value={l.code}>
-                  {l.label}
-                </option>
-              ))}
-            </select>
-          </label>
+        <h1 className={styles.brand}>Whiteboard Teacher</h1>
+        {phase !== "start" && phase !== "notice" && (
+          <ol className={styles.stages} aria-label="Lesson progress">
+            {STAGES.map((label, i) => (
+              <li
+                key={label}
+                className={i === stage ? styles.stageNow : i < stage ? styles.stagePast : undefined}
+                aria-current={i === stage ? "step" : undefined}
+              >
+                {i < stage && <CheckIcon />}
+                {label}
+              </li>
+            ))}
+          </ol>
+        )}
+        <div className={styles.lessonInfo}>
+          {phase !== "start" && (
+            <span className={styles.lessonClass}>
+              Class {classLevel}, <span lang={lang}>{LANGS.find((l) => l.code === lang)?.label}</span>
+            </span>
+          )}
           <button
             type="button"
-            className={voiceOn ? `${styles.voiceToggle} ${styles.voiceToggleOn}` : styles.voiceToggle}
+            role="switch"
+            aria-checked={voiceOn}
+            className={voiceOn ? `${styles.btnGhost} ${styles.btnOn}` : styles.btnGhost}
             onClick={handleToggleVoice}
-            aria-pressed={voiceOn}
-            title="Turn teacher voice on or off (saves credits when off)"
           >
-            {voiceOn ? "Voice: On" : "Voice: Off"}
+            <SpeakerIcon on={voiceOn} />
+            Voice {voiceOn ? "on" : "off"}
           </button>
-          {lessonActive && (
+          {phase !== "start" && (
             <button type="button" className={styles.btnGhost} onClick={() => resetLesson(false)}>
               New lesson
             </button>
@@ -1396,26 +1617,43 @@ export default function LessonApp() {
         </div>
       </header>
 
-      <div className={styles.strip} role="status" aria-label="Sarvam products used in this lesson">
-        <span className={styles.stripLabel}>Used in this lesson</span>
-        <ul className={styles.tags}>
+      <main className={phase !== "start" ? `${styles.main} ${styles.mainSplit}` : styles.main}>
+        <section ref={boardRef} className={styles.boardArea} aria-label="Whiteboard">
+          {phase === "start" ? <form onSubmit={handleStart}>{board}</form> : board}
+        </section>
+        {phase !== "start" && (
+          <section ref={panelRef} className={styles.panel} aria-label="Your side">
+            {panel}
+            <div className={styles.teacherSpot}>
+              <button
+                type="button"
+                className={styles.teacherButton}
+                onClick={handleReplay}
+                disabled={!canSpeak}
+                aria-label="Hear the teacher again"
+              >
+                <Teacher mood={mood} />
+              </button>
+              <p className={voiceNote ? styles.voiceNote : styles.srOnly} role="status">
+                {voiceNote}
+              </p>
+            </div>
+          </section>
+        )}
+      </main>
+
+      <footer className={styles.band}>
+        <p id="products-label">Sarvam AI used in this lesson</p>
+        <ul className={styles.products} aria-labelledby="products-label">
           {PRODUCTS.map((p) => (
-            <li key={p.key} className={lit[p.key] ? `${styles.tag} ${styles.tagOn}` : styles.tag}>
+            <li key={p.key} className={lit[p.key] ? styles.productOn : undefined}>
               {lit[p.key] && <CheckIcon />}
               {p.label}
+              {lit[p.key] && <span className={styles.srOnly}> used</span>}
             </li>
           ))}
         </ul>
-      </div>
-
-      <div className={styles.grid}>
-        <section className={styles.sheet} aria-label="Whiteboard">
-          {boardArea}
-        </section>
-        <section className={styles.sheet} aria-label="Teacher">
-          <div className={styles.panel}>{panel}</div>
-        </section>
-      </div>
-    </main>
+      </footer>
+    </div>
   );
 }

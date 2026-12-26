@@ -104,7 +104,7 @@ function textBoxFor(el: Element, content: string, x: number, y: number, fs: numb
 
 /** Rough rendered width of one text label. Counts glyph clusters, not code points, so
  *  Indic vowel signs (which pile on one consonant) do not inflate the width. */
-function estimateTextWidth(text: string, fontSize: number): number {
+export function estimateTextWidth(text: string, fontSize: number): number {
   const count = Array.from(graphemes.segment(text)).length;
   return (INDIC.test(text) ? 0.62 : 0.56) * fontSize * count;
 }
@@ -340,7 +340,7 @@ function textSegmentsFor(t: Element, baseX: number, baseY: number, baseFs: numbe
  * Any failure returns a list of plain errors. The route sends those back to the
  * model for one repair try.
  */
-export function validateSvg(raw: unknown, opts: { fixExpected: boolean }): SvgValidation {
+export function validateSvg(raw: unknown, opts: { fixExpected: boolean; maxTexts?: number }): SvgValidation {
   if (typeof raw !== "string") return { ok: false, errors: ["svg must be a string"] };
   const input = raw.trim();
   if (input.length < 100) return { ok: false, errors: ["svg is too short"] };
@@ -543,8 +543,9 @@ export function validateSvg(raw: unknown, opts: { fixExpected: boolean }): SvgVa
     if (isFix) fixCount++;
 
     const texts = Array.from(g.querySelectorAll("text"));
-    if (texts.length > MAX_TEXTS_PER_STEP) {
-      errors.push(`step ${i + 1} has more than ${MAX_TEXTS_PER_STEP} text labels`);
+    const maxTexts = opts.maxTexts ?? MAX_TEXTS_PER_STEP;
+    if (texts.length > maxTexts) {
+      errors.push(`step ${i + 1} has more than ${maxTexts} text labels`);
     }
 
     const stepCircles = Array.from(g.querySelectorAll("circle"))

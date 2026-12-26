@@ -17,6 +17,8 @@ type Props = {
   keyterms?: string[];
   disabled?: boolean;
   idleLabel?: string;
+  /** Called as recording starts, so other sound can stop. */
+  onListen?: () => void;
   onTranscript: (text: string) => void;
   onSaarasUsed: () => void;
   onError: (message: string | null) => void;
@@ -54,6 +56,7 @@ export default function MicButton({
   keyterms,
   disabled = false,
   idleLabel = "Tap to speak",
+  onListen,
   onTranscript,
   onSaarasUsed,
   onError,
@@ -273,6 +276,7 @@ export default function MicButton({
       }
     };
 
+    onListen?.();
     recorder.start();
     setElapsed(0);
     setMicState("recording");
@@ -308,7 +312,7 @@ export default function MicButton({
         {isRecording ? <StopIcon /> : <MicIcon />}
         <span>
           {isRecording
-            ? `Stop · ${formatSeconds(elapsed)} / ${formatSeconds(MAX_RECORD_SECONDS)}`
+            ? `Stop ${formatSeconds(elapsed)} / ${formatSeconds(MAX_RECORD_SECONDS)}`
             : isBusy
               ? "Turning voice into text..."
               : idleLabel}
@@ -317,7 +321,7 @@ export default function MicButton({
       {isRecording && (
         <span className={styles.counter} aria-live="polite">
           <span className={styles.dot} aria-hidden="true" />
-          Listening (max {MAX_RECORD_SECONDS} s)
+          Listening
         </span>
       )}
     </div>

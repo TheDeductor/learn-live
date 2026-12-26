@@ -1,3 +1,5 @@
+import { ICON_NAMES } from "./icons";
+
 /** JSON schema for the fast plan call (DeepSeek V4.1 Flash). */
 export const PLAN_SCHEMA = {
   type: "object",
@@ -53,5 +55,84 @@ export const DRAW_SCHEMA = {
   properties: {
     svg: { type: "string" },
     captions: { type: "array", items: { type: "string" }, minItems: 3, maxItems: 7 },
+  },
+} as const;
+
+const color = { type: "string", enum: ["blue", "green", "orange", "purple", "grey"] } as const;
+const marker = { type: "string", enum: ["fine", "normal", "thick"] } as const;
+const point = { type: "array", items: { type: "number" }, minItems: 2, maxItems: 2 } as const;
+
+/** JSON schema for a scene: what to draw, without board coordinates (see lib/scene.ts). */
+export const SCENE_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["layout", "title", "items", "links", "steps"],
+  properties: {
+    layout: { type: "string", enum: ["flow", "cycle", "hub", "compare", "labelled", "bars", "graph"] },
+    title: { type: "string" },
+    x_label: { type: "string" },
+    y_label: { type: "string" },
+    items: {
+      type: "array",
+      minItems: 1,
+      maxItems: 9,
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["id", "label", "step", "color"],
+        properties: {
+          id: { type: "string" },
+          label: { type: "string" },
+          note: { type: "string" },
+          step: { type: "integer" },
+          color,
+          icon: { type: "string", enum: ICON_NAMES },
+          sketch: {
+            type: "array",
+            maxItems: 16,
+            items: {
+              type: "object",
+              additionalProperties: false,
+              required: ["d", "marker", "color"],
+              properties: { d: { type: "string" }, marker, color, fill: { type: "boolean" } },
+            },
+          },
+          at: point,
+          parts: { type: "integer" },
+          filled: { type: "integer" },
+          points: { type: "array", items: point, maxItems: 12 },
+        },
+      },
+    },
+    links: {
+      type: "array",
+      maxItems: 8,
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["from", "to", "step", "color", "marker"],
+        properties: {
+          from: { type: "string" },
+          to: { type: "string" },
+          label: { type: "string" },
+          step: { type: "integer" },
+          color,
+          marker,
+        },
+      },
+    },
+    wrong_idea: { type: "string" },
+    right_idea: { type: "string" },
+    steps: {
+      type: "array",
+      minItems: 3,
+      maxItems: 7,
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["caption"],
+        properties: { caption: { type: "string" }, highlight: { type: "string" }, fix: { type: "boolean" } },
+      },
+    },
   },
 } as const;

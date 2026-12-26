@@ -1,0 +1,125 @@
+import { describe, expect, it } from "vitest";
+import { layoutScene, MAX_SCENE_TEXTS } from "@/lib/layout";
+import { LAYOUTS, normalizeScene, placePath } from "@/lib/scene";
+import { ICONS } from "@/lib/icons";
+import { validateSvg } from "@/lib/svg";
+
+const opts = { fixExpected: false, stepsMin: 3, stepsMax: 5 };
+const sketch = [{ d: "M 10 50 A 40 40 0 1 0 90 50 A 40 40 0 1 0 10 50 Z", marker: "thick", color: "green" }];
+
+function rawScene(layout: string, count: number, extra: Record<string, unknown> = {}) {
+  const items = Array.from({ length: count }, (_, i) => ({
+    id: `item_${i}`,
+    label: ["सूरज की गर्मी", "Evaporation", "நீராவி", "మేఘాలు", "Rain", "Rivers and seas", "Soil", "Air", "Wall"][i],
+    note: i === 1 ? "water turns to vapour" : "",
+    step: Math.min(3, i + 1),
+    color: "blue",
+    sketch: i % 2 === 0 ? sketch : [],
+    at: [10 + i * 10, 90 - i * 9],
+    parts: 4,
+    filled: i,
+    points: [[10, 90 - i * 12], [50, 50], [90, 12 + i * 12]],
+  }));
+  return {
+    layout,
+    title: "Water cycle",
+    x_label: "Quantity",
+    y_label: "Price",
+    items,
+    links: items.slice(1).map((it, i) => ({
+      from: items[i].id,
+      to: it.id,
+      label: "then",
+      step: 1,
+      color: "orange",
+      marker: "normal",
+    })),
+    steps: [{ caption: "One.", highlight: "item_0" }, { caption: 'Two "quoted" & more.' }, { caption: "Three." }],
+    ...extra,
+  };
+}
+
+describe("placePath", () => {
+  it("moves absolute and relative paths onto the board", () => {
+    expect(placePath("M 0 0 L 100 100", 0.5, 10, 20)).toBe("M 10 20 L 60 70");
+    expect(placePath("m 10 10 l 20 0 h 10 v 10 z", 1, 0, 0)).toBe("M 10 10 L 30 10 L 40 10 L 40 20 Z");
+    expect(placePath("M 10 50 A 40 40 0 1 0 90 50", 0.5, 0, 0)).toBe("M 5 25 A 20 20 0 1 0 45 25");
+  });
+
+  it("accepts every icon path", () => {
+    for (const [name, paths] of Object.entries(ICONS)) {
+      for (const path of paths) expect(placePath(path.d, 1, 0, 0), `${name}: ${path.d}`).not.toBeNull();
+    }
+  });
+
+  it("refuses broken, unsafe or out of range paths", () => {
+    for (const d of ["", "L 1 1", "M 1", "M 0 0 L 300 0", 'M 0 0" onload="x', "M 0 0 url(#a)"]) {
+      expect(placePath(d, 1, 0, 0)).toBeNull();
+    }
+  });
+});
+
+describe("normalizeScene and layoutScene", () => {
+  const sizes: Record<string, number[]> = {
+    flow: [2, 3, 4, 5, 6],
+    cycle: [3, 4, 5, 6],
+    hub: [2, 4, 6, 7],
+    compare: [2, 4, 6],
+    labelled: [3, 6, 9],
+    bars: [1, 3, 4],
+    graph: [1, 2],
+  };
+
+  for (const layout of LAYOUTS) {
+    for (const count of sizes[layout]) {
+      it(`lays out ${layout} with ${count} items without breaking a drawing rule`, () => {
+        const { scene, errors } = normalizeScene(rawScene(layout, count), opts);
+        expect(errors).toEqual([]);
+        const result = validateSvg(layoutScene(scene!), { fixExpected: false, maxTexts: MAX_SCENE_TEXTS });
+        expect(result.ok ? [] : result.errors).toEqual([]);
+      });
+    }
+  }
+
+  it("crosses out the wrong idea in the fix step only", () => {
+    const raw = rawScene("cycle", 5, {
+      wrong_idea: "Clouds are water bags",
+      right_idea: "Clouds are tiny drops",
+      steps: [{ caption: "One." }, { caption: "Two.", fix: true }, { caption: "Three." }],
+    });
+    const { scene } = normalizeScene(raw, { ...opts, fixExpected: true });
+    const result = validateSvg(layoutScene(scene!), { fixExpected: true });
+    expect(result.ok && result.drawing.steps.map((s) => s.fix)).toEqual([false, true, false]);
+  });
+
+  it("needs one fix step, but not the wrong and right idea pair", () => {
+    const strict = { ...opts, fixExpected: true };
+    expect(normalizeScene(rawScene("flow", 3), strict).errors.join(" ")).toContain("fix");
+    const raw = rawScene("flow", 3, {
+      wrong_idea: "Only one",
+      steps: [{ caption: "One." }, { caption: "Two.", fix: true }, { caption: "Three." }],
+    });
+    expect(normalizeScene(raw, strict).scene).toMatchObject({ wrong_idea: "", right_idea: "" });
+  });
+
+  it("drops bad sketch paths and links instead of failing", () => {
+    const raw = rawScene("flow", 2, { links: [{ from: "item_0", to: "nope", step: 1 }] });
+    raw.items[0].sketch = [{ d: "M 0 0 L 999 0", marker: "thick", color: "green" }];
+    const { scene } = normalizeScene(raw, opts);
+    expect(scene?.links).toEqual([]);
+    expect(scene?.items[0].sketch).toEqual([]);
+  });
+
+  it("never draws a link before both of its items", () => {
+    const { scene } = normalizeScene(rawScene("flow", 3), opts);
+    expect(scene?.links.map((l) => l.step)).toEqual([2, 3]);
+  });
+
+  it("escapes model text", () => {
+    const raw = rawScene("flow", 2);
+    raw.items[0].label = '<script>x</script>"&';
+    const svg = layoutScene(normalizeScene(raw, opts).scene!);
+    expect(svg).not.toContain("<script");
+    expect(svg).toContain("&amp;");
+  });
+});

@@ -1,132 +1,80 @@
-# Design language — "Notebook and red pen"
+# Design language: "Real whiteboard"
 
-## Purpose and feel
-AI Whiteboard Teacher is a classroom notebook for Indian school students (Class 1–12).
-A student says a doubt. The teacher answers by drawing on a page, step by step, and speaking
-in the student's language. The product should feel like a kind teacher's notebook: warm paper,
-soft blue-black pen ink, a red pen for one correction, and a yellow highlighter for the key line.
-Not formal, not corporate, not "AI dashboard".
+## Idea
+A framed whiteboard on a classroom wall. **The teacher writes on the board. The student answers
+beside it.** This rule decides where everything goes:
 
-Visual direction: a calm sage desk, a cream notebook sheet, handwritten type, soft edges, one
-gentle shadow under the sheet. Everything is drawn from the classroom setting.
+- Teacher's question, waiting messages, drawing and captions: on the board, in marker handwriting.
+- Controls for the board: in the pen tray under it.
+- Student's answer, the check question and results: in the side panel, in clear interface type.
+- Sarvam product status: on the painted band at the foot of the wall.
 
-## Type
-All fonts load through `next/font/google` and are self-hosted at build time.
+The board and its tray are the one memorable element. Everything around them stays plain.
 
-| Token | Font | Role | Notes |
-|---|---|---|---|
-| `--font-display` | Caveat (Latin) | Big headings, board empty states, "Yes, that's right!" | Falls back to Kalam for Devanagari. Used at 30px and up. Weight 600–700. |
-| `--font-hand` | Kalam (Latin + Devanagari) | All UI text, captions, teacher speech, inputs, buttons | Weights 400 and 700. Size 15px minimum. |
-| `--font-telugu` | Tenali Ramakrishna (Telugu + Latin) | Telugu glyph fallback | Handwriting feel, soft strokes. |
-| `--font-tamil` | Kavivanar (Tamil) | Tamil glyph fallback | Handwriting feel. |
-
-Stacks:
-- `--font-display-stack: var(--font-display), var(--font-hand), var(--font-telugu), var(--font-tamil), cursive;`
-- `--font-hand-stack: var(--font-hand), var(--font-telugu), var(--font-tamil), system-ui, sans-serif;`
-
-The browser picks fonts by glyph, so Latin uses Caveat/Kalam, Hindi uses Kalam, Telugu uses
-Tenali Ramakrishna, and Tamil uses Kavivanar. Inside the drawn SVG, CSS sets the text to the hand stack.
-
-Rules: no italics, no all-caps body text, no letter-spacing on body text, line height 1.45–1.55.
-
-## Colour (all tokens live in `app/globals.css`)
-
+## Colour (tokens in `app/globals.css`)
 | Token | Value | Role |
 |---|---|---|
-| `--desk` | `#e5eae0` | Page background (classroom desk, sage) |
-| `--desk-edge` | `#cfd9c7` | Desk depth for hovers on secondary controls only |
-| `--paper` | `#fbf7ec` | Notebook sheets (board, teacher panel, inputs) |
-| `--paper-deep` | `#f4ecd9` | Quiet fill: caption strip, disabled controls |
-| `--ink` | `#22303c` | Primary text, primary button fill, strokes |
-| `--ink-deep` | `#18242f` | Hover fill of the primary button only |
-| `--ink-soft` | `#55616c` | Secondary text, labels, secondary borders |
-| `--rule` | `#d8cfbb` | Borders, ruled lines on the board page |
-| `--rule-soft` | `#ebe3d2` | Ruled lines inside the board SVG area |
-| `--pen-red` | `#b8362a` | One fix step, wrong-answer heading, error text |
-| `--pen-red-wash` | `#f8e3dc` | Background behind the misconception quote only |
-| `--pen-green` | `#2c6e4a` | Correct-answer heading, used tag check mark |
-| `--pen-green-wash` | `#e4f0e7` | Background of the recap strip |
-| `--pen-blue` | `#2b5a8a` | Links (if any), secondary focus |
-| `--highlighter` | `#f6dc76` | Marker highlight on the current step label or selected option |
-| `--highlighter-soft` | `#fbf1cf` | Hover fill of MCQ options, current step tag |
-| `--focus` | `#1f4f82` | 2px focus ring on everything interactive |
+| `--wall` | `#dbe8ed` | Page background |
+| `--wall-band` | `#2c6379` | Painted band (footer) |
+| `--board` | `#ffffff` | Board, inputs, secondary buttons |
+| `--frame`, `--tray` | `#b4c0c7`, `#cdd6db` | Aluminium frame and pen tray |
+| `--ink`, `--ink-soft` | `#1c2733`, `#4d5c69` | Text, secondary text |
+| `--line`, `--line-strong` | `#ccd6dc`, `#74848f` | Quiet lines, control borders |
+| `--blue` | `#1a45b0` | Teacher's writing, main action, current step |
+| `--red` | `#c02718` | The idea to fix, "Not quite", errors |
+| `--green` | `#0c6b41` | Right answers only |
 
-Contrast: ink on paper ≈ 12:1; ink-soft on paper ≈ 6.4:1; pen-red on paper ≈ 4.9:1; ink-soft on
-desk ≈ 5.6:1. Never put body text on the highlighter without ink colour.
+Each marker colour also has a pale `-wash` for backgrounds.
 
-Documented deliberate choices (anti-slop review):
-- **Cream paper (`--paper`)** is kept on purpose. The whole product is a notebook page and a
-  whiteboard drawing. The palette is designed as a full system (sage desk, ink, red pen, highlighter),
-  not a default beige page. The page background itself is sage, not cream.
-- **Ruled lines** appear only inside the board canvas, as the surface where the drawing lives.
-  They are not a decorative page background.
-- **Two handwriting fonts** (Caveat + Kalam) are the product voice: a teacher writing on a board.
-  Body text stays Kalam 17px or larger so it stays readable.
-- **Indic fallbacks** (Tenali Ramakrishna, Kavivanar) are not exact handwriting faces. They are the
-  closest soft Google fonts for Telugu and Tamil and are declared here as a known limit.
+### Drawing colours
+The model still draws with the fixed colours in `lib/prompts.ts`. `components/Board.module.css` maps
+them to the marker colours. If a colour changes in the prompt, change the mapping too.
 
-## Type scale
-| Token | Size | Use |
+### Markers
+| Marker | Stroke width | Use |
 |---|---|---|
-| `--t-xs` | 13px | Tags, step counter, helper labels |
-| `--t-sm` | 15px | Secondary labels, hints |
-| `--t-base` | 17px | Body, inputs, buttons, captions |
-| `--t-lg` | 20px | Captions, teacher question, MCQ options |
-| `--t-xl` | 24px | Panel headings |
-| `--t-2xl` | 30px | Result headings |
-| `--t-3xl` | 38px | Board empty-state display |
-| `--t-4xl` | 46px | Brand / start display |
+| Fine tip | 1.4 | Small details, helper lines |
+| Bullet tip | 2.6 | Normal drawing |
+| Chisel tip | 4 | The most important shape or arrow |
+| Highlighter | 14 | The key word of the current step |
 
-Caveat reads visually smaller, so display sizes are larger. Hierarchy uses size, weight and space.
+In drawings: blue is for objects, green for living things or results, orange for energy and movement,
+purple for a second thing being compared, grey for notes, and red only for the idea to fix.
 
-## Space, radius, elevation
-- Space scale: 4, 8, 12, 16, 24, 32, 48, 64 (`--space-1` … `--space-8`).
-- Radius scale: `--r-sm: 8px` (inputs, buttons), `--r-md: 12px` (MCQ options), `--r-lg: 18px` (sheets),
-  `--r-pill: 999px` (status tags only).
-- Elevation: one level, `--shadow-sheet` (soft diffuse shadow under paper sheets). No hard offset
-  shadows. Controls have no shadow; they use border or fill.
-- Borders: 1px or 1.5px `--rule` / `--ink-soft`. No thick coloured side stripes.
+## Type
+- **Interface: Anek** (Latin, Devanagari, Telugu, Tamil). One family drawn for all four scripts.
+- **Board handwriting: Kalam**, with Tenali Ramakrishna (Telugu) and Kavivanar (Tamil). Used for the
+  teacher's words, the student's own words and drawing labels. Never for buttons, labels or hints.
+- Sizes: 15, 17 (body), 20, 25, 32, and `--t-board` (28 to 46). Nothing in the interface is under 15px.
+
+## Board surface
+Dot grid every 24px (`--board-dot`), and the date in the top corner during a lesson, as on a real
+classroom board. A diagram grows across the steps; it is never replaced by a new one.
 
 ## Layout
-- Max width 1200px, page padding 24px (16px on small screens).
-- Header: brand left, class and language selects right. Wraps on narrow screens.
-- Product strip: one line of six small tags under the header. Scrolls sideways on narrow screens with
-  inline padding on both ends.
-- Main grid: 1.15fr board sheet / 0.85fr teacher sheet. One column under 900px, board first.
-- Board sheet holds the notebook page, caption strip and step controls. The teacher sheet changes
-  with the lesson phase.
-- Breakpoints: 900px (two columns → one), 560px (compact header, full-width controls).
+- Start: one full-width board. It asks one question; class and language sit above it.
+- Lesson: board on the left, 300 to 380px panel on the right. One column under 900px, board first.
+- When the phase changes on a small screen, the part that changed scrolls into view.
+- The panel sits directly on the wall. Do not put it in a card.
 
 ## Components
-- **Sheet**: paper background, 1px rule border, 18px radius, one soft shadow. Two sheets max per view.
-  No cards inside sheets; use spacing and dividers instead.
-- **Buttons**: Kalam 700, 17px, min height 44px, radius 8px, padding 10px 18px.
-  Primary: ink fill, paper text. Secondary: paper fill, 1.5px ink-soft border, ink text.
-  Hover: darken fill or use `--paper-deep`. Disabled: 50% opacity, no pointer.
-- **Inputs**: paper background, 1.5px rule border, radius 8px, 17px Kalam, padding 12px 14px.
-  Focus ring 2px `--focus`, 2px offset.
-- **MCQ options**: full-width buttons, paper background, 1.5px rule border, radius 12px, 20px Kalam.
-  Hover: `--highlighter-soft`. Focus ring. No letter tiles.
-- **Status tags** (products): small pill, 13px Kalam 700. Idle: paper-deep fill, ink-soft text,
-  rule border. Used: pen-green-wash fill, pen-green text and a small check mark. The strip is a real
-  status of the current lesson: a tag lights only after that Sarvam product returned a reply.
-- **Board page**: paper sheet with faint horizontal rules (32px apart) inside the SVG area only.
-  SVG text uses the hand stack. Current step is full ink; earlier steps stay unless `data-dim="true"`
-  (25% opacity) or `data-hide="true"`; future steps are hidden until their turn.
-- **Caption strip**: paper-deep rounded box under the board with "Teacher says" label (13px) and the
-  current caption in 20px Kalam. `aria-live="polite"`.
-- **Result heading**: display font 30–38px. Correct: pen-green. Wrong: pen-red. Never the word "Wrong"
-  in a heading; use "Not quite." kind words only.
+- **Tray**: slightly wider than the board. It is a thin ledge when there are no controls.
+- **Steps**: numbered marker strokes. Blue is seen, grey is not yet, thick is current, red is the
+  step that fixes an idea. Each one can be tapped.
+- **Lesson progress**: Your doubt, Your idea, The drawing, Quick check.
+- **Buttons**: 48px high, 8px radius. One blue button per view.
+- **Voice consent**: appears when the student first taps the microphone.
+- **Products**: a name gets a check mark only after that product returned a real reply.
 
 ## Motion
-- Step reveal and hover: 220ms, `cubic-bezier(.2, .6, .2, 1)`. No bounce, no loop, no pulsing dots.
-- Loading text is static with `aria-live="polite"`. No spinners.
-- `prefers-reduced-motion: reduce`: transitions become instant.
+The board is the only thing that moves by itself: a marker draws each step stroke by stroke, and the
+teacher's words are written in. Other transitions are 200ms and answer a tap. With reduced motion,
+drawings and words appear at once.
 
 ## Copy
-Simple, kind, short sentences. Indian classroom English for UI; teacher speech follows the chosen
-language. No marketing words, no em dashes, no emoji, no jokes at the student's cost.
+Short, kind Indian classroom English. Say what happened and what to do next. Never write "Wrong".
+No marketing words, emoji or em dashes.
 
 ## Known limits
-- No dark mode. The product is a paper notebook; dark mode would break the metaphor.
-- Handwriting fonts can be slower to read for long text. Body copy stays short and 17px or larger.
+- No dark mode: the board is white.
+- The interface is in English. Lesson content follows the chosen language.

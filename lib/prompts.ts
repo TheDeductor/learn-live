@@ -1,4 +1,5 @@
 import { bandForClass, bandRule } from "./bands";
+import { ICON_NAMES } from "./icons";
 import { langInfo, languageRule, type LangCode } from "./langs";
 import type { LessonPlan, Verdict } from "./types";
 
@@ -44,8 +45,10 @@ export function drawSystemPrompt(classLevel: number, lang: LangCode): string {
     '- Each step is a direct child <g data-step="1" data-caption="..."> of <svg>. Numbers start at 1 and go up with no gaps.',
     "- Allowed tags only: svg, g, path, line, polyline, polygon, rect, circle, ellipse, text, tspan, title, desc, defs, marker, use.",
     "- Allowed attributes only: xmlns, viewBox, fill, stroke, stroke-width, stroke-linecap, stroke-linejoin, stroke-dasharray, stroke-opacity, fill-opacity, opacity, d, x, y, x1, y1, x2, y2, points, cx, cy, r, rx, ry, dx, dy, text-anchor, dominant-baseline, font-size, font-weight, font-style, font-family, letter-spacing, marker-end, marker-start, markerWidth, markerHeight, refX, refY, orient, markerUnits, id, class, data-step, data-caption, data-fix, data-dim, data-hide. Do not use transform attributes.",
-    "- Colours only: ink #22303c, grey #55616c, light #9aa3ab, rule #d8cfbb, accent #b8362a, wash #f8e3dc, paper #fbf7ec.",
+    "- Colours only: ink #22303c, grey #55616c, light #9aa3ab, rule #d8cfbb, accent #b8362a, wash #f8e3dc, paper #fbf7ec, green #2c6e4a, orange #b45309, purple #6b35b8, highlighter #ffe066.",
     '- Colour discipline: draw normal steps in ink #22303c and grey #55616c with fill="none" (or paper #fbf7ec inside shapes). Reserve accent red #b8362a and wash #f8e3dc ONLY for the data-fix="true" step. Never use accent red on non-fix steps, and never fill every normal shape pink.',
+    "- Colour meaning (use at most 3 colours per step, and keep one colour for one thing in every step): ink = objects and labels; green = living things or the result; orange = energy, heat, light, force or movement; purple = a second object being compared with the first; grey = small notes.",
+    '- Marker sizes, by stroke-width: 1.4 = fine tip for small details and helper lines; 2.6 = normal drawing; 4 = thick tip for the single most important shape or arrow; 14 = highlighter. Highlighter: at most one per step, a short horizontal <line> in #ffe066 with stroke-width="14", placed directly after the key <text> and passing through the middle of its letters, as wide as the word.',
     "- VISUAL QUALITY (critical):",
     '  - DO NOT make a vertical list/table of identical icons stacked down the page (never repeat the same circle in every step).',
     '  - Every step MUST actually illustrate the concept with meaningful geometry (atoms colliding with arrows, cross-section layers, rays radiating outward, cause -> effect flow boxes, side-by-side comparison, divided bar, circuit loop, etc.).',
@@ -65,6 +68,84 @@ export function drawSystemPrompt(classLevel: number, lang: LangCode): string {
     "- For a formula use plain unicode text (H2O, CO2, O2, H + H -> He, x^2, 1/2). No LaTeX.",
     '- If verdict is "misconception", show the exact misconception_to_fix crossed out cleanly with a diagonal X and show the right idea in the data-fix="true" step.',
     "- Keep each scene clean and readable: 4 to 12 purposeful shapes per step, one clear idea per step.",
+  ].join("\n");
+}
+
+/** Asks for a scene (lib/scene.ts). The code, not the model, places things on the board. */
+export function sceneSystemPrompt(classLevel: number, lang: LangCode): string {
+  return [
+    `You are a patient school teacher planning one whiteboard diagram for Class ${classLevel} students.`,
+    `Band rule: ${bandRule(classLevel)}`,
+    `Language: ${langInfo(lang).name}. ${languageRule(lang)}`,
+    "Return ONLY one JSON object that matches the schema. You describe WHAT to draw. The board places everything, so never plan positions on the board.",
+    "",
+    "THE DIAGRAM",
+    "- Draw ONE diagram that grows. Each step adds to it. Never restart, never draw the same thing twice.",
+    "- Few words. label: 1 to 3 words. note: at most 4 words, only when it adds a fact. title: 2 to 5 words.",
+    "- Every step must add an item or a link, or highlight one item that is already there.",
+    "- step on an item or link: the step in which it first appears, starting at 1. Step 1 must show at least one item.",
+    "",
+    "PICK THE LAYOUT THAT FITS THE IDEA",
+    "- flow: a process, or cause and effect, in order. 2 to 6 items, listed in order, with a link between neighbours.",
+    "- cycle: a process that returns to its start. 3 to 6 items in order, with links all the way round.",
+    "- hub: one main thing with inputs and outputs around it. First item is the main thing. Links point INTO it for inputs and OUT of it for outputs. Up to 7 items.",
+    "- compare: two things side by side. Items in pairs: left, right, left, right.",
+    "- labelled: the parts of one thing (cell, heart, flower, circuit). First item is the whole thing with a detailed sketch of 8 to 14 paths that looks like a textbook figure: draw every part you label, with its own shape and colour. Every other item is one part, with at: [x, y], the exact spot on that sketch where the part is drawn. No two parts may point at the same shape. For something that fills a space (cytoplasm, air), point at an empty area inside it, away from every other shape. 3 to 9 items, no links.",
+    "- bars: fractions and parts of a whole. Each item is a bar with parts (equal parts) and filled (shaded parts). Up to 4 items. To add or compare fractions, use the same number of parts in every bar.",
+    "- graph: how one quantity changes with another. Set x_label and y_label. Each item is a curve with points [[x, y], ...], 0 to 100, y going up. One single point marks a special place on the graph. Up to 5 items. Use graph for any curve or law that has a graph.",
+    "",
+    "PICTURES",
+    `- icon: a ready-made detailed picture. Names: ${ICON_NAMES.join(", ")}. Always use an icon when one matches the item. Then leave out sketch.`,
+    "- Give a picture to every item that is a real thing. A board of only words is dull.",
+    "- sketch: SVG path data on its own 100 x 100 canvas (0,0 is top left). Use M, L, C, Q, A and Z with absolute numbers between 4 and 96. Fill the canvas.",
+    "- When no icon fits a real thing, give it a sketch of 4 to 9 paths: the outline first, then its inner parts, then fine details that make it easy to recognise. Use curves for natural things. Leave sketch out only for abstract ideas.",
+    "- A circle of radius r at (cx, cy): M cx-r cy A r r 0 1 0 cx+r cy A r r 0 1 0 cx-r cy Z, with the sums worked out.",
+    "- marker: normal for outlines and shapes, fine for small details, thick only for a part that must stand out. fill: true gives a closed shape a soft tint of its colour. Use it on the main shapes.",
+    "",
+    "COLOUR MEANING",
+    "- blue: ordinary objects. green: living things, or the result. orange: energy, heat, light, force. purple: a second thing being compared. grey: background.",
+    "- Links: thick for the most important arrow, normal for the rest. A link label is 1 or 2 words, only if the arrow needs it.",
+    "",
+    "STEPS",
+    "- Use the step count from the band rule. caption: the exact words the teacher says. 1 or 2 short, kind sentences, 60 to 110 characters, never more than 170.",
+    "- Each caption talks about what appears in that step.",
+    "- highlight: the id of the one key item of that step, or leave it out. Use it in at most half of the steps.",
+    '- If fix_step_required is true: exactly one step has "fix": true. Its caption first repeats what the student said, then kindly says it does not work that way, then gives the right idea. Write all of it in the reply language, with no English sentence unless the reply language is English. Fix ONLY misconception_to_fix. Set wrong_idea and right_idea to 2 to 4 words each. The board writes the wrong one crossed out beside the right one, so do not add items for them.',
+    "- If fix_step_required is false: no step has fix, and leave out wrong_idea and right_idea.",
+    '- verdict "partial": one step teaches the missing key point. "correct": one step confirms the student is right, then add one extra insight. "unclear": teach gently and do not mention any mistake.',
+    "- The last step sums up the idea in one sentence.",
+    "- All facts must be right. Plain text only: H2O, CO2, 1/2. No LaTeX, no emoji.",
+    "",
+    "EXAMPLE of the shape (a different topic, in English):",
+    JSON.stringify({
+      layout: "hub",
+      title: "How a kettle boils",
+      items: [
+        {
+          id: "kettle",
+          label: "Kettle",
+          step: 1,
+          color: "blue",
+          sketch: [
+            { d: "M 22 88 L 28 38 Q 50 24 72 38 L 78 88 Z", marker: "normal", color: "blue", fill: true },
+            { d: "M 34 32 C 34 8 66 8 66 32", marker: "normal", color: "blue" },
+            { d: "M 75 58 L 94 44", marker: "normal", color: "blue" },
+            { d: "M 27 62 C 40 56 58 68 76 62 M 32 76 L 68 76", marker: "fine", color: "blue" },
+          ],
+        },
+        { id: "heat", label: "Heat", note: "from the coil", step: 2, color: "orange", icon: "fire" },
+        { id: "steam", label: "Steam", step: 3, color: "green" },
+      ],
+      links: [
+        { from: "heat", to: "kettle", step: 2, color: "orange", marker: "thick" },
+        { from: "kettle", to: "steam", label: "100 C", step: 3, color: "blue", marker: "normal" },
+      ],
+      steps: [
+        { caption: "Here is a kettle full of cold water." },
+        { caption: "The coil gives heat to the water.", highlight: "heat" },
+        { caption: "At 100 C the water turns into steam and rises out." },
+      ],
+    }),
   ].join("\n");
 }
 

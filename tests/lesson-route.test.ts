@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { POST } from "@/app/api/lesson/route";
 import { callBody, chatReply, makeSvg, mockFetch, testPlan } from "./fixtures";
 
@@ -151,7 +151,49 @@ describe("POST /api/lesson mode=plan", () => {
   });
 });
 
-describe("POST /api/lesson mode=draw", () => {
+describe("POST /api/lesson mode=draw with a scene", () => {
+  const scene = {
+    layout: "flow",
+    title: "Plant food",
+    items: [
+      { id: "sun", label: "Sunlight", step: 1, color: "orange" },
+      { id: "leaf", label: "Leaf", step: 2, color: "green" },
+      { id: "food", label: "Food", step: 3, color: "green" },
+    ],
+    links: [{ from: "sun", to: "leaf", step: 2, color: "orange", marker: "thick" }],
+    steps: [{ caption: "One." }, { caption: "Two." }, { caption: "Three." }, { caption: "Four." }],
+  };
+
+  it("lays out the scene from one model call", async () => {
+    const fn = mockFetch([{ body: chatReply(JSON.stringify(scene)) }]);
+    const data = await (await post({ ...drawBase, verdict: "partial", misconceptionId: null })).json();
+    expect(data).toMatchObject({ ok: true, fallback: false });
+    expect(data.steps).toHaveLength(4);
+    expect(data.svg).toContain("Sunlight");
+    expect(fn).toHaveBeenCalledTimes(1);
+    const rf = callBody(fn, 0).response_format as { json_schema: { name: string } };
+    expect(rf.json_schema.name).toBe("board_scene");
+  });
+
+  it("falls back to a raw SVG drawing when the scene is not usable", async () => {
+    const fn = mockFetch([
+      { body: chatReply(JSON.stringify({ ...scene, layout: "spiral" })) },
+      { body: chatReply(JSON.stringify({ svg: makeSvg(), captions: ["a", "b", "c"] })) },
+    ]);
+    const data = await (await post({ ...drawBase, verdict: "partial", misconceptionId: null })).json();
+    expect(data.ok).toBe(true);
+    expect(fn).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("POST /api/lesson mode=draw with raw SVG", () => {
+  beforeEach(() => {
+    process.env.DRAW_ENGINE = "svg";
+  });
+  afterEach(() => {
+    delete process.env.DRAW_ENGINE;
+  });
+
   it("returns a validated drawing and asks for the fix step", async () => {
     const fn = mockFetch([{ body: chatReply(goodDraw) }]);
     const res = await post({ ...drawBase, verdict: "misconception", misconceptionId: "soil_food" });

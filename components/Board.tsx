@@ -3,6 +3,8 @@
 import { useEffect, useRef } from "react";
 import type { LangCode } from "@/lib/langs";
 import type { BoardStep } from "@/lib/types";
+import Handwriting from "./Handwriting";
+import { inkify, playInk } from "./ink";
 import styles from "./Board.module.css";
 
 export type BoardDrawing =
@@ -13,6 +15,10 @@ type Props = {
   drawing: BoardDrawing;
   step: number;
   lang?: LangCode;
+  /** Word of the caption being spoken, or null. */
+  now?: number | null;
+  /** Change this to draw the current step again. */
+  replay?: number;
 };
 
 const TEXT_FALLBACK_TITLE: Record<LangCode, string> = {
@@ -96,18 +102,20 @@ function earlierCollidesWithLater(
 }
 
 /**
- * Shows the notebook page. For an SVG drawing, steps up to the current step stay
+ * Shows the drawing on the whiteboard. For an SVG drawing, steps up to the current step stay
  * visible when they sit in separate areas; any earlier step whose text or box
  * collides with a later visible step is automatically hidden so layers never
  * stack into unreadable overlap.
  */
-export default function Board({ drawing, step, lang = "en-IN" }: Props) {
+export default function Board({ drawing, step, lang = "en-IN", now = null, replay = 0 }: Props) {
   const pageRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (drawing.kind !== "svg") return;
     const root = pageRef.current?.querySelector("svg");
     if (!root) return;
+
+    inkify(root);
 
     let cancelled = false;
     const applyLayout = () => {
@@ -116,6 +124,8 @@ export default function Board({ drawing, step, lang = "en-IN" }: Props) {
         .filter((el): el is SVGGElement => el.tagName.toLowerCase() === "g" && el.hasAttribute("data-step"))
         .sort((a, b) => Number(a.getAttribute("data-step")) - Number(b.getAttribute("data-step")));
 
+      // Scenes are laid out without overlaps (lib/layout.ts), so nothing needs hiding.
+      const placed = root.classList.contains("placed");
       const keptLater: ReturnType<typeof groupMetrics>[] = [];
       const opacities = new Map<SVGGElement, number>();
 
@@ -136,7 +146,7 @@ export default function Board({ drawing, step, lang = "en-IN" }: Props) {
           continue;
         }
         const metrics = groupMetrics(g);
-        const collides = keptLater.some((later) => earlierCollidesWithLater(metrics, later));
+        const collides = !placed && keptLater.some((later) => earlierCollidesWithLater(metrics, later));
         if (collides) {
           opacities.set(g, 0);
           continue;
@@ -148,30 +158,34 @@ export default function Board({ drawing, step, lang = "en-IN" }: Props) {
       for (const g of groups) {
         const opacity = opacities.get(g) ?? 0;
         g.style.opacity = String(opacity);
+        g.toggleAttribute("data-current", g.getAttribute("data-step") === String(step));
         g.style.pointerEvents = opacity === 0 ? "none" : "auto";
         g.style.transition = "opacity var(--speed) var(--ease)";
       }
     };
 
     applyLayout();
+    const current = root.querySelector<SVGGElement>(`:scope > g[data-step="${step}"]`);
+    const finishInk = current ? playInk(root, current) : null;
     if (typeof document !== "undefined" && document.fonts?.ready) {
       void document.fonts.ready.then(applyLayout);
     }
 
     return () => {
       cancelled = true;
+      finishInk?.();
     };
-  }, [drawing, step]);
+  }, [drawing, step, replay]);
 
   if (drawing.kind === "text") {
     const total = drawing.captions.length;
     const caption = drawing.captions[Math.min(Math.max(step, 1), total) - 1] ?? "";
     return (
       <div className={styles.wrap}>
-        <div className={`${styles.page} ${styles.pageText}`}>
+        <div className={styles.textPage}>
           <p className={styles.textTitle}>{TEXT_FALLBACK_TITLE[lang]}</p>
           <p className={styles.textCaption} aria-live="polite">
-            {caption}
+            <Handwriting text={caption} now={now} />
           </p>
         </div>
       </div>
@@ -183,7 +197,7 @@ export default function Board({ drawing, step, lang = "en-IN" }: Props) {
 
   return (
     <div className={styles.wrap}>
-      <div className={styles.page}>
+      <div className={styles.surface}>
         <div
           ref={pageRef}
           className={styles.canvas}
@@ -194,8 +208,7 @@ export default function Board({ drawing, step, lang = "en-IN" }: Props) {
         className={current?.fix ? `${styles.captionBar} ${styles.captionFix}` : styles.captionBar}
         aria-live="polite"
       >
-        <span className={styles.captionLabel}>Teacher says</span>
-        <p className={styles.caption}>{current?.caption ?? ""}</p>
+        <p className={styles.caption}><Handwriting text={current?.caption ?? ""} now={now} /></p>
       </div>
     </div>
   );

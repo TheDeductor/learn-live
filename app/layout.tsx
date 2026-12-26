@@ -1,14 +1,40 @@
 import type { Metadata } from "next";
-import { Caveat, Kalam, Kavivanar, Tenali_Ramakrishna } from "next/font/google";
+import {
+  Anek_Devanagari,
+  Anek_Latin,
+  Anek_Tamil,
+  Anek_Telugu,
+  Kalam,
+  Kavivanar,
+  Tenali_Ramakrishna,
+} from "next/font/google";
 import "./globals.css";
 
-const display = Caveat({
-  subsets: ["latin"],
-  weight: ["500", "600", "700"],
-  variable: "--font-display",
+// Interface type: one family drawn for all four scripts.
+const ui = Anek_Latin({ subsets: ["latin"], variable: "--font-ui", display: "swap" });
+
+const uiDevanagari = Anek_Devanagari({
+  subsets: ["devanagari"],
+  variable: "--font-ui-devanagari",
   display: "swap",
+  preload: false,
 });
 
+const uiTelugu = Anek_Telugu({
+  subsets: ["telugu"],
+  variable: "--font-ui-telugu",
+  display: "swap",
+  preload: false,
+});
+
+const uiTamil = Anek_Tamil({
+  subsets: ["tamil"],
+  variable: "--font-ui-tamil",
+  display: "swap",
+  preload: false,
+});
+
+// Marker handwriting: only for what is written on the board.
 const hand = Kalam({
   subsets: ["latin", "devanagari"],
   weight: ["400", "700"],
@@ -30,6 +56,10 @@ const tamil = Kavivanar({
   display: "swap",
 });
 
+const fontVariables = [ui, uiDevanagari, uiTelugu, uiTamil, hand, telugu, tamil]
+  .map((font) => font.variable)
+  .join(" ");
+
 export const metadata: Metadata = {
   title: "Whiteboard Teacher",
   description: "A patient teacher who draws your doubt step by step, in your language.",
@@ -37,10 +67,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html
-      lang="en"
-      className={`${display.variable} ${hand.variable} ${telugu.variable} ${tamil.variable}`}
-    >
+    <html lang="en" className={fontVariables}>
       <body>{children}</body>
     </html>
   );

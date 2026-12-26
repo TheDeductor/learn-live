@@ -10,14 +10,16 @@ import {
   type SarvamJsonOptions,
 } from "@/lib/sarvam";
 import { guardRequest } from "@/lib/guard";
-import { normalizeClassLevel } from "@/lib/bands";
+import { bandForClass, normalizeClassLevel } from "@/lib/bands";
 import { isLangCode, LANG_CODES, type LangCode } from "@/lib/langs";
-import { DRAW_SCHEMA, PLAN_SCHEMA } from "@/lib/schemas";
+import { layoutScene, MAX_SCENE_TEXTS } from "@/lib/layout";
+import { normalizeScene } from "@/lib/scene";
+import { DRAW_SCHEMA, PLAN_SCHEMA, SCENE_SCHEMA } from "@/lib/schemas";
 import { normalizePlan, parseJsonObject } from "@/lib/plan";
-import { drawSystemPrompt, drawUserContent, planSystemPrompt } from "@/lib/prompts";
+import { drawSystemPrompt, drawUserContent, planSystemPrompt, sceneSystemPrompt } from "@/lib/prompts";
 import { TTS_MAX_CHARS } from "@/lib/speech";
 import { validateSvg } from "@/lib/svg";
-import type { Verdict } from "@/lib/types";
+import type { Drawing, Verdict } from "@/lib/types";
 
 export const maxDuration = 60;
 
@@ -28,6 +30,20 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 type Effort = "none" | "low";
+
+/** Scene from the model, checked and laid out as a drawing. */
+function drawingFromScene(
+  raw: Record<string, unknown> | null,
+  classLevel: number,
+  fixExpected: boolean,
+): { drawing: Drawing; errors: [] } | { drawing: null; errors: string[] } {
+  const band = bandForClass(classLevel);
+  const { scene, errors } = normalizeScene(raw, { fixExpected, stepsMin: band.stepsMin, stepsMax: band.stepsMax });
+  if (!scene) return { drawing: null, errors };
+  // The layout output still goes through the same safety checks as model SVG.
+  const check = validateSvg(layoutScene(scene), { fixExpected, maxTexts: MAX_SCENE_TEXTS });
+  return check.ok ? { drawing: check.drawing, errors: [] } : { drawing: null, errors: check.errors };
+}
 
 function capCaptionForTts(text: string): string {
   const clean = text.replace(/\s+/g, " ").trim();
@@ -168,6 +184,33 @@ async function handleDraw(
   let fallbackCaptions: string[] = [];
 
   const deadlineAt = Date.now() + 56_000;
+
+  // First choice: the model describes a scene and lib/layout.ts places it.
+  // If that fails, the model draws raw SVG below.
+  if (process.env.DRAW_ENGINE !== "svg") {
+    try {
+      const payload = await chatJson(
+        [
+          { role: "system", content: sceneSystemPrompt(classLevel, lang) },
+          { role: "user", content: task },
+        ],
+        "board_scene",
+        SCENE_SCHEMA,
+        4000,
+        18_000,
+        "none",
+        deadlineAt,
+      );
+      const raw = parseJsonObject(firstMessageContent(payload));
+      const { drawing, errors: sceneErrors } = drawingFromScene(raw, classLevel, verdict === "misconception");
+      if (drawing) return Response.json({ ok: true, fallback: false, svg: drawing.svg, steps: drawing.steps });
+      console.warn(`[draw] scene failed: ${sceneErrors.join("; ")}`);
+    } catch (err) {
+      if (!(err instanceof SarvamError) || (err.code !== "TIMEOUT" && err.code !== "UPSTREAM")) throw err;
+      console.warn(`[draw] scene call failed: ${err.code}`);
+    }
+  }
+
   for (let attempt = 0; attempt < 2; attempt++) {
     const userContent =
       attempt === 0

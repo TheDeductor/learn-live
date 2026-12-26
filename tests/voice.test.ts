@@ -8,6 +8,7 @@ import {
   pickAudioMimeType,
   stepCaptionAt,
   stepFallbackMs,
+  wordAt,
 } from "@/lib/voice";
 import { testPlan } from "./fixtures";
 
@@ -64,6 +65,13 @@ describe("lib/voice helpers", () => {
     expect(stepCaptionAt(textDrawing, 1)).toBe("One");
     expect(stepCaptionAt(textDrawing, 5)).toBe("Two");
     expect(stepCaptionAt(null, 1)).toBe("");
+  });
+
+  it("finds the word being spoken from the clip position", () => {
+    expect(wordAt("Plants make food.", 0)).toBe(0);
+    expect(wordAt("Plants make food.", 0.5)).toBe(1);
+    expect(wordAt("Plants make food.", 1)).toBe(2);
+    expect(wordAt("", 0.5)).toBe(-1);
   });
 
   it("formats WAV base64 data URLs", () => {

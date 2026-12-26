@@ -67,3 +67,17 @@ export function base64ToAudioUrl(audioBase64: string, mime = "audio/wav"): strin
   return `data:${mime};base64,${audioBase64}`;
 }
 
+
+/** Index of the word being spoken when a clip is `ratio` (0 to 1) of the way through. */
+export function wordAt(text: string, ratio: number): number {
+  const words = text.split(/\s+/).filter(Boolean);
+  // Longer words take longer to say, and a sentence end adds a short pause.
+  const weights = words.map((w) => w.length + 1 + (/[.!?।,]$/.test(w) ? 3 : 0));
+  const target = Math.min(Math.max(ratio, 0), 1) * weights.reduce((a, b) => a + b, 0);
+  let sum = 0;
+  for (let i = 0; i < words.length; i++) {
+    sum += weights[i];
+    if (target < sum) return i;
+  }
+  return words.length - 1;
+}
