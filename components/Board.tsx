@@ -54,27 +54,34 @@ function groupMetrics(g: SVGGElement) {
     const b = safeBBox(t);
     if (b) textBoxes.push(b);
   }
-  const coverBoxes: Box[] = [...textBoxes];
+  const filledBoxes: Box[] = [];
   for (const shape of Array.from(g.querySelectorAll(FILLED_SHAPE_SELECTOR))) {
     if (!isOpaqueFill(shape)) continue;
     const b = safeBBox(shape as SVGGraphicsElement);
-    if (b) coverBoxes.push(b);
+    if (b) filledBoxes.push(b);
   }
-  return { box, textBoxes, coverBoxes };
+  return { box, textBoxes, filledBoxes, coverBoxes: [...textBoxes, ...filledBoxes] };
 }
 
 function earlierCollidesWithLater(
   earlier: ReturnType<typeof groupMetrics>,
   later: ReturnType<typeof groupMetrics>,
 ): boolean {
+  // Hide if any earlier text collides with later text or a later opaque filled shape.
   for (const tb of earlier.textBoxes) {
     for (const cb of later.coverBoxes) {
       if (boxesOverlap(tb, cb, 1)) return true;
     }
   }
-  if (earlier.box && later.box) {
+  // Hide only if a later OPAQUE filled shape covers most of the earlier group
+  // (do NOT hide just because hollow rays/arrows surround a central circle).
+  if (earlier.box) {
     const area = (earlier.box.x2 - earlier.box.x1) * (earlier.box.y2 - earlier.box.y1);
-    if (area > 0 && overlapArea(earlier.box, later.box) / area > 0.35) return true;
+    if (area > 0) {
+      for (const fb of later.filledBoxes) {
+        if (overlapArea(earlier.box, fb) / area > 0.5) return true;
+      }
+    }
   }
   return false;
 }

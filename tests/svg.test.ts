@@ -97,10 +97,10 @@ describe("validateSvg: structure", () => {
     expect(errorsOf(raw).join(" ")).toContain("direct child");
   });
 
-  it("needs a caption on every step, max 160 chars", () => {
+  it("needs a caption on every step, max 180 chars", () => {
     expect(errorsOf(makeSvg().replace(' data-caption="Step 1: plants make food."', "")).join(" ")).toContain("data-caption");
-    const long = "x".repeat(161);
-    expect(errorsOf(makeSvg({ captions: [long, "Two.", "Three."] })).join(" ")).toContain("longer than 160");
+    const long = "x".repeat(181);
+    expect(errorsOf(makeSvg({ captions: [long, "Two.", "Three."] })).join(" ")).toContain("longer than 180");
   });
 
   it("limits text labels per step", () => {
@@ -156,29 +156,9 @@ describe("validateSvg: overlap checks", () => {
     expect(errorsOf(raw).join(" ")).toContain("overlaps");
   });
 
-  it("rejects overlapping text across steps unless the earlier step uses data-hide", () => {
-    const overlapping = makeSvg().replace(
-      '<text x="30" y="118"',
-      '<text x="30" y="78"',
-    );
-    expect(errorsOf(overlapping).join(" ")).toContain("overlaps step 2");
-
-    const hidden = overlapping.replace(
-      'data-step="1"',
-      'data-step="1" data-hide="true"',
-    );
-    expect(errorsOf(hidden)).toEqual([]);
-  });
-
-  it("rejects a later step filled shape that covers an earlier step's text", () => {
-    const raw = makeSvg().replace(
-      '<rect x="20" y="100" width="120" height="28" stroke="#1a1a19" stroke-width="2"/>',
-      '<rect x="20" y="62" width="160" height="40" fill="#f5dcd4" stroke="#c2412d" stroke-width="2"/>',
-    );
-    expect(errorsOf(raw).join(" ")).toContain("filled shape covers step 1 text");
-
-    const hidden = raw.replace('data-step="1"', 'data-step="1" data-hide="true"');
-    expect(errorsOf(hidden)).toEqual([]);
+  it("allows cross-step overlap because Board.tsx auto-hides covered earlier steps", () => {
+    const overlapping = makeSvg().replace('<text x="30" y="118"', '<text x="30" y="78"');
+    expect(errorsOf(overlapping)).toEqual([]);
   });
 
   it("respects text-anchor middle for bounds checking", () => {

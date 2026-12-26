@@ -237,7 +237,8 @@ export default function MicButton({
       releaseStream();
       recorderRef.current = null;
       const durationSeconds = (Date.now() - startedAtRef.current) / 1000;
-      const mime = recorder.mimeType || preferredMime || "audio/webm";
+      const rawMime = recorder.mimeType || preferredMime || "audio/webm";
+      const mime = rawMime.split(";")[0].trim().toLowerCase() || "audio/webm";
       const blob = new Blob(chunksRef.current, { type: mime });
       chunksRef.current = [];
 

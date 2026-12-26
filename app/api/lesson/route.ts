@@ -204,6 +204,7 @@ async function handleDraw(
         steps: check.drawing.steps,
       });
     }
+    console.warn(`[draw] attempt ${attempt + 1} failed: ${check.errors.join("; ")}`);
     errors.push(...check.errors);
   }
 

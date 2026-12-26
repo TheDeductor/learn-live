@@ -45,6 +45,37 @@ export function isAllowedAudioFile(file: File): boolean {
   return false;
 }
 
+const EXT_TO_MIME: Record<string, string> = {
+  wav: "audio/wav",
+  mp3: "audio/mpeg",
+  m4a: "audio/mp4",
+  mp4: "audio/mp4",
+  ogg: "audio/ogg",
+  oga: "audio/ogg",
+  opus: "audio/ogg",
+  webm: "audio/webm",
+  flac: "audio/flac",
+  aac: "audio/aac",
+};
+
+/**
+ * Normalizes MIME type for Sarvam STT, stripping codec parameters like ";codecs=opus"
+ * (Sarvam rejects "audio/webm;codecs=opus" with HTTP 400, but accepts "audio/webm").
+ */
+export function cleanAudioMime(file: File): string {
+  const base = (file.type || "").split(";")[0].trim().toLowerCase();
+  if (base === "video/webm") return "audio/webm";
+  if (base === "video/mp4") return "audio/mp4";
+  if (base === "application/ogg") return "audio/ogg";
+  if (base.startsWith("audio/")) return base;
+  const extMatch = /\.([a-z0-9]+)$/i.exec(file.name || "");
+  if (extMatch) {
+    const mapped = EXT_TO_MIME[extMatch[1].toLowerCase()];
+    if (mapped) return mapped;
+  }
+  return "audio/webm";
+}
+
 /**
  * Reads duration from a RIFF/WAVE header without decoding audio.
  * Returns null for non-WAV data or incomplete headers.

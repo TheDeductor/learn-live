@@ -440,6 +440,7 @@ export default function LessonApp() {
     const myRun = runId.current;
     setError(null);
     const allAnswers = [...answersSoFar, text];
+    const combinedAnswer = allAnswers.join(" ").slice(0, 2000);
     setAnswersSoFar(allAnswers);
     setAnswer("");
     setPhase("judging");
@@ -449,12 +450,12 @@ export default function LessonApp() {
         classLevel,
         lang,
         plan,
-        studentAnswer: text,
+        studentAnswer: combinedAnswer,
       });
       if (runId.current !== myRun) return;
       light("prism");
 
-      if (judgement.verdict === "unclear" && probeCount < 2) {
+      if (judgement.verdict === "unclear" && probeCount < 1) {
         try {
           const probe = await postJson<ChatResponse>("/api/chat", {
             classLevel,
@@ -463,7 +464,7 @@ export default function LessonApp() {
             messages: [
               {
                 role: "user",
-                content: `The student answered: "${text}". Ask one short, kind question that helps the student say more about their idea. Do not teach yet. Do not name any mistake. One sentence.`,
+                content: `The student answered: "${combinedAnswer}". Ask one short, kind question that helps the student say more about their idea. Do not teach yet. Do not name any mistake. One sentence.`,
               },
             ],
           });
@@ -504,6 +505,21 @@ export default function LessonApp() {
       setAnswer(text);
       setPhase("collect");
     }
+  }
+
+  async function skipToTeach() {
+    if (!plan) return;
+    const typed = answer.trim();
+    const spoken = typed
+      ? [...answersSoFar, typed]
+      : answersSoFar.length
+        ? answersSoFar
+        : ["I am not sure yet, please teach me."];
+    setAnswersSoFar(spoken);
+    setAnswer("");
+    setVerdict("unclear");
+    setMisconceptionId(null);
+    await runDraw("unclear", null, spoken);
   }
 
   function prevStep() {
@@ -809,6 +825,9 @@ export default function LessonApp() {
             />
             <button type="submit" className={styles.btnPrimary}>
               Send answer
+            </button>
+            <button type="button" className={styles.btnGhost} onClick={skipToTeach}>
+              Just teach me
             </button>
           </div>
         </form>

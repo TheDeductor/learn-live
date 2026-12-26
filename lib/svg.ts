@@ -80,7 +80,7 @@ const SVG_NS = "http://www.w3.org/2000/svg";
 const ID_RE = /^[A-Za-z][A-Za-z0-9_-]{0,30}$/;
 
 export const MAX_RAW_SVG = 60_000;
-export const MAX_CAPTION_CHARS = 160;
+export const MAX_CAPTION_CHARS = 180;
 export const MAX_TEXTS_PER_STEP = 10;
 
 export type SvgValidation =
@@ -92,7 +92,7 @@ const INDIC = /[\u0900-\u0DFF]/;
 
 type Box = { x1: number; y1: number; x2: number; y2: number };
 
-function boxesOverlap(a: Box, b: Box, tol = 1): boolean {
+function boxesOverlap(a: Box, b: Box, tol = 3): boolean {
   return a.x1 + tol < b.x2 && a.x2 - tol > b.x1 && a.y1 + tol < b.y2 && a.y2 - tol > b.y1;
 }
 
@@ -101,39 +101,6 @@ function textBoxFor(el: Element, content: string, x: number, y: number, fs: numb
   const anchor = (el.getAttribute("text-anchor") ?? "start").trim().toLowerCase();
   const x1 = anchor === "middle" ? x - width / 2 : anchor === "end" ? x - width : x;
   return { x1, y1: y - fs * 0.85, x2: x1 + width, y2: y + fs * 0.2 };
-}
-
-function filledShapeBox(el: Element): Box | null {
-  const fill = (el.getAttribute("fill") ?? "").trim().toLowerCase();
-  if (!fill || fill === "none" || fill === "transparent" || fill.startsWith("url(")) return null;
-  const op = el.getAttribute("fill-opacity");
-  if (op !== null && Number(op) <= 0.05) return null;
-
-  const tag = el.tagName.toLowerCase();
-  const n = (name: string) => parseNumber(el.getAttribute(name));
-  if (tag === "rect") {
-    const x = n("x");
-    const y = n("y");
-    const w = n("width");
-    const h = n("height");
-    return [x, y, w, h].every(Number.isFinite) && w > 0 && h > 0 ? { x1: x, y1: y, x2: x + w, y2: y + h } : null;
-  }
-  if (tag === "circle") {
-    const cx = n("cx");
-    const cy = n("cy");
-    const r = n("r");
-    return [cx, cy, r].every(Number.isFinite) && r > 0 ? { x1: cx - r, y1: cy - r, x2: cx + r, y2: cy + r } : null;
-  }
-  if (tag === "ellipse") {
-    const cx = n("cx");
-    const cy = n("cy");
-    const rx = n("rx");
-    const ry = n("ry");
-    return [cx, cy, rx, ry].every(Number.isFinite) && rx > 0 && ry > 0
-      ? { x1: cx - rx, y1: cy - ry, x2: cx + rx, y2: cy + ry }
-      : null;
-  }
-  return null;
 }
 
 /** Rough rendered width of one text label. Counts glyph clusters, not code points, so
@@ -340,12 +307,6 @@ export function validateSvg(raw: unknown, opts: { fixExpected: boolean }): SvgVa
   if (stepGroups.length > 7) errors.push("use at most 7 step groups");
 
   const steps: BoardStep[] = [];
-  const stepLayouts: {
-    step: number;
-    hideEarlier: boolean;
-    texts: { label: string; box: Box }[];
-    filled: Box[];
-  }[] = [];
   let fixCount = 0;
 
   stepGroups.forEach((g, i) => {
@@ -396,7 +357,8 @@ export function validateSvg(raw: unknown, opts: { fixExpected: boolean }): SvgVa
       layoutTexts.push({ label: content.slice(0, 20), box });
     }
 
-    // Intra-step text overlap check
+    // Intra-step text overlap check. Cross-step overlaps are safely auto-hidden by Board.tsx
+    // at runtime using real browser getBBox(), so they do not fail the whole drawing.
     for (let a = 0; a < layoutTexts.length; a++) {
       for (let b = a + 1; b < layoutTexts.length; b++) {
         if (boxesOverlap(layoutTexts[a].box, layoutTexts[b].box)) {
@@ -407,47 +369,8 @@ export function validateSvg(raw: unknown, opts: { fixExpected: boolean }): SvgVa
       }
     }
 
-    const filledBoxes: Box[] = [];
-    for (const shape of Array.from(g.querySelectorAll("rect, circle, ellipse"))) {
-      const b = filledShapeBox(shape);
-      if (b) filledBoxes.push(b);
-    }
-
-    stepLayouts.push({
-      step: i + 1,
-      hideEarlier: g.getAttribute("data-hide") === "true",
-      texts: layoutTexts,
-      filled: filledBoxes,
-    });
     steps.push({ step: i + 1, caption, fix: isFix });
   });
-
-  // Cross-step overlap check: an unhidden earlier step's text must not be covered by a later step.
-  for (let i = 0; i < stepLayouts.length; i++) {
-    const earlier = stepLayouts[i];
-    if (earlier.hideEarlier) continue;
-    for (let j = i + 1; j < stepLayouts.length; j++) {
-      const later = stepLayouts[j];
-      const textHit = earlier.texts.find((et) =>
-        later.texts.some((lt) => boxesOverlap(et.box, lt.box)),
-      );
-      if (textHit) {
-        errors.push(
-          `step ${earlier.step} text "${textHit.label}" overlaps step ${later.step}; use separate vertical bands or add data-hide="true" on step ${earlier.step}`,
-        );
-        break;
-      }
-      const fillHit = earlier.texts.find((et) =>
-        later.filled.some((fb) => boxesOverlap(et.box, fb)),
-      );
-      if (fillHit) {
-        errors.push(
-          `step ${later.step} filled shape covers step ${earlier.step} text "${fillHit.label}"; move it or add data-hide="true" on step ${earlier.step}`,
-        );
-        break;
-      }
-    }
-  }
 
   if (opts.fixExpected && fixCount !== 1) {
     errors.push('exactly one step group needs data-fix="true" to fix the misconception');

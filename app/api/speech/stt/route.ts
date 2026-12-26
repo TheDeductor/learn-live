@@ -1,6 +1,7 @@
 import { isLangCode, LANG_CODES } from "@/lib/langs";
 import { apiErrorResponse, badInput, sarvamForm, STT_MODEL } from "@/lib/sarvam";
 import {
+  cleanAudioMime,
   getWavDurationSeconds,
   isAllowedAudioFile,
   parseKeyterms,
@@ -79,7 +80,7 @@ export async function POST(req: Request) {
     const outbound = new FormData();
     outbound.append(
       "file",
-      new Blob([bytes], { type: audio.type || "audio/webm" }),
+      new Blob([bytes], { type: cleanAudioMime(audio) }),
       audio.name || "clip.webm",
     );
     outbound.append("model", STT_MODEL);

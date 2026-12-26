@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { POST } from "@/app/api/speech/stt/route";
-import { getWavDurationSeconds, parseKeyterms, STT_MAX_BYTES } from "@/lib/speech";
+import { cleanAudioMime, getWavDurationSeconds, parseKeyterms, STT_MAX_BYTES } from "@/lib/speech";
 import { mockFetch } from "./fixtures";
 
 function makeWavBytes(seconds: number, rate = 8000): Uint8Array<ArrayBuffer> {
@@ -35,6 +35,13 @@ describe("lib/speech STT helpers", () => {
     expect(getWavDurationSeconds(makeWavBytes(12))).toBeCloseTo(12, 2);
     expect(getWavDurationSeconds(makeWavBytes(32))).toBeCloseTo(32, 2);
     expect(getWavDurationSeconds(new Uint8Array([1, 2, 3, 4]))).toBeNull();
+  });
+
+  it("strips codec suffixes from MIME types for Sarvam STT", () => {
+    expect(cleanAudioMime(new File([new Uint8Array([1])], "a.webm", { type: "audio/webm;codecs=opus" }))).toBe("audio/webm");
+    expect(cleanAudioMime(new File([new Uint8Array([1])], "a.webm", { type: "video/webm;codecs=vp8,opus" }))).toBe("audio/webm");
+    expect(cleanAudioMime(new File([new Uint8Array([1])], "a.ogg", { type: "audio/ogg;codecs=opus" }))).toBe("audio/ogg");
+    expect(cleanAudioMime(new File([new Uint8Array([1])], "a.m4a", { type: "application/octet-stream" }))).toBe("audio/mp4");
   });
 
   it("parses JSON, repeated, and comma-separated keyterms with deduplication", () => {
@@ -102,6 +109,7 @@ describe("POST /api/speech/stt", () => {
     const outbound = (fn.mock.calls[0][1] as RequestInit).body as FormData;
     expect(outbound.get("language_code")).toBeNull();
     expect(outbound.get("keyterms")).toBeNull();
+    expect((outbound.get("file") as Blob).type).toBe("audio/webm");
   });
 
   it("accepts generic octet-stream when filename has a supported audio extension", async () => {
