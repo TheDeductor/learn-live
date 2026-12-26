@@ -33,7 +33,12 @@ describe("POST /api/lesson mode=plan", () => {
     const res = await post(planBody);
     expect(res.status).toBe(200);
     const data = await res.json();
-    expect(data.plan).toEqual(testPlan);
+    const { check, ...rest } = data.plan;
+    const { check: expected, ...expectedRest } = testPlan;
+    expect(rest).toEqual(expectedRest);
+    // The options come back mixed, with the index still on the right one.
+    expect([...check.options].sort()).toEqual([...expected.options].sort());
+    expect(check.options[check.correct_index]).toBe(expected.options[expected.correct_index]);
 
     expect(fn).toHaveBeenCalledTimes(1);
     const url = fn.mock.calls[0][0];

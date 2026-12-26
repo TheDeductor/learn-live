@@ -1,21 +1,18 @@
 import {
   apiErrorResponse,
   badInput,
-  DEEPSEEK_MODEL,
   firstMessageContent,
   SarvamError,
-  sarvamJson,
-  type ChatCompletion,
   type ChatMessage,
-  type SarvamJsonOptions,
 } from "@/lib/sarvam";
+import { chatJson } from "@/lib/model";
 import { guardRequest } from "@/lib/guard";
 import { bandForClass, normalizeClassLevel } from "@/lib/bands";
 import { isLangCode, LANG_CODES, type LangCode } from "@/lib/langs";
 import { layoutScene, MAX_SCENE_TEXTS } from "@/lib/layout";
 import { normalizeScene } from "@/lib/scene";
 import { DRAW_SCHEMA, PLAN_SCHEMA, SCENE_SCHEMA } from "@/lib/schemas";
-import { normalizePlan, parseJsonObject } from "@/lib/plan";
+import { mixOptions, normalizePlan, parseJsonObject } from "@/lib/plan";
 import { drawSystemPrompt, drawUserContent, planSystemPrompt, sceneSystemPrompt } from "@/lib/prompts";
 import { TTS_MAX_CHARS } from "@/lib/speech";
 import { validateSvg } from "@/lib/svg";
@@ -28,8 +25,6 @@ const VERDICTS: Verdict[] = ["correct", "partial", "misconception", "unclear"];
 function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
 }
-
-type Effort = "none" | "low";
 
 /** Scene from the model, checked and laid out as a drawing. */
 function drawingFromScene(
@@ -51,35 +46,6 @@ function capCaptionForTts(text: string): string {
   const slice = clean.slice(0, TTS_MAX_CHARS);
   const lastSpace = slice.lastIndexOf(" ");
   return (lastSpace >= Math.floor(TTS_MAX_CHARS * 0.7) ? slice.slice(0, lastSpace) : slice).trim();
-}
-
-function chatJson(
-  messages: ChatMessage[],
-  schemaName: string,
-  schema: object,
-  maxTokens: number,
-  timeoutMs: number,
-  effort: Effort,
-  deadlineAt: number,
-) {
-  const options: SarvamJsonOptions = {
-    json: {
-      model: DEEPSEEK_MODEL,
-      messages,
-      response_format: {
-        type: "json_schema",
-        json_schema: { name: schemaName, schema },
-      },
-      max_tokens: maxTokens,
-      // "none" turns thinking off. DeepSeek spends the whole token budget on
-      // thinking and returns empty content when the effort is higher.
-      reasoning_effort: effort,
-    },
-    timeoutMs,
-    retries: 1,
-    deadlineAt,
-  };
-  return sarvamJson<ChatCompletion>("/v2/chat/completions", options);
 }
 
 export async function POST(req: Request) {
@@ -139,7 +105,7 @@ async function handlePlan(
     const payload = await chatJson(messages, "lesson_plan", PLAN_SCHEMA, 1500, 14_000, "low", deadlineAt);
     const raw = parseJsonObject(firstMessageContent(payload));
     const { plan, errors: planErrors } = normalizePlan(raw);
-    if (plan) return Response.json({ plan });
+    if (plan) return Response.json({ plan: { ...plan, check: mixOptions(plan.check) } });
     errors.push(...(planErrors.length ? planErrors : ["Reply was not valid JSON."]));
   }
 

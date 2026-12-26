@@ -17,7 +17,7 @@ export function planSystemPrompt(classLevel: number, lang: LangCode): string {
     "- key_points: 2 to 5 correct ideas the student must understand. Short sentences.",
     "- ask_first: if school_topic is true, one friendly question that asks what the student already knows or thinks. If school_topic is false, a kind one-line reply that you can only help with school topics. One sentence.",
     '- common_misconceptions: 2 to 5 wrong ideas that students of this class really hold about this topic. id: short snake_case key (letters, digits, underscore; never "none"). desc: one clear sentence.',
-    "- check: one multiple-choice question that tests the main idea. options: short answers (use the option count from the band rule, 3 or 4). correct_index: the index (starting at 0) of the one right option. why: one short, kind sentence that explains the right answer.",
+    "- check: one multiple-choice question that tests the main idea. options: short answers (use the option count from the band rule, 3 or 4). correct_index: the index (starting at 0) of the one right option. why: one short, kind sentence that explains the right answer. The options are shown in a mixed order, so never mention an option by letter or number, and never write \"all of the above\".",
     '- confidence: "rough" if school_topic is false or you are unsure of the facts; else "solid".',
     "- Keep every string short, in the reply language. No emoji, no markdown.",
   ].join("\n");
@@ -98,8 +98,9 @@ export function sceneSystemPrompt(classLevel: number, lang: LangCode): string {
     "- graph: how one quantity changes with another. Set x_label and y_label. Each item is a curve with points [[x, y], ...], 0 to 100, y going up. One single point marks a special place on the graph. Up to 5 items. Use graph for any curve or law that has a graph. Draw only the curves the lesson is about, with the correct shape; do not add an extra curve for contrast.",
     "",
     "PICTURES",
-    `- icon: the plain English name of the thing the label means, 1 or 2 words, even when the label is in another language: tiger for a tiger, wire for a wire. The board has pictures for: ${ICON_NAMES.join(", ")}. Name the REAL thing. Never name a different thing just because it is in the list.`,
-    "- If the thing is in that list, leave out sketch. If it is not, name it honestly and also give a sketch.",
+    `- icon: the plain English name of the thing the label means, 1 or 2 words, even when the label is in another language: tiger for a tiger, wire for a wire. Name the REAL thing, never a different thing.`,
+    `- The board has ready pictures for: ${ICON_NAMES.join(", ")}, and for most animals, plants, foods, body organs, tools, vehicles, weather, buildings and machines. For those, leave out sketch.`,
+    "- For anything unusual, name it honestly and also give a sketch.",
     "- Give a picture to every item that is a real thing. A board of only words is dull.",
     "- sketch: SVG path data on its own 100 x 100 canvas (0,0 is top left). Use M, L, C, Q, A and Z with absolute numbers between 4 and 96. Fill the canvas.",
     "- When no icon fits a real thing, give it a sketch of 4 to 9 paths: the outline first, then its inner parts, then fine details that make it easy to recognise. Use curves for natural things. Leave sketch out only for abstract ideas.",
@@ -194,7 +195,7 @@ export function chatSystemPrompt(classLevel: number, lang: LangCode, plan?: Less
     "- Reply in at most 2 short sentences (never 3 or more). Warm, simple words for this class.",
     "- Answer the question directly and correctly. If the drawing or the key points do not cover it, use what you know from the school syllabus.",
     "- Do not quiz the student, do not offer answer options, and do not add a new question, unless you are told to ask one.",
-    "- Never say a thing twice.",
+    "- Never say a thing twice. Speak to one student with respect: no pet names such as little one, dear or friends.",
     '- If the student holds a wrong idea, never say "Wrong". Kindly say what is right.',
     "- If you are not sure, say so.",
     "- If the student asks about one part of the drawing, answer only about that part.",
@@ -214,3 +215,28 @@ export function firstSentences(text: string, max: number): string {
   const parts = text.replace(/\s+/g, " ").trim().match(/.+?(?:[.!?।]+["'”’)]*(?=\s|$)|$)/g) ?? [];
   return parts.slice(0, max).join("").trim();
 }
+
+export function quizSystemPrompt(classLevel: number, lang: LangCode): string {
+  return [
+    "You are a careful school teacher in India who writes practice questions.",
+    `Student: Class ${classLevel}. ${studentDepth(classLevel)}`,
+    `Language: ${langInfo(lang).name}. ${languageRule(lang)}`,
+    "Return ONLY one JSON object that matches the schema.",
+    "",
+    "Write 4 multiple-choice questions on the topic, from easy to hard:",
+    "1. recall: one key fact. 2. use: the idea in a new daily-life situation. 3. mistake: a question that a student who believes one of the common mistakes would get wrong. 4. use: a second, harder situation.",
+    "Rules:",
+    "- Exactly one option is right, and it is clearly right. The others are clearly wrong for a student who knows the topic, but tempting for one who does not.",
+    `- ${classLevel <= 5 ? "3 options" : "4 options"}, of similar length. Never use \"all of the above\", \"none of these\", or \"both A and B\". Never mention option letters.`,
+    "- Do not repeat the question in already_asked, and do not give away an answer in another question.",
+    "- why: first work out the answer, then write 1 or 2 short sentences that say why it is right and clear up the most tempting wrong one.",
+    "- Every fact must be right. Plain text only, no LaTeX, no emoji.",
+  ].join("\n");
+}
+
+/** The second opinion: solve the questions without seeing the marked answers. */
+export const QUIZ_SOLVE_PROMPT = [
+  "You are a strict examiner. Solve each multiple-choice question yourself.",
+  "Return ONLY one JSON object: {\"answers\": [...]}, with one whole number per question, in order: the index of the right option, starting at 0.",
+  "Use -1 if no option is right, if more than one option is right, or if the question is unclear.",
+].join("\n");

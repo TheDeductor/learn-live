@@ -6,6 +6,7 @@ import Handwriting from "./Handwriting";
 import HeroSketch from "./HeroSketch";
 import { bandForClass, paceForClass, type BandId } from "@/lib/bands";
 import MicButton from "./MicButton";
+import StickyNote, { type NoteArt } from "./StickyNote";
 import Teacher, { type TeacherMood } from "./Teacher";
 import {
   DOC_MAX_BYTES,
@@ -13,7 +14,7 @@ import {
   DOC_POLL_TIMEOUT_MS,
 } from "@/lib/document";
 import { LANGS, type LangCode } from "@/lib/langs";
-import type { LessonPlan, Verdict } from "@/lib/types";
+import type { LessonPlan, Verdict, CheckQuestion } from "@/lib/types";
 import {
   base64ToAudioUrl,
   extractKeytermsFromPlan,
@@ -62,7 +63,8 @@ type Phase =
   | "drawFailed"
   | "board"
   | "check"
-  | "done";
+  | "done"
+  | "quiz";
 
 const STAGES = ["Your doubt", "Your idea", "The drawing", "Quick check"];
 
@@ -77,6 +79,7 @@ const STAGE_OF: Record<Phase, number> = {
   board: 2,
   check: 3,
   done: 3,
+  quiz: 3,
 };
 
 /** Starter doubts that suit the class, in the lesson language. */
@@ -101,6 +104,12 @@ const EXAMPLES: Record<BandId, Record<LangCode, string[]>> = {
   },
 };
 
+const NOTE_ART: Record<BandId, NoteArt[]> = {
+  primary: ["plant", "rain", "fraction"],
+  middle: ["leaf", "bulb", "earth"],
+  senior: ["battery", "beaker", "curve"],
+};
+
 /** What the class choice changes, shown beside it. */
 const CLASS_NOTE: Record<BandId, string> = {
   primary: "Short steps, easy words and a slower voice",
@@ -109,6 +118,11 @@ const CLASS_NOTE: Record<BandId, string> = {
 };
 
 type Doubt = { q: string; a: string };
+
+/** Common follow-ups, one tap away. */
+const QUICK_DOUBTS = ["Explain it in easier words", "Give me an example", "Why does this happen?"];
+
+type Quiz = { questions: CheckQuestion[]; at: number; picks: number[] };
 
 /** Said aloud after a wrong answer, in the lesson language. */
 const TRY_AGAIN: Record<LangCode, string> = {
@@ -157,6 +171,7 @@ type SavedLessonState = {
 function settlePhase(phase: Phase, hasPlan: boolean): Phase {
   if (phase === "planning") return "start";
   if (phase === "judging" || phase === "drawing") return hasPlan ? "collect" : "start";
+  if (phase === "quiz") return "done";
   return phase;
 }
 
@@ -279,6 +294,13 @@ export default function LessonApp() {
   const [asking, setAsking] = useState(false);
   const [doubt, setDoubt] = useState("");
   const [doubts, setDoubts] = useState<Doubt[]>([]);
+  const [wrongPicks, setWrongPicks] = useState<number[]>([]);
+  const [quiz, setQuiz] = useState<Quiz | null>(null);
+  const [quizLoading, setQuizLoading] = useState(false);
+  const askedRef = useRef<string[]>([]);
+  /** Questions being written while the student reads the result. */
+  const quizReadyRef = useRef<Promise<{ questions: CheckQuestion[] } | null> | null>(null);
+  const threadEndRef = useRef<HTMLLIElement>(null);
   const [lang, setLang] = useState<LangCode>("hi-IN");
   const [topic, setTopic] = useState("");
   const [phase, setPhase] = useState<Phase>("start");
@@ -529,17 +551,27 @@ export default function LessonApp() {
 
   const closeAsk = useCallback(() => {
     setAskOpen(false);
-    setAsking(false);
     setDoubt("");
-    setDoubts([]);
   }, []);
+
+  /** Clears what belongs to one lesson: the conversation, the quiz and the wrong tries. */
+  const clearPractice = useCallback(() => {
+    closeAsk();
+    setAsking(false);
+    setDoubts([]);
+    setWrongPicks([]);
+    setQuiz(null);
+    setQuizLoading(false);
+    askedRef.current = [];
+    quizReadyRef.current = null;
+  }, [closeAsk]);
 
   const resetLesson = useCallback(
     (keepTopic = false) => {
       runId.current += 1;
       stopStepPlayback();
       stopDocPolling();
-      closeAsk();
+      clearPractice();
       setLevelNow(null);
       setPhase("start");
       setPlan(null);
@@ -572,7 +604,7 @@ export default function LessonApp() {
       }
       window.setTimeout(() => topicRef.current?.focus(), 0);
     },
-    [closeAsk, pageText, stopDocPolling, stopStepPlayback],
+    [clearPractice, pageText, stopDocPolling, stopStepPlayback],
   );
 
   const totalSteps = drawing ? (drawing.kind === "svg" ? drawing.steps.length : drawing.captions.length) : 0;
@@ -666,7 +698,10 @@ export default function LessonApp() {
 
   // Everything the teacher says outside the drawing: her question, the check and the result.
   let spokenLine = "";
+  const quizNow = quiz?.questions[quiz.at];
+  const quizPick = quiz?.picks[quiz.at];
   if (askOpen) spokenLine = doubts[doubts.length - 1]?.a ?? "";
+  else if (phase === "quiz") spokenLine = (quizPick === undefined ? quizNow?.question : quizNow?.why) ?? "";
   else if (phase === "collect" || phase === "notice") spokenLine = teacherLine ?? "";
   else if (phase === "check") spokenLine = plan?.check.question ?? "";
   else if (phase === "done" && outcome === "wrong") spokenLine = TRY_AGAIN[lang];
@@ -925,7 +960,7 @@ export default function LessonApp() {
     const myRun = ++runId.current;
     setError(null);
     setConsentWarn(false);
-    closeAsk();
+    clearPractice();
     setLevelNow(level);
     setPhase("planning");
     setLit({ ...EMPTY_LIT, docai: page.length >= 2 });
@@ -1098,9 +1133,13 @@ export default function LessonApp() {
     else goCheck();
   }
 
-  async function sendDoubt(e: FormEvent<HTMLFormElement>) {
+  function submitDoubt(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const q = doubt.trim();
+    void sendDoubt(doubt);
+  }
+
+  async function sendDoubt(text: string) {
+    const q = text.trim();
     if (!plan || asking) return;
     if (!q) {
       setError("Write your question first.");
@@ -1134,6 +1173,39 @@ export default function LessonApp() {
     }
   }
 
+  function fetchQuiz(): Promise<{ questions: CheckQuestion[] }> {
+    return postJson<{ questions: CheckQuestion[] }>("/api/quiz", { classLevel, lang, plan, asked: askedRef.current });
+  }
+
+  async function startQuiz() {
+    if (!plan || quizLoading) return;
+    const myRun = runId.current;
+    setError(null);
+    closeAsk();
+    setQuizLoading(true);
+    try {
+      const ready = quizReadyRef.current;
+      quizReadyRef.current = null;
+      const res = (await ready) ?? (await fetchQuiz());
+      if (runId.current !== myRun) return;
+      askedRef.current.push(...res.questions.map((q) => q.question));
+      setQuiz({ questions: res.questions, at: 0, picks: [] });
+      setPhase("quiz");
+    } catch (err) {
+      if (runId.current === myRun) setError(messageOf(err));
+    } finally {
+      if (runId.current === myRun) setQuizLoading(false);
+    }
+  }
+
+  function pickQuiz(index: number) {
+    setQuiz((q) => (q && q.picks[q.at] === undefined ? { ...q, picks: [...q.picks, index] } : q));
+  }
+
+  function nextQuiz() {
+    setQuiz((q) => (q ? { ...q, at: q.at + 1 } : q));
+  }
+
   function goCheck() {
     closeAsk();
     setError(null);
@@ -1154,6 +1226,7 @@ export default function LessonApp() {
     const right = index === plan.check.correct_index;
 
     if (!right) {
+      setWrongPicks((all) => [...all, index]);
       setOutcome("wrong");
       setPhase("done");
       return;
@@ -1161,6 +1234,7 @@ export default function LessonApp() {
 
     setOutcome("correct");
     setWhySaid(false);
+    quizReadyRef.current = fetchQuiz().catch(() => null);
     setRecap(null);
     setPhase("done");
 
@@ -1184,10 +1258,15 @@ export default function LessonApp() {
     }
   }
 
+  // The newest reply stays in view.
+  useEffect(() => {
+    threadEndRef.current?.scrollIntoView({ block: "nearest" });
+  }, [doubts.length, asking]);
+
   // Panel and board stack on small screens: bring the part that changed into view.
   useEffect(() => {
     if (phase === "start" || !window.matchMedia("(max-width: 900px)").matches) return;
-    const target = phase === "check" || phase === "done" ? panelRef.current : boardRef.current;
+    const target = phase === "check" || phase === "done" || phase === "quiz" ? panelRef.current : boardRef.current;
     target?.scrollIntoView({ block: "start" });
   }, [phase]);
 
@@ -1272,6 +1351,9 @@ export default function LessonApp() {
         <div className={styles.askMain}>
           <label className={styles.askTitle} htmlFor="topic-input">
             What do you want to understand?
+            <svg className={styles.askLine} viewBox="0 0 420 16" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+              <path d="M3 10 C 70 3, 150 12, 224 7 S 360 4, 417 9" pathLength="1" />
+            </svg>
           </label>
           <textarea
             id="topic-input"
@@ -1292,21 +1374,18 @@ export default function LessonApp() {
           {errorLine}
           {!topic.trim() && pageText === null && !docReading && (
             <div className={styles.examples}>
-              <span className={styles.examplesLabel}>Or try one of these</span>
-              {EXAMPLES[bandForClass(myClass).id][lang].map((example) => (
-                <button
+              {EXAMPLES[bandForClass(myClass).id][lang].map((example, i) => (
+                <StickyNote
                   key={example}
-                  type="button"
+                  art={NOTE_ART[bandForClass(myClass).id][i]}
+                  text={example}
                   lang={lang}
-                  className={styles.example}
-                  onClick={() => {
+                  onPick={() => {
                     setTopic(example);
                     setError(null);
                     topicRef.current?.focus();
                   }}
-                >
-                  {example}
-                </button>
+                />
               ))}
             </div>
           )}
@@ -1425,7 +1504,7 @@ export default function LessonApp() {
         Draw again
       </button>
     );
-  } else if (drawing && (phase === "board" || phase === "check" || phase === "done")) {
+  } else if (drawing && (phase === "board" || phase === "check" || phase === "done" || phase === "quiz")) {
     surface = <Board drawing={drawing} step={step} lang={lang} now={phase === "board" && !askOpen ? wordNow : null} replay={replayNonce} />;
 
     tray =
@@ -1590,7 +1669,12 @@ export default function LessonApp() {
         <ol className={styles.options}>
           {plan.check.options.map((opt, i) => (
             <li key={`${opt}-${i}`}>
-              <button type="button" className={styles.option} onClick={() => chooseOption(i)}>
+              <button
+                type="button"
+                className={wrongPicks.includes(i) ? `${styles.option} ${styles.optionTried}` : styles.option}
+                disabled={wrongPicks.includes(i)}
+                onClick={() => chooseOption(i)}
+              >
                 <span className={styles.optionLetter}>{String.fromCharCode(65 + i)}</span>
                 <span>{opt}</span>
               </button>
@@ -1617,13 +1701,14 @@ export default function LessonApp() {
             </p>
           </div>
           <div className={styles.actions}>
-            <button type="button" className={styles.btnPrimary} onClick={() => resetLesson(false)}>
-              Try another topic
+            <button type="button" className={styles.btnPrimary} onClick={startQuiz} disabled={quizLoading}>
+              {quizLoading ? "Writing your questions" : "Practise with a quiz"}
             </button>
             <button type="button" className={styles.btnGhost} onClick={() => setAskOpen(true)}>
               Ask a question
             </button>
           </div>
+          {errorLine}
           <div className={styles.again}>
             {classLevel > 1 && (
               <button type="button" className={styles.btnText} onClick={() => startLesson(Math.max(1, classLevel - 3))}>
@@ -1637,6 +1722,9 @@ export default function LessonApp() {
             )}
             <button type="button" className={styles.btnText} onClick={() => window.print()}>
               Print or save my notes
+            </button>
+            <button type="button" className={styles.btnText} onClick={() => resetLesson(false)}>
+              Try another topic
             </button>
           </div>
         </>
@@ -1658,22 +1746,138 @@ export default function LessonApp() {
       );
   }
 
+  if (phase === "quiz" && quiz) {
+    const total = quiz.questions.length;
+    const score = quiz.picks.filter((pick, i) => pick === quiz.questions[i].correct_index).length;
+    panel = quizNow ? (
+      <>
+        <ol className={styles.quizDots} aria-label={`Question ${quiz.at + 1} of ${total}`}>
+          {quiz.questions.map((q, i) => (
+            <li
+              key={q.question}
+              className={
+                quiz.picks[i] === undefined
+                  ? i === quiz.at
+                    ? styles.dotNow
+                    : undefined
+                  : quiz.picks[i] === q.correct_index
+                    ? styles.dotRight
+                    : styles.dotWrong
+              }
+            />
+          ))}
+        </ol>
+        <h2 className={styles.panelTitle}>{quizNow.question}</h2>
+        <ol className={styles.options}>
+          {quizNow.options.map((opt, i) => {
+            const answered = quizPick !== undefined;
+            const right = answered && i === quizNow.correct_index;
+            const wrong = answered && i === quizPick && !right;
+            return (
+              <li key={opt}>
+                <button
+                  type="button"
+                  className={`${styles.option} ${right ? styles.optionRight : ""} ${wrong ? styles.optionWrong : ""}`}
+                  disabled={answered}
+                  onClick={() => pickQuiz(i)}
+                >
+                  <span className={styles.optionLetter}>{String.fromCharCode(65 + i)}</span>
+                  <span>
+                    {opt}
+                    {right && <span className={styles.srOnly}> (right answer)</span>}
+                    {wrong && <span className={styles.srOnly}> (your answer, not right)</span>}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+        {quizPick !== undefined && (
+          <div className={quizPick === quizNow.correct_index ? `${styles.verdict} ${styles.verdictRight}` : styles.verdict} role="status">
+            <p className={styles.label}>{quizPick === quizNow.correct_index ? "That's right" : "Not this time"}</p>
+            <p>{quizNow.why}</p>
+          </div>
+        )}
+        {quizPick !== undefined && (
+          <button type="button" className={`${styles.btnPrimary} ${styles.quizNext}`} onClick={nextQuiz} autoFocus>
+            {quiz.at + 1 < total ? "Next question" : "See my score"}
+          </button>
+        )}
+      </>
+    ) : (
+      <>
+        <h2 className={`${styles.result} ${score === total ? styles.textGreen : ""}`} role="status">
+          You got {score} out of {total}
+        </h2>
+        <p>
+          {score === total
+            ? "You know this topic well. Try it one level deeper, or pick a new doubt."
+            : score > 0
+              ? "Good work. Read the ones you missed, then try new questions."
+              : "This one needs another look. Go through the drawing again, then try new questions."}
+        </p>
+        {score < total && (
+          <ul className={styles.missed}>
+            {quiz.questions.map((q, i) =>
+              quiz.picks[i] === q.correct_index ? null : (
+                <li key={q.question}>
+                  <p className={styles.label}>{q.question}</p>
+                  <p>{q.options[q.correct_index]}</p>
+                </li>
+              ),
+            )}
+          </ul>
+        )}
+        {errorLine}
+        <div className={styles.actions}>
+          <button type="button" className={styles.btnPrimary} onClick={startQuiz} disabled={quizLoading}>
+            {quizLoading ? "Writing your questions" : "Try new questions"}
+          </button>
+          <button type="button" className={styles.btnGhost} onClick={reviewBoard}>
+            See the drawing again
+          </button>
+        </div>
+        <div className={styles.again}>
+          {classLevel < 12 && (
+            <button type="button" className={styles.btnText} onClick={() => startLesson(Math.min(12, classLevel + 3))}>
+              Go deeper
+            </button>
+          )}
+          <button type="button" className={styles.btnText} onClick={() => resetLesson(false)}>
+            Try another topic
+          </button>
+        </div>
+      </>
+    );
+  }
+
   const canAsk = plan !== null && (phase === "board" || (phase === "done" && outcome === "correct"));
   if (canAsk && askOpen) {
-    const last = doubts[doubts.length - 1];
     panel = (
-      <form className={styles.form} onSubmit={sendDoubt}>
+      <form className={styles.form} onSubmit={submitDoubt}>
         <label className={styles.panelTitle} htmlFor="doubt-input">
           Ask the teacher
         </label>
-        {last && (
-          <div className={styles.reply}>
-            <p className={styles.label}>{last.q}</p>
-            <p className={styles.recapText} aria-live="polite">
-              <Handwriting text={last.a} now={wordNow} />
-            </p>
-          </div>
+        {(doubts.length > 0 || asking) && (
+          <ol className={styles.thread} aria-live="polite">
+            {doubts.map((d, i) => (
+              <li key={i} className={styles.turn} ref={i === doubts.length - 1 ? threadEndRef : undefined}>
+                <p className={styles.said}>{d.q}</p>
+                <p className={styles.reply}>
+                  <Handwriting text={d.a} now={i === doubts.length - 1 ? wordNow : null} />
+                </p>
+              </li>
+            ))}
+            {asking && <li className={styles.hint}>The teacher is thinking...</li>}
+          </ol>
         )}
+        <div className={styles.quick}>
+          {QUICK_DOUBTS.map((q) => (
+            <button key={q} type="button" className={styles.quickItem} disabled={asking} onClick={() => void sendDoubt(q)}>
+              {q}
+            </button>
+          ))}
+        </div>
         <textarea
           id="doubt-input"
           name="doubt"
@@ -1688,7 +1892,7 @@ export default function LessonApp() {
               e.currentTarget.form?.requestSubmit();
             }
           }}
-          placeholder={last ? "Ask one more thing" : "What is not clear?"}
+          placeholder={doubts.length ? "Ask one more thing" : "What is not clear?"}
           autoFocus
         />
         {errorLine}
@@ -1737,9 +1941,13 @@ export default function LessonApp() {
   // ---------- the teacher ----------
 
   let mood: TeacherMood = "idle";
-  if (phase === "planning" || phase === "judging" || phase === "drawing" || asking) mood = "thinking";
+  if (phase === "planning" || phase === "judging" || phase === "drawing" || asking || quizLoading) mood = "thinking";
   else if (audioState === "playing") mood = "talking";
   else if (phase === "done" && outcome === "correct") mood = "happy";
+  else if (phase === "quiz" && quiz && !quizNow) {
+    const right = quiz.picks.filter((pick, i) => pick === quiz.questions[i].correct_index).length;
+    if (right * 2 > quiz.questions.length) mood = "happy";
+  }
 
   const canSpeak = voiceOn && ((phase === "board" && !askOpen) || spokenLine !== "");
   const voiceNote = !canSpeak
@@ -1772,7 +1980,15 @@ export default function LessonApp() {
   return (
     <div className={styles.page}>
       <header className={styles.topbar}>
-        <h1 className={styles.brand}>Whiteboard Teacher</h1>
+        <h1 className={styles.brand}>
+          <svg className={styles.logo} viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+            <rect x="2" y="4" width="44" height="33" rx="6" fill="#fff" stroke="#7f8f99" strokeWidth="3" />
+            <path d="M10 25C14 13 19 13 21 20S27 29 31 20 36 14 39 16" fill="none" stroke="var(--blue)" strokeWidth="4" strokeLinecap="round" />
+            <rect x="7" y="38" width="34" height="6" rx="2.5" fill="#7f8f99" />
+            <rect x="27" y="36.5" width="9" height="4" rx="1.5" fill="var(--red)" />
+          </svg>
+          Whiteboard Teacher
+        </h1>
         {phase !== "start" && phase !== "notice" && (
           <ol className={styles.stages} aria-label="Lesson progress">
             {STAGES.map((label, i) => (
@@ -1801,7 +2017,7 @@ export default function LessonApp() {
             onClick={handleToggleVoice}
           >
             <SpeakerIcon on={voiceOn} />
-            Voice {voiceOn ? "on" : "off"}
+            <span className={styles.voiceWord}>Voice {voiceOn ? "on" : "off"}</span>
           </button>
           {phase !== "start" && (
             <button type="button" className={styles.btnGhost} onClick={() => resetLesson(false)}>

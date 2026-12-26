@@ -138,3 +138,35 @@ export const SCENE_SCHEMA = {
     },
   },
 } as const;
+
+/** Practice questions. `why` comes before the answer, so the model reasons first. */
+export const QUIZ_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["questions"],
+  properties: {
+    questions: {
+      type: "array",
+      minItems: 3,
+      maxItems: 4,
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["question", "options", "why", "correct_index"],
+        properties: {
+          question: { type: "string" },
+          options: { type: "array", items: { type: "string" }, minItems: 3, maxItems: 4 },
+          why: { type: "string" },
+          correct_index: { type: "integer", minimum: 0, maximum: 3 },
+        },
+      },
+    },
+  },
+} as const;
+
+export const QUIZ_SOLVE_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["answers"],
+  properties: { answers: { type: "array", items: { type: "integer", minimum: -1, maximum: 3 }, minItems: 1, maxItems: 4 } },
+} as const;

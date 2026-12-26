@@ -276,29 +276,18 @@ export type IconName = keyof typeof ICONS;
 export const ICON_NAMES = Object.keys(ICONS) as IconName[];
 
 /** Other words for the same picture. Only true matches: a wrong picture teaches a wrong idea. */
-const SAME: Record<string, IconName> = {
+export const SAME: Record<string, IconName> = {
   sunlight: "sun", raindrop: "drop", droplet: "drop", water: "drop", "water drop": "drop",
   vapour: "steam", vapor: "steam", "water vapour": "steam", "water vapor": "steam", evaporation: "steam",
   ocean: "sea", lake: "sea", rainfall: "rain", hill: "mountain", "rain cloud": "rain",
   grass: "plant", seedling: "plant", crop: "plant", stream: "river",
   "electric cell": "battery", lamp: "bulb", "light bulb": "bulb", "electric bulb": "bulb",
-  flame: "fire", heat: "fire", globe: "earth", planet: "earth",
+  flame: "fire", heat: "fire", globe: "earth",
   flask: "beaker", solution: "beaker", acid: "beaker", base: "beaker", box: "cube", block: "cube", crystal: "cube",
   human: "person", man: "person", woman: "person", boy: "person", girl: "person", child: "person",
   student: "person", farmer: "person", people: "person", buyer: "person", seller: "person",
-  home: "house", money: "coin", rupee: "coin", price: "coin", "human heart": "heart",
+  home: "house", rupee: "coin", price: "coin", "human heart": "heart",
   fruit: "apple", watch: "clock", time: "clock", "electric wire": "wire",
-  eagle: "bird", hawk: "bird", sparrow: "bird", bunny: "rabbit", hare: "rabbit", bull: "cow",
+ sparrow: "bird", bunny: "rabbit", hare: "rabbit", bull: "cow",
   grasshopper: "insect", beetle: "insect", bug: "insect",
 };
-
-/** Finds the picture for an English noun. Returns null when there is no true match. */
-export function iconFor(name: unknown): SketchPath[] | null {
-  if (typeof name !== "string") return null;
-  const word = name.toLowerCase().replace(/[_-]+/g, " ").replace(/^(a|an|the) /, "").trim();
-  for (const w of [word, word.replace(/s$/, ""), word.replace(/es$/, "")]) {
-    if (Object.hasOwn(ICONS, w)) return ICONS[w as IconName];
-    if (Object.hasOwn(SAME, w)) return ICONS[SAME[w]];
-  }
-  return null;
-}

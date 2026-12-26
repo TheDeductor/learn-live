@@ -1,5 +1,5 @@
 import { figureFor } from "./figures";
-import { iconFor } from "./icons";
+import { iconFor } from "./pictures";
 import { MAX_CAPTION_CHARS } from "./svg";
 
 /**
@@ -17,7 +17,8 @@ export type SceneMarker = (typeof MARKERS)[number];
 export type Pt = [number, number];
 
 /** Red is kept for the heart and the plus sign in icons. The model cannot pick it. */
-export type SketchPath = { d: string; marker: SceneMarker; color: SceneColor | "red"; fill: boolean };
+/** tint: light colouring with no outline. solid: a small filled spot, such as an eye. */
+export type SketchPath = { d: string; marker: SceneMarker | "tint" | "solid"; color: SceneColor | "red"; fill: boolean };
 
 export type SceneItem = {
   id: string;
@@ -248,6 +249,18 @@ export function normalizeScene(
     });
   }
 
+  // One thing with three or more arrows belongs in the middle, or the arrows cross.
+  let shape = layout;
+  if (layout === "flow" && items.length >= 4 && items.length <= 7) {
+    const degree = (it: SceneItem) => links.filter((l) => l.from === it.id || l.to === it.id).length;
+    const centre = items.reduce((a, b) => (degree(b) > degree(a) ? b : a));
+    if (degree(centre) >= 3) {
+      shape = "hub";
+      items.splice(items.indexOf(centre), 1);
+      items.unshift(centre);
+    }
+  }
+
   // Shown only as a pair. Without them the fix step still teaches through its caption.
   const pair = opts.fixExpected ? [text(raw.wrong_idea, 30), text(raw.right_idea, 30)] : ["", ""];
   const [wrong_idea, right_idea] = pair.every(Boolean) ? pair : ["", ""];
@@ -259,7 +272,7 @@ export function normalizeScene(
   if (errors.length) return { scene: null, errors: Array.from(new Set(errors)).slice(0, 10) };
   return {
     scene: {
-      layout,
+      layout: shape,
       title: text(raw.title, 44),
       x_label: text(raw.x_label, 36),
       y_label: text(raw.y_label, 36),

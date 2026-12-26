@@ -36,7 +36,7 @@ Built for the **Sarvam Year-End Hackathon** (*Learn a New Skill* track). See [DE
 6. **DeepSeek V4.1 Flash 1214** describes the drawing as a scene (things, links, steps) and our layout code places it on the board. If the scene is unusable, the model draws raw SVG instead (1 automatic retry), then text captions.
 7. The `<Board>` player steps through the drawing; **Bulbul v4-flash** speaks the question, every step, the check and the recap, and the spoken word is highlighted. The Voice switch turns it off.
 8. The student can **ask the teacher** about any step, then learn the same topic **simpler or deeper** (3 classes down or up), and **print the notes**.
-9. A check MCQ tests understanding:
+9. A check question tests understanding, and a **practice quiz** (`/api/quiz`) follows. The model solves every quiz question a second time without seeing the marked answer; questions where the two disagree are dropped.
    - Wrong answer: shows **"Not quite."** without revealing the explanation (`why`), letting the student revisit the board (jumping straight to the red fix step when present) and retry.
    - Correct answer: shows **"Yes, that's right!"**, reveals `why`, and requests a 2-line recap from **Sarvam 105B**.
 10. The **Sarvam AI used in this lesson** strip at the foot of the page lights up each of the six Sarvam products only after a real reply is received (a degraded Prism fallback does **not** light the Prism tag).
@@ -130,6 +130,7 @@ All routes apply `guardRequest()` (`20 req/min` per IP+bucket, `90` for speech, 
 | `/api/lesson` | `POST` | `60s` | `deadlineAt +56s`; `retries: 1`, `timeoutMs: 14s` per outer attempt (max 2 attempts) | `{ mode: "plan", classLevel, lang, input }` (`2–4000` chars) or `{ mode: "draw", classLevel, lang, plan, verdict, misconceptionId, studentAnswer }` | `{ plan }` or `{ ok: true, fallback: false, svg, steps }` / `{ ok: false, fallback: true, captions }` (capped at 300 chars) |
 | `/api/judge` | `POST` | `60s` | `deadlineAt +56s`; `retries: 2`, `timeoutMs: 17s` | `{ classLevel, lang, plan, studentAnswer }` (`1–2000` chars) | `{ verdict, misconceptionId, confidence, probabilities, degraded? }` (returns `unclear` + `degraded: true` on Prism outage; still surfaces `MISSING_KEY` / `NO_CREDITS`) |
 | `/api/chat` | `POST` | `30s` | `deadlineAt +27s`; `retries: 1`, `timeoutMs: 12.5s` | `{ classLevel, lang, plan?, messages }` (`1–8` `user`/`assistant` msgs, max `2000` each / `4000` total) | `{ reply }` |
+| `/api/quiz` | `POST` | `60s` | `deadlineAt +54s`; up to 2 rounds of write + blind solve | `{ classLevel, lang, plan, asked? }` | `{ questions }` (2 or 3) |
 | `/api/speech/stt` | `POST` | `30s` | `deadlineAt +27s`; `retries: 1`, `timeoutMs: 12.5s` | `multipart/form-data`: `audio` (or `file`, max `10 MB`), optional `lang` (`auto` or supported code), `durationSeconds` (`<= 30`), `keyterms` (JSON array, repeated, or comma-separated) | `{ transcript, languageCode }` |
 | `/api/speech/tts` | `POST` | `30s` | `deadlineAt +27s`; `retries: 1`, `timeoutMs: 12.5s` | `{ text, lang, speaker?, pace? }` (`text <= 300` chars after whitespace collapse; `speaker` must be one of the 4 verified personas; `pace` `0.5–2`) | `{ audioBase64, mime: "audio/wav", cached }` |
 | `/api/document` | `POST` | `30s` | `retries: 0`, `timeoutMs: 25s` (no retry on billable job creation) | `multipart/form-data`: `file` (PDF/JPG/PNG/TIFF/WebP, max `10 MB`, magic-byte verified), optional `lang` (supported code or `indic`), `contentType` (`printed` / `handwritten` / `mixed`) | `{ jobId, status: "pending" }` |
@@ -302,7 +303,7 @@ vitest.config.mts          # Vitest configuration (Node env, @/* alias)
 1. Import the repository into Vercel.
 2. Add `SARVAM_API_KEY` in Project Settings → Environment Variables (Production and Preview).
 3. Ensure the project runs on the Node.js runtime (`next.config.ts` enables `cacheComponents: true` and `partialPrefetching: true`, with `serverExternalPackages: ["isomorphic-dompurify", "jsdom"]`).
-4. Route `maxDuration` exports are configured (`60s` on `/api/lesson` and `/api/judge`; `30s` on `/api/chat`, `/api/document`, `/api/speech/stt`, and `/api/speech/tts`). Verify your Vercel plan supports `60s` serverless function timeouts.
+4. Route `maxDuration` exports are configured (`60s` on `/api/lesson`, `/api/quiz` and `/api/judge`; `30s` on `/api/chat`, `/api/document`, `/api/speech/stt`, and `/api/speech/tts`). Verify your Vercel plan supports `60s` serverless function timeouts.
 
 ---
 
@@ -332,3 +333,7 @@ Rough estimates from Sarvam pricing documented in [PLAN.md](PLAN.md) §9:
 - **Planned / out-of-scope items**: Tap-to-ask on SVG parts, a spoken doubt drawer, DOCX upload parsing, and page highlight overlays from Document AI bounding boxes are not implemented in v1.
 - **LLM output variability**: DeepSeek drawings and 105B replies occasionally show minor phrasing or label-spacing quirks (for example, echoing `"Let us fix one idea"` on an off-topic chat message, or placing a label snugly near a shape border).
 - **Voice QA**: Native-speaker listening checks across all four languages (`hi-IN`, `te-IN`, `ta-IN`, `en-IN`) should be recorded before final submission.
+
+## Credits
+
+Many board pictures are adapted from [OpenMoji](https://openmoji.org) 15.1.0, the open-source emoji and icon project, licensed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). We changed them: lines became marker strokes, and colours became light tints. The adapted pictures in `lib/pictures.json` are shared under the same licence. `scripts/build-pictures.mts` rebuilds the file.

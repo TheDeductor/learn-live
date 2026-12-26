@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import { layoutScene, MAX_SCENE_TEXTS } from "@/lib/layout";
 import { LAYOUTS, normalizeScene, placePath } from "@/lib/scene";
 import { FIGURES } from "@/lib/figures";
-import { iconFor, ICONS } from "@/lib/icons";
+import { ICONS } from "@/lib/icons";
+import { iconFor } from "@/lib/pictures";
+import PICTURES from "@/lib/pictures.json";
 import { validateSvg } from "@/lib/svg";
 
 const opts = { fixExpected: false, stepsMin: 3, stepsMax: 5 };
@@ -51,12 +53,20 @@ describe("placePath", () => {
     expect(iconFor("Tigers")).toBe(ICONS.tiger);
     expect(iconFor("water vapour")).toBe(ICONS.steam);
     expect(iconFor("the Sun")).toBe(ICONS.sun);
-    for (const none of ["elephant", "", undefined, "constructor"]) expect(iconFor(none)).toBeNull();
+    expect(iconFor("Elephants")).not.toBeNull();
+    expect(iconFor("kidneys")).toEqual(iconFor("kidney"));
+    for (const none of ["wifi router", "", undefined, "constructor"]) expect(iconFor(none)).toBeNull();
   });
 
   it("accepts every icon path", () => {
     for (const [name, paths] of Object.entries(ICONS)) {
       for (const path of paths) expect(placePath(path.d, 1, 0, 0), `${name}: ${path.d}`).not.toBeNull();
+    }
+  });
+
+  it("accepts every imported picture", () => {
+    for (const [name, shapes] of Object.entries(PICTURES)) {
+      for (const [, , d] of shapes) expect(placePath(d, 1, 0, 0), name).not.toBeNull();
     }
   });
 
@@ -128,6 +138,16 @@ describe("normalizeScene and layoutScene", () => {
   it("never draws a link before both of its items", () => {
     const { scene } = normalizeScene(rawScene("flow", 3), opts);
     expect(scene?.links.map((l) => l.step)).toEqual([2, 3]);
+  });
+
+  it("puts a thing with many arrows in the middle", () => {
+    const raw = rawScene("flow", 5, {
+      links: [0, 1, 3, 4].map((i) => ({ from: `item_${i}`, to: "item_2", step: 1, color: "blue", marker: "normal" })),
+    });
+    const { scene } = normalizeScene(raw, opts);
+    expect(scene).toMatchObject({ layout: "hub" });
+    expect(scene!.items[0].id).toBe("item_2");
+    expect(normalizeScene(rawScene("flow", 5), opts).scene!.layout).toBe("flow");
   });
 
   it("escapes model text", () => {

@@ -46,6 +46,12 @@ One illustrated character stands beside the board. Her pose shows the lesson sta
 talking, thinking, happy. Tap her to hear the last line again. She is the only filled illustration;
 everything on the board stays in marker lines with a light 16% tint.
 
+## Notes, chat and quiz
+- Example doubts are paper notes held by magnets. Only the start screen has them.
+- Chat: the student's words sit right in blue; the teacher's reply sits left on white, in handwriting.
+- Quiz: green marks the right answer, red the wrong pick, and the reason always follows. The teacher
+  cheers only when more than half are right. No streaks, no points, no confetti.
+
 ## Type
 - **Interface: Anek** (Latin, Devanagari, Telugu, Tamil). One family drawn for all four scripts.
 - **Board handwriting: Kalam**, with Tenali Ramakrishna (Telugu) and Kavivanar (Tamil). Used for the

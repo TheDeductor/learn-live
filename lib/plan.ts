@@ -23,8 +23,44 @@ const ID_RE = /^[a-z][a-z0-9_]{2,30}$/;
 
 function cleanString(value: unknown, max: number): string | null {
   if (typeof value !== "string") return null;
-  const text = value.trim();
+  const text = value.trim().replace(/[-=]+>/g, "→");
   return text.length > 0 && text.length <= max ? text : null;
+}
+
+const PLACE_RE =
+  /\b(?:options?|answers?|choices?)\s*\(?(?:[a-d]|[1-4])\b|\bof the above\b|\bof these\b|(?:विकल्प|ఆప్షన్|ఎంపిక|விருப்பம்|விடை)\s*\(?(?:[a-d1-4]|[१-४])|उपरोक्त|उपर्युक्त|పైవన్నీ|மேற்கண்ட/i;
+
+/** Models like some positions more than others. Mix the options so the place gives nothing away. */
+export function mixOptions<T extends CheckQuestion>(q: T, random: () => number = Math.random): T {
+  const order = q.options.map((_, i) => i);
+  // "So option 2 is right" or "all of the above" would be false after a move.
+  if (PLACE_RE.test([q.question, q.why, ...q.options].join(" "))) return q;
+  for (let i = order.length - 1; i > 0; i--) {
+    const k = Math.floor(random() * (i + 1));
+    [order[i], order[k]] = [order[k], order[i]];
+  }
+  return { ...q, options: order.map((i) => q.options[i]), correct_index: order.indexOf(q.correct_index) };
+}
+
+/** Questions from the model. A broken one is dropped, not repaired. */
+export function normalizeQuiz(raw: unknown): CheckQuestion[] {
+  const list = raw && typeof raw === "object" ? (raw as Record<string, unknown>).questions : null;
+  if (!Array.isArray(list)) return [];
+  const seen = new Set<string>();
+  return list.flatMap((item): CheckQuestion[] => {
+    if (!item || typeof item !== "object") return [];
+    const q = item as Record<string, unknown>;
+    const question = cleanString(q.question, 400);
+    const why = cleanString(q.why, 400);
+    const options = Array.isArray(q.options) ? q.options.map((o) => cleanString(o, 140)) : [];
+    const index = q.correct_index;
+    if (!question || !why || seen.has(question)) return [];
+    if (options.length < 3 || options.length > 4 || options.some((o) => !o)) return [];
+    if (new Set(options).size !== options.length) return [];
+    if (typeof index !== "number" || !Number.isInteger(index) || index < 0 || index >= options.length) return [];
+    seen.add(question);
+    return [{ question, why, options: options as string[], correct_index: index }];
+  });
 }
 
 /** Runtime check of a plan from the model. Returns the clean plan or a list of errors. */

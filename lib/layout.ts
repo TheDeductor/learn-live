@@ -117,6 +117,10 @@ export function layoutScene(scene: Scene): string {
       const d = placePath(p.d, size / 100, x, y);
       if (!d) continue;
       const color = p.color === "red" ? RED : HEX[p.color];
+      if (p.marker === "tint" || p.marker === "solid") {
+        put(item.step, `<path d="${d}" fill="${color}"${p.marker === "tint" ? ' fill-opacity="0.2"' : ""}/>`);
+        continue;
+      }
       put(item.step, pathSvg(d, color, WIDTH[p.marker], p.fill ? ` fill="${color}" fill-opacity="0.16"` : ""));
     }
   };
