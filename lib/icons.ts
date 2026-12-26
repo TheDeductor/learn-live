@@ -273,8 +273,6 @@ export const ICONS = {
 } satisfies Record<string, SketchPath[]>;
 
 export type IconName = keyof typeof ICONS;
-export const ICON_NAMES = Object.keys(ICONS) as IconName[];
-
 /** Other words for the same picture. Only true matches: a wrong picture teaches a wrong idea. */
 export const SAME: Record<string, IconName> = {
   sunlight: "sun", raindrop: "drop", droplet: "drop", water: "drop", "water drop": "drop",

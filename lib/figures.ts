@@ -162,6 +162,33 @@ export const FIGURES = {
       magma_chamber: [36, 88],
     },
   },
+  // Sizes and distances are not to scale: the order and the shadows are what matter.
+  solar_eclipse: {
+    paths: [
+      p(oval(16, 50, 14), "orange", "normal", true),
+      p("M 16 28 L 16 22 M 16 72 L 16 78 M 32 33 L 36 29 M 32 67 L 36 71", "orange", "fine"),
+      p("M 55 43 L 78 50 L 55 57 Z", "grey", "fine", true),
+      p("M 55 43 L 80 33 M 55 57 L 80 67", "grey", "fine"),
+      p("M 16 36 L 55 43 M 16 64 L 55 57", "orange", "fine"),
+      p(oval(55, 50, 7), "purple", "normal", true),
+      p(oval(86, 50, 12), "blue", "normal", true),
+      p("M 80 43 C 85 42 86 47 83 50 M 88 56 C 91 53 95 55 96 53", "green", "fine"),
+    ],
+    parts: { sun: [16, 50], moon: [55, 47], umbra: [69, 51], penumbra: [71, 40], earth: [89, 47] },
+  },
+  lunar_eclipse: {
+    paths: [
+      p(oval(16, 50, 14), "orange", "normal", true),
+      p("M 16 28 L 16 22 M 16 72 L 16 78 M 32 33 L 36 29 M 32 67 L 36 71", "orange", "fine"),
+      p("M 56 38 L 97 45 L 97 55 L 56 62 Z", "grey", "fine", true),
+      p("M 56 38 L 96 24 M 56 62 L 96 76", "grey", "fine"),
+      p("M 16 36 L 56 38 M 16 64 L 56 62", "orange", "fine"),
+      p(oval(56, 50, 12), "blue", "normal", true),
+      p("M 50 43 C 55 42 56 47 53 50 M 58 56 C 61 53 65 55 66 53", "green", "fine"),
+      p(oval(87, 50, 5), "red", "normal", true),
+    ],
+    parts: { sun: [16, 50], earth: [57, 46], umbra: [76, 52], penumbra: [80, 36], moon: [87, 50] },
+  },
 } satisfies Record<string, Figure>;
 
 export type FigureName = keyof typeof FIGURES;

@@ -150,7 +150,7 @@ Note: `POST /api/document` requests `output_format: "md"` on parse, and `GET /ap
 - [lib/layout.ts](lib/layout.ts) places everything. Layouts: `flow`, `cycle`, `hub`, `compare`, `labelled`, `bars`, `graph`.
 - The result still passes `validateSvg()` below.
 - [lib/icons.ts](lib/icons.ts) holds ready pictures. The model names the real thing in English; code finds the picture. With no true match, the board uses the model's sketch or only the word.
-- [lib/figures.ts](lib/figures.ts) holds textbook figures (plant cell, animal cell, flower, heart, eye, Earth's layers, volcano) with fixed label points, so a label never points at the wrong part.
+- [lib/figures.ts](lib/figures.ts) holds textbook figures (plant cell, animal cell, flower, heart, eye, Earth's layers, volcano, solar and lunar eclipse) with fixed label points, so a label never points at the wrong part.
 - `components/ink.ts` draws each step stroke by stroke in the browser.
 
 If the scene fails, the raw SVG path below is used. Set `DRAW_ENGINE=svg` to use only that path.

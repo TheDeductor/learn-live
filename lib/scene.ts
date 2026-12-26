@@ -181,7 +181,8 @@ export function normalizeScene(
       note: text(r.note, 40),
       step: whole(r.step, 1, Math.max(1, steps.length)),
       color: pick(r.color, COLORS, "blue"),
-      sketch: iconFor(r.icon) ?? list(r.sketch)
+      // The label is the surest name when it is in English.
+      sketch: iconFor(r.label) ?? iconFor(r.icon) ?? list(r.sketch)
         .slice(0, MAX_SKETCH_PATHS)
         .map((p) => ({
           d: typeof p.d === "string" ? p.d.slice(0, 600) : "",
