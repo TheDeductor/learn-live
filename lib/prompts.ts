@@ -1,4 +1,5 @@
 import { bandForClass, bandRule, studentDepth } from "./bands";
+import { FIGURES } from "./figures";
 import { ICON_NAMES } from "./icons";
 import { langInfo, languageRule, type LangCode } from "./langs";
 import type { LessonPlan, Verdict } from "./types";
@@ -91,11 +92,14 @@ export function sceneSystemPrompt(classLevel: number, lang: LangCode): string {
     "- hub: one main thing with inputs and outputs around it. First item is the main thing. Links point INTO it for inputs and OUT of it for outputs. Up to 7 items.",
     "- compare: two things side by side. Items in pairs: left, right, left, right.",
     "- labelled: the parts of one thing (cell, heart, flower, circuit). First item is the whole thing with a detailed sketch of 8 to 14 paths that looks like a textbook figure: draw every part you label, with its own shape and colour. Every other item is one part, with at: [x, y], the exact spot on that sketch where the part is drawn. No two parts may point at the same shape. For something that fills a space (cytoplasm, air), point at an empty area inside it, away from every other shape. 3 to 9 items, no links.",
+    "- READY FIGURES for labelled. If the lesson is about the parts of one of these, set figure to its name. Then do not draw it: give one item per part you teach, with part set to the exact part name from this list and label in the reply language. Leave out sketch, icon and at.",
+    ...Object.entries(FIGURES).map(([name, f]) => `  - ${name}: ${Object.keys(f.parts).join(", ")}`),
     "- bars: fractions and parts of a whole. Each item is a bar with parts (equal parts) and filled (shaded parts). Up to 4 items. To add or compare fractions, use the same number of parts in every bar.",
-    "- graph: how one quantity changes with another. Set x_label and y_label. Each item is a curve with points [[x, y], ...], 0 to 100, y going up. One single point marks a special place on the graph. Up to 5 items. Use graph for any curve or law that has a graph.",
+    "- graph: how one quantity changes with another. Set x_label and y_label. Each item is a curve with points [[x, y], ...], 0 to 100, y going up. One single point marks a special place on the graph. Up to 5 items. Use graph for any curve or law that has a graph. Draw only the curves the lesson is about, with the correct shape; do not add an extra curve for contrast.",
     "",
     "PICTURES",
-    `- icon: a ready-made detailed picture. Names: ${ICON_NAMES.join(", ")}. Always use an icon when one matches the item. Then leave out sketch.`,
+    `- icon: the plain English name of the thing the label means, 1 or 2 words, even when the label is in another language: tiger for a tiger, wire for a wire. The board has pictures for: ${ICON_NAMES.join(", ")}. Name the REAL thing. Never name a different thing just because it is in the list.`,
+    "- If the thing is in that list, leave out sketch. If it is not, name it honestly and also give a sketch.",
     "- Give a picture to every item that is a real thing. A board of only words is dull.",
     "- sketch: SVG path data on its own 100 x 100 canvas (0,0 is top left). Use M, L, C, Q, A and Z with absolute numbers between 4 and 96. Fill the canvas.",
     "- When no icon fits a real thing, give it a sketch of 4 to 9 paths: the outline first, then its inner parts, then fine details that make it easy to recognise. Use curves for natural things. Leave sketch out only for abstract ideas.",

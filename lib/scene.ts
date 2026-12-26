@@ -1,4 +1,5 @@
-import { ICONS, type IconName } from "./icons";
+import { figureFor } from "./figures";
+import { iconFor } from "./icons";
 import { MAX_CAPTION_CHARS } from "./svg";
 
 /**
@@ -149,8 +150,9 @@ export function normalizeScene(
   if (!isRaw(raw)) return { scene: null, errors: ["Reply was not a JSON object."] };
   const errors: string[] = [];
 
-  const layout = pick(raw.layout, LAYOUTS, "flow");
-  if (layout !== raw.layout) errors.push(`layout must be one of ${LAYOUTS.join(", ")}`);
+  const figure = figureFor(raw.figure);
+  const layout = figure ? "labelled" : pick(raw.layout, LAYOUTS, "flow");
+  if (!figure && layout !== raw.layout) errors.push(`layout must be one of ${LAYOUTS.join(", ")}`);
 
   const steps: SceneStep[] = list(raw.steps).map((s) => ({
     caption: text(s.caption, MAX_CAPTION_CHARS),
@@ -178,7 +180,7 @@ export function normalizeScene(
       note: text(r.note, 40),
       step: whole(r.step, 1, Math.max(1, steps.length)),
       color: pick(r.color, COLORS, "blue"),
-      sketch: typeof r.icon === "string" && Object.hasOwn(ICONS, r.icon) ? ICONS[r.icon as IconName] : list(r.sketch)
+      sketch: iconFor(r.icon) ?? list(r.sketch)
         .slice(0, MAX_SKETCH_PATHS)
         .map((p) => ({
           d: typeof p.d === "string" ? p.d.slice(0, 600) : "",
@@ -193,6 +195,27 @@ export function normalizeScene(
       filled: whole(r.filled, 0, parts),
       points: Array.isArray(r.points) ? r.points.map(point).filter((p): p is Pt => p !== null).slice(0, 12) : [],
     });
+  }
+
+  if (figure) {
+    // The figure knows where its parts are. A part it does not have is left out, never guessed.
+    const spots = new Map(Object.entries(figure.parts));
+    const seen = new Set<string>();
+    const partOf = new Map(list(raw.items).map((r) => [r.id, typeof r.part === "string" ? r.part : ""]));
+    const labels = items.flatMap((it) => {
+      const name = partOf.get(it.id) || it.id;
+      const at = spots.get(name);
+      if (!at || seen.has(name)) return [];
+      seen.add(name);
+      return [{ ...it, sketch: [], at }];
+    });
+    const whole: SceneItem = {
+      id: "whole_figure", label: "", note: "", step: 1, color: "blue",
+      sketch: figure.paths, at: null, parts: 0, filled: 0, points: [],
+    };
+    items.splice(0, items.length, whole, ...labels.slice(0, 8));
+    ids.clear();
+    items.forEach((it) => ids.add(it.id));
   }
 
   const max = layout === "labelled" ? 9 : layout === "hub" ? 7 : layout === "bars" ? 4 : 6;
@@ -238,8 +261,8 @@ export function normalizeScene(
     scene: {
       layout,
       title: text(raw.title, 44),
-      x_label: text(raw.x_label, 24),
-      y_label: text(raw.y_label, 24),
+      x_label: text(raw.x_label, 36),
+      y_label: text(raw.y_label, 36),
       items,
       links,
       wrong_idea,

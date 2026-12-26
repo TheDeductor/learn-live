@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { layoutScene, MAX_SCENE_TEXTS } from "@/lib/layout";
 import { LAYOUTS, normalizeScene, placePath } from "@/lib/scene";
-import { ICONS } from "@/lib/icons";
+import { FIGURES } from "@/lib/figures";
+import { iconFor, ICONS } from "@/lib/icons";
 import { validateSvg } from "@/lib/svg";
 
 const opts = { fixExpected: false, stepsMin: 3, stepsMax: 5 };
@@ -46,9 +47,23 @@ describe("placePath", () => {
     expect(placePath("M 10 50 A 40 40 0 1 0 90 50", 0.5, 0, 0)).toBe("M 5 25 A 20 20 0 1 0 45 25");
   });
 
+  it("finds a picture only for a true match", () => {
+    expect(iconFor("Tigers")).toBe(ICONS.tiger);
+    expect(iconFor("water vapour")).toBe(ICONS.steam);
+    expect(iconFor("the Sun")).toBe(ICONS.sun);
+    for (const none of ["elephant", "", undefined, "constructor"]) expect(iconFor(none)).toBeNull();
+  });
+
   it("accepts every icon path", () => {
     for (const [name, paths] of Object.entries(ICONS)) {
       for (const path of paths) expect(placePath(path.d, 1, 0, 0), `${name}: ${path.d}`).not.toBeNull();
+    }
+  });
+
+  it("accepts every figure path and label point", () => {
+    for (const [name, figure] of Object.entries(FIGURES)) {
+      for (const path of figure.paths) expect(placePath(path.d, 1, 0, 0), `${name}: ${path.d}`).not.toBeNull();
+      for (const [x, y] of Object.values(figure.parts)) expect(Math.min(x, y, 100 - x, 100 - y)).toBeGreaterThanOrEqual(0);
     }
   });
 
@@ -122,4 +137,19 @@ describe("normalizeScene and layoutScene", () => {
     expect(svg).not.toContain("<script");
     expect(svg).toContain("&amp;");
   });
+
+  for (const [name, figure] of Object.entries(FIGURES)) {
+    it(`labels the ready figure ${name}`, () => {
+      const items = Object.keys(figure.parts).map((part, i) => ({
+        id: `p${i}`, label: part.replace("_", " "), part, step: 1 + (i % 3), color: "blue", at: [1, 1],
+      }));
+      items.push({ id: "extra", label: "Not a part", part: "engine", step: 1, color: "blue", at: [50, 50] });
+      const raw = { layout: "flow", figure: name, title: "Parts", items, links: [], steps: [{ caption: "One." }, { caption: "Two." }, { caption: "Three." }] };
+      const { scene, errors } = normalizeScene(raw, opts);
+      expect(errors).toEqual([]);
+      expect(scene!.items.slice(1).map((it) => it.at)).toEqual(Object.values(figure.parts));
+      const result = validateSvg(layoutScene(scene!), { fixExpected: false, maxTexts: MAX_SCENE_TEXTS });
+      expect(result.ok ? [] : result.errors).toEqual([]);
+    });
+  }
 });

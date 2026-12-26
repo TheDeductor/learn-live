@@ -1,5 +1,5 @@
 import { placePath, type Pt, type Scene, type SceneColor, type SceneItem, type SceneMarker } from "./scene";
-import { estimateTextWidth } from "./svg";
+import { estimateTextWidth as roughWidth } from "./svg";
 
 /** Turns a scene into board SVG. All spacing, colours and arrows are decided here. */
 
@@ -20,6 +20,11 @@ const HEX: Record<SceneColor, string> = {
 const RED = "#b8362a";
 const YELLOW = "#ffe066";
 const WIDTH: Record<SceneMarker, number> = { fine: 1.4, normal: 2.6, thick: 4 };
+
+/** The handwriting fonts for Indian scripts run wider than the general estimate (measured in the browser). */
+const scriptWidth = (text: string) =>
+  /[\u0B80-\u0BFF\u0C00-\u0C7F]/.test(text) ? 1.5 : /[\u0900-\u097F]/.test(text) ? 1.25 : 1;
+const estimateTextWidth = (text: string, size: number) => roughWidth(text, size) * scriptWidth(text);
 
 type Box = { x1: number; y1: number; x2: number; y2: number };
 type Align = "start" | "middle" | "end";
@@ -196,7 +201,9 @@ export function layoutScene(scene: Scene): string {
     placed.set(main.id, { center: [midX, midY], box: mainBox, label: [] });
     // Half the labels go each side, by where they point, so leader lines never cross the sketch.
     const byX = [...parts].sort((a, b) => a.at![0] - b.at![0]);
-    const half = Math.ceil(byX.length / 2);
+    // Split at the middle of the sketch when that is close to even, otherwise half and half.
+    const onLeft = byX.filter((it) => it.at![0] <= 50).length;
+    const half = Math.abs(byX.length - 2 * onLeft) <= 1 ? onLeft : Math.ceil(byX.length / 2);
     for (const [column, align] of [[byX.slice(0, half), "start"], [byX.slice(half), "end"]] as const) {
       const sorted = [...column].sort((a, b) => a.at![1] - b.at![1]);
       const slot = areaH / Math.max(sorted.length, 1);
@@ -291,7 +298,8 @@ export function layoutScene(scene: Scene): string {
           taken.reduce((sum, t) => sum + overlap(box, t), 0) +
           dots.filter((p) => inside(p, box)).length * 60 +
           Math.max(0, box.y2 - plot.y2) * 90 +
-          Math.max(0, area.y1 - box.y1) * 90
+          Math.max(0, area.y1 - box.y1) * 90 +
+          Math.max(0, plot.x1 + 5 - box.x1) * 90
         );
       };
       const best = options.reduce((a, b) => (cost(b) < cost(a) ? b : a));

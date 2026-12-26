@@ -34,11 +34,12 @@ Built for the **Sarvam Year-End Hackathon** (*Learn a New Skill* track). See [DE
    - If `unclear`, **Sarvam 105B** asks **1** short probing question before teaching gently without inventing a mistake.
    - If `misconception`, the selected misconception ID is locked in for the correction step.
 6. **DeepSeek V4.1 Flash 1214** describes the drawing as a scene (things, links, steps) and our layout code places it on the board. If the scene is unusable, the model draws raw SVG instead (1 automatic retry), then text captions.
-7. The `<Board>` player steps through the drawing; optional **Bulbul v4-flash** narration plays each caption with next-step prefetching and automatic timer fallback.
-8. A check MCQ tests understanding:
+7. The `<Board>` player steps through the drawing; **Bulbul v4-flash** speaks the question, every step, the check and the recap, and the spoken word is highlighted. The Voice switch turns it off.
+8. The student can **ask the teacher** about any step, then learn the same topic **simpler or deeper** (3 classes down or up), and **print the notes**.
+9. A check MCQ tests understanding:
    - Wrong answer: shows **"Not quite."** without revealing the explanation (`why`), letting the student revisit the board (jumping straight to the red fix step when present) and retry.
    - Correct answer: shows **"Yes, that's right!"**, reveals `why`, and requests a 2-line recap from **Sarvam 105B**.
-9. The **Sarvam AI used in this lesson** strip at the foot of the page lights up each of the six Sarvam products only after a real reply is received (a degraded Prism fallback does **not** light the Prism tag).
+10. The **Sarvam AI used in this lesson** strip at the foot of the page lights up each of the six Sarvam products only after a real reply is received (a degraded Prism fallback does **not** light the Prism tag).
 
 ---
 
@@ -52,7 +53,7 @@ All upstream calls run **server-side only** via `https://api.sarvam.ai` using th
 | **DeepSeek V4.1 Flash 1214** | `deepseekv4.1-flash-1214` | `POST /v2/chat/completions` (`json_schema`) | Fast lesson planning (`reasoning_effort: "low"`, `max_tokens: 1500`) and SVG board drawing (`reasoning_effort: "none"`, `max_tokens: 6000`) |
 | **Sarvam 105B** | `sarvam-105b-conversations` | `POST /v2/chat/completions` | One probing question on unclear answers and the 2-line closing recap (`max_tokens: 200`, `temperature: 0.4`) |
 | **Saaras v4** | `saaras:v4` | `POST /speech-to-text` (multipart) | Voice input in `transcribe` mode with optional `language_code` and `keyterms` (up to 50 × 64 chars) |
-| **Bulbul v4-flash** | `bulbul:v4-flash` | `POST /text-to-speech` | Opt-in teacher narration (`pace` default `0.95`, range `0.5–2.0`, max `300` chars) with WAV caching |
+| **Bulbul v4-flash** | `bulbul:v4-flash` | `POST /text-to-speech` | Teacher narration (`pace` `0.8` for Class 1-2, `0.88` for Class 3-5, else `0.95`, range `0.5–2.0`, max `300` chars) with WAV caching |
 | **Sarvam Prism** | `sarvam-prism` | `POST /v2/systemone` | Calibrated verdict & misconception classification (`correct`, `partial`, `misconception`, `unclear`) |
 
 ### Prism Verdict Thresholds (`lib/judge.ts`)
@@ -122,7 +123,7 @@ flowchart TD
 
 ## API Routes Reference
 
-All routes apply `guardRequest()` (`20 req/min` per IP+bucket, `Origin` check on `POST`) and return errors as `{ error: { code, message } }`. Error codes: `BAD_INPUT` (400), `FORBIDDEN` (403), `NOT_FOUND` (404), `NO_CREDITS` (402), `RATE_LIMIT` (429), `MISSING_KEY` (500), `UPSTREAM` (502), `TIMEOUT` (504).
+All routes apply `guardRequest()` (`20 req/min` per IP+bucket, `90` for speech, `Origin` check on `POST`) and return errors as `{ error: { code, message } }`. Error codes: `BAD_INPUT` (400), `FORBIDDEN` (403), `NOT_FOUND` (404), `NO_CREDITS` (402), `RATE_LIMIT` (429), `MISSING_KEY` (500), `UPSTREAM` (502), `TIMEOUT` (504).
 
 | Route | Method | `maxDuration` | Upstream Budget | Request | Response |
 |---|---|---|---|---|---|
@@ -147,6 +148,8 @@ Note: `POST /api/document` requests `output_format: "md"` on parse, and `GET /ap
 - [lib/scene.ts](lib/scene.ts) checks it and repairs small slips, such as one bad sketch path.
 - [lib/layout.ts](lib/layout.ts) places everything. Layouts: `flow`, `cycle`, `hub`, `compare`, `labelled`, `bars`, `graph`.
 - The result still passes `validateSvg()` below.
+- [lib/icons.ts](lib/icons.ts) holds ready pictures. The model names the real thing in English; code finds the picture. With no true match, the board uses the model's sketch or only the word.
+- [lib/figures.ts](lib/figures.ts) holds textbook figures (plant cell, animal cell, flower, heart, eye, Earth's layers, volcano) with fixed label points, so a label never points at the wrong part.
 - `components/ink.ts` draws each step stroke by stroke in the browser.
 
 If the scene fails, the raw SVG path below is used. Set `DRAW_ENGINE=svg` to use only that path.
@@ -203,6 +206,8 @@ lib/
   schemas.ts               # JSON schemas for DeepSeek structured output
   speech.ts                # STT MIME/WAV/keyterm helpers & TTS LRU cache
   scene.ts                 # Scene format and checks
+  icons.ts                 # Ready pictures, found by English name
+  figures.ts               # Textbook figures with fixed label points
   layout.ts                # Places a scene on the board as SVG
   svg.ts                   # DOMPurify + structural/geometry SVG validator
   types.ts                 # Shared TypeScript types
@@ -287,8 +292,8 @@ vitest.config.mts          # Vitest configuration (Node env, @/* alias)
 - **Session-only client state**: Non-audio lesson state is stored in browser `sessionStorage` and cleared on **New lesson** or **Try another topic**.
 - **Consent gate**: Voice recording requires checking the parent/guardian consent checkbox, shown on the first tap of the microphone, before the microphone opens.
 - **Upload hardening**: `/api/document` validates extension/MIME type, `10 MB` cap, and actual file magic bytes (`%PDF-`, JPEG, PNG, TIFF, WebP) before calling Sarvam, and uses `retries: 0` on job creation.
-- **Abuse guards**: All routes enforce per-IP in-memory rate limiting (`20 req/min` per route bucket, HTTP `429`), and all `POST` routes reject cross-origin `Origin` headers (HTTP `403`).
-- **Credit preservation**: Teacher voice defaults to **Off** (`Voice: Off`); Bulbul TTS normalizes whitespace and caches WAV responses (`100` entries server-side, `50` entries client-side); captions are kept short (`<= 180` chars on SVG, `<= 300` chars on TTS).
+- **Abuse guards**: All routes enforce per-IP in-memory rate limiting (`20 req/min` per route bucket, `90` for speech, HTTP `429`), and all `POST` routes reject cross-origin `Origin` headers (HTTP `403`).
+- **Credit preservation**: Teacher voice defaults to **On** and has a switch in the header; Bulbul TTS normalizes whitespace and caches WAV responses (`100` entries server-side, `50` entries client-side); captions are kept short (`<= 180` chars on SVG, `<= 300` chars on TTS).
 
 ---
 
@@ -312,7 +317,7 @@ Rough estimates from Sarvam pricing documented in [PLAN.md](PLAN.md) §9:
 | Sarvam 105B | ~3,000 in / 600 out tokens | ₹0.05 |
 | Sarvam Prism | 2 calls × ~1,200 in tokens | ₹0.01 |
 | Saaras v4 | ~30 s audio | ₹0.25 |
-| Bulbul v4-flash | ~1,000 chars total *(only when Voice is On)* | ₹2.00 |
+| Bulbul v4-flash | ~1,000 chars total *(none when Voice is off)* | ₹2.00 |
 | Document AI *(optional)* | 1 page upload | ₹0.50 |
 | **Total without upload** | | **≈ ₹2.6** |
 | **Total with 1-page upload** | | **≈ ₹3.1** |

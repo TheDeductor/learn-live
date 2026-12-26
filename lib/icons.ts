@@ -29,6 +29,47 @@ export const ICONS = {
     p("M 26 52 C 8 52 6 32 24 30 C 24 10 50 6 58 20 C 72 12 90 22 84 36 C 98 40 94 52 80 52 Z", "grey", "normal", true),
     p("M 28 62 L 23 74 M 48 62 L 43 74 M 68 62 L 63 74 M 38 78 L 33 90 M 58 78 L 53 90 M 78 78 L 73 90", "blue"),
   ],
+  steam: [
+    p("M 24 60 C 12 46 36 38 24 22 C 20 16 22 10 26 6 M 50 60 C 38 46 62 38 50 22 C 46 16 48 10 52 6 M 76 60 C 64 46 88 38 76 22 C 72 16 74 10 78 6", "orange"),
+    p("M 8 78 C 18 70 28 70 36 78 C 44 86 54 86 62 78 C 70 70 82 70 92 78", "blue"),
+    p("M 18 92 C 26 86 34 86 40 92 M 54 93 C 62 87 72 87 80 92", "blue", "fine"),
+  ],
+  river: [
+    p("M 40 10 C 62 22 26 36 44 50 C 60 62 20 72 14 94 L 74 94 C 74 76 92 64 72 48 C 56 36 78 24 54 10 Z", "blue", "normal", true),
+    p("M 48 20 C 54 26 50 32 48 36 M 60 52 C 66 60 56 66 50 74 M 40 80 C 38 84 36 88 36 90", "blue", "fine"),
+    p("M 10 40 L 18 28 L 26 40 M 84 30 L 90 20 L 96 30", "green"),
+  ],
+  wire: [
+    p("M 4 56 C 18 30 32 30 42 50 C 52 70 66 70 78 50 L 96 50", "orange", "thick"),
+    p("M 88 42 L 88 58", "grey", "fine"),
+  ],
+  switch: [
+    p("M 4 66 L 26 66 M 74 66 L 96 66", "blue"),
+    p(ring(30, 66, 5), "blue", "normal", true),
+    p(ring(70, 66, 5), "blue", "normal", true),
+    p("M 34 62 L 66 34", "blue", "thick"),
+  ],
+  seed: [
+    p("M 50 92 C 26 92 18 66 32 46 C 40 36 60 36 68 46 C 82 66 74 92 50 92 Z", "orange", "normal", true),
+    p("M 50 40 C 48 26 56 18 66 10 M 55 26 C 46 24 40 18 38 10 C 48 10 54 16 55 26 Z", "green"),
+    p("M 40 56 C 34 66 36 76 42 82", "orange", "fine"),
+  ],
+  apple: [
+    p("M 50 30 C 36 18 12 26 14 54 C 16 80 34 96 50 90 C 66 96 84 80 86 54 C 88 26 64 18 50 30 Z", "red", "normal", true),
+    p("M 50 30 C 50 20 52 12 58 6", "orange"),
+    p("M 54 18 C 62 8 74 8 80 12 C 74 22 62 24 54 18 Z", "green", "normal", true),
+    p("M 24 50 C 24 42 28 38 34 36", "red", "fine"),
+  ],
+  fish: [
+    p("M 6 50 C 22 24 56 24 72 46 L 94 28 C 90 42 90 58 94 72 L 72 54 C 56 76 22 76 6 50 Z", "blue", "normal", true),
+    p(ring(24, 46, 3), "blue"),
+    p("M 36 36 C 42 44 42 56 36 64 M 50 42 C 54 46 54 54 50 58 M 60 44 C 62 48 62 52 60 56", "blue", "fine"),
+  ],
+  clock: [
+    p(ring(50, 50, 42), "blue", "normal", true),
+    p("M 50 50 L 50 24 M 50 50 L 68 60", "blue", "thick"),
+    p("M 50 12 L 50 18 M 50 82 L 50 88 M 12 50 L 18 50 M 82 50 L 88 50", "blue", "fine"),
+  ],
   drop: [
     p("M 50 8 C 62 30 78 46 78 64 C 78 82 66 93 50 93 C 34 93 22 82 22 64 C 22 46 38 30 50 8 Z", "blue", "normal", true),
     p("M 34 64 C 34 74 40 81 48 83", "blue", "fine"),
@@ -161,6 +202,68 @@ export const ICONS = {
     p("M 10 34 L 60 34 L 60 90 L 10 90 Z", "blue", "normal", true),
     p("M 10 34 L 36 10 L 90 10 L 60 34 M 90 10 L 90 64 L 60 90", "blue"),
   ],
+  tiger: [
+    p("M 20 34 C 8 24 14 8 28 14 M 80 34 C 92 24 86 8 72 14", "orange"),
+    p("M 50 14 C 78 12 92 34 88 58 C 84 82 68 92 50 92 C 32 92 16 82 12 58 C 8 34 22 12 50 14 Z", "orange", "normal", true),
+    p("M 50 16 L 50 30 M 40 17 L 42 28 M 60 17 L 58 28 M 13 50 L 26 52 M 14 62 L 26 61 M 87 50 L 74 52 M 86 62 L 74 61", "grey", "thick"),
+    p(`${ring(35, 46, 3)} ${ring(65, 46, 3)}`, "grey", "thick"),
+    p("M 43 60 L 57 60 L 50 68 Z M 50 68 L 50 74 M 50 74 C 44 82 38 80 36 76 M 50 74 C 56 82 62 80 64 76", "grey"),
+  ],
+  lion: [
+    p("M 50 5 C 60 10 72 8 78 18 C 90 22 90 36 95 48 C 92 60 94 72 82 80 C 74 92 62 90 50 95 C 38 90 26 92 18 80 C 6 72 8 60 5 48 C 10 36 10 22 22 18 C 28 8 40 10 50 5 Z", "orange", "thick", true),
+    p(ring(50, 52, 28), "orange", "normal", true),
+    p(`${ring(39, 46, 2.5)} ${ring(61, 46, 2.5)}`, "grey", "thick"),
+    p("M 44 57 L 56 57 L 50 64 Z M 50 64 L 50 68 M 50 68 C 45 74 40 73 38 70 M 50 68 C 55 74 60 73 62 70", "grey"),
+  ],
+  goat: [
+    p("M 38 26 C 34 14 26 8 16 8 M 62 26 C 66 14 74 8 84 8", "grey", "thick"),
+    p("M 34 34 C 22 30 12 34 8 44 C 18 48 28 46 34 42 M 66 34 C 78 30 88 34 92 44 C 82 48 72 46 66 42", "grey"),
+    p("M 34 30 C 40 22 60 22 66 30 C 70 44 66 60 60 72 C 56 78 44 78 40 72 C 34 60 30 44 34 30 Z", "grey", "normal", true),
+    p(`${ring(41, 42, 2.5)} ${ring(59, 42, 2.5)}`, "blue", "thick"),
+    p("M 45 64 L 47 66 M 55 64 L 53 66 M 45 72 C 48 74 52 74 55 72", "blue"),
+    p("M 46 78 L 48 94 M 50 78 L 50 96 M 54 78 L 52 94", "grey"),
+  ],
+  cow: [
+    p("M 32 24 C 24 20 22 12 26 5 M 68 24 C 76 20 78 12 74 5", "grey", "thick"),
+    p("M 28 32 C 16 26 6 32 4 42 C 14 48 24 46 30 40 M 72 32 C 84 26 94 32 96 42 C 86 48 76 46 70 40", "blue"),
+    p("M 30 26 C 40 20 60 20 70 26 C 74 40 72 54 68 64 L 32 64 C 28 54 26 40 30 26 Z", "blue", "normal", true),
+    p("M 30 62 C 20 74 28 92 50 92 C 72 92 80 74 70 62 C 60 56 40 56 30 62 Z", "purple", "normal", true),
+    p(`${ring(40, 42, 2.5)} ${ring(60, 42, 2.5)} ${ring(42, 74, 2)} ${ring(58, 74, 2)}`, "blue", "thick"),
+  ],
+  rabbit: [
+    p("M 38 44 C 24 26 24 8 32 5 C 42 6 46 26 46 40 M 62 44 C 76 26 76 8 68 5 C 58 6 54 26 54 40", "grey", "normal"),
+    p("M 50 38 C 70 38 80 52 78 68 C 76 84 64 94 50 94 C 36 94 24 84 22 68 C 20 52 30 38 50 38 Z", "grey", "normal", true),
+    p(`${ring(39, 60, 2.5)} ${ring(61, 60, 2.5)}`, "blue", "thick"),
+    p("M 46 70 L 54 70 L 50 75 Z", "red", "normal", true),
+    p("M 50 75 L 50 80 M 44 83 C 47 85 49 83 50 80 C 51 83 53 85 56 83 M 36 72 L 14 68 M 36 77 L 14 80 M 64 72 L 86 68 M 64 77 L 86 80", "grey", "fine"),
+  ],
+  bird: [
+    p("M 88 36 L 98 40 L 88 45", "orange"),
+    p("M 88 40 C 88 26 72 22 64 32 C 54 44 34 40 6 58 C 22 62 26 66 34 72 C 52 82 78 76 84 54 C 86 48 88 46 88 40 Z", "blue", "normal", true),
+    p("M 62 48 C 50 46 36 52 28 60 C 42 68 58 64 62 48 Z", "blue", "normal", true),
+    p(ring(77, 36, 2), "blue", "thick"),
+    p("M 52 76 L 50 92 M 44 92 L 56 92 M 62 75 L 62 92 M 56 92 L 68 92", "orange"),
+  ],
+  snake: [
+    p("M 10 88 C 40 96 88 92 86 74 C 84 58 18 66 18 48 C 18 30 60 42 68 26", "green", "thick"),
+    p("M 62 28 C 60 14 74 6 86 14 C 92 20 88 30 78 32 C 72 34 66 32 62 28 Z", "green", "normal", true),
+    p(ring(77, 19, 1.8), "blue", "thick"),
+    p("M 88 20 L 95 20 M 95 20 L 98 16 M 95 20 L 98 24", "red", "fine"),
+    p("M 34 88 L 36 94 M 54 87 L 56 93 M 72 82 L 77 87 M 30 57 L 34 51", "green", "fine"),
+  ],
+  frog: [
+    p(`${ring(30, 28, 12)} ${ring(70, 28, 12)}`, "green", "normal", true),
+    p(`${ring(30, 28, 4)} ${ring(70, 28, 4)}`, "blue", "thick"),
+    p("M 20 36 C 4 50 8 82 50 84 C 92 82 96 50 80 36 C 68 32 32 32 20 36 Z", "green", "normal", true),
+    p("M 24 58 C 38 72 62 72 76 58 M 46 46 L 46 48 M 54 46 L 54 48", "green"),
+  ],
+  insect: [
+    p("M 50 32 C 72 32 78 52 74 70 C 70 88 58 94 50 94 C 42 94 30 88 26 70 C 22 52 28 32 50 32 Z", "green", "normal", true),
+    p("M 50 32 L 50 94", "green"),
+    p("M 34 32 C 34 16 66 16 66 32", "green", "normal", true),
+    p("M 42 20 C 40 12 34 8 28 6 M 58 20 C 60 12 66 8 72 6", "grey"),
+    p("M 28 46 L 10 36 M 25 62 L 6 62 M 29 78 L 12 90 M 72 46 L 90 36 M 75 62 L 94 62 M 71 78 L 88 90", "grey"),
+  ],
   car: [
     p("M 6 68 L 6 50 C 14 46 20 46 26 44 C 34 26 40 24 54 24 C 68 24 74 32 80 44 C 92 46 95 50 95 68 Z", "blue", "normal", true),
     p("M 34 44 C 38 34 42 32 50 32 L 50 44 Z M 56 32 C 64 32 68 36 71 44 L 56 44 Z", "blue", "fine"),
@@ -171,3 +274,31 @@ export const ICONS = {
 
 export type IconName = keyof typeof ICONS;
 export const ICON_NAMES = Object.keys(ICONS) as IconName[];
+
+/** Other words for the same picture. Only true matches: a wrong picture teaches a wrong idea. */
+const SAME: Record<string, IconName> = {
+  sunlight: "sun", raindrop: "drop", droplet: "drop", water: "drop", "water drop": "drop",
+  vapour: "steam", vapor: "steam", "water vapour": "steam", "water vapor": "steam", evaporation: "steam",
+  ocean: "sea", lake: "sea", rainfall: "rain", hill: "mountain", "rain cloud": "rain",
+  grass: "plant", seedling: "plant", crop: "plant", stream: "river",
+  "electric cell": "battery", lamp: "bulb", "light bulb": "bulb", "electric bulb": "bulb",
+  flame: "fire", heat: "fire", globe: "earth", planet: "earth",
+  flask: "beaker", solution: "beaker", acid: "beaker", base: "beaker", box: "cube", block: "cube", crystal: "cube",
+  human: "person", man: "person", woman: "person", boy: "person", girl: "person", child: "person",
+  student: "person", farmer: "person", people: "person", buyer: "person", seller: "person",
+  home: "house", money: "coin", rupee: "coin", price: "coin", "human heart": "heart",
+  fruit: "apple", watch: "clock", time: "clock", "electric wire": "wire",
+  eagle: "bird", hawk: "bird", sparrow: "bird", bunny: "rabbit", hare: "rabbit", bull: "cow",
+  grasshopper: "insect", beetle: "insect", bug: "insect",
+};
+
+/** Finds the picture for an English noun. Returns null when there is no true match. */
+export function iconFor(name: unknown): SketchPath[] | null {
+  if (typeof name !== "string") return null;
+  const word = name.toLowerCase().replace(/[_-]+/g, " ").replace(/^(a|an|the) /, "").trim();
+  for (const w of [word, word.replace(/s$/, ""), word.replace(/es$/, "")]) {
+    if (Object.hasOwn(ICONS, w)) return ICONS[w as IconName];
+    if (Object.hasOwn(SAME, w)) return ICONS[SAME[w]];
+  }
+  return null;
+}

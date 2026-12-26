@@ -41,6 +41,11 @@ them to the marker colours. If a colour changes in the prompt, change the mappin
 In drawings: blue is for objects, green for living things or results, orange for energy and movement,
 purple for a second thing being compared, grey for notes, and red only for the idea to fix.
 
+## The teacher
+One illustrated character stands beside the board. Her pose shows the lesson state: idle (pointing),
+talking, thinking, happy. Tap her to hear the last line again. She is the only filled illustration;
+everything on the board stays in marker lines with a light 16% tint.
+
 ## Type
 - **Interface: Anek** (Latin, Devanagari, Telugu, Tamil). One family drawn for all four scripts.
 - **Board handwriting: Kalam**, with Tenali Ramakrishna (Telugu) and Kavivanar (Tamil). Used for the

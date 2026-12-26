@@ -1,4 +1,4 @@
-import { ICON_NAMES } from "./icons";
+import { FIGURE_NAMES } from "./figures";
 
 /** JSON schema for the fast plan call (DeepSeek V4.1 Flash). */
 export const PLAN_SCHEMA = {
@@ -69,6 +69,7 @@ export const SCENE_SCHEMA = {
   required: ["layout", "title", "items", "links", "steps"],
   properties: {
     layout: { type: "string", enum: ["flow", "cycle", "hub", "compare", "labelled", "bars", "graph"] },
+    figure: { type: "string", enum: FIGURE_NAMES },
     title: { type: "string" },
     x_label: { type: "string" },
     y_label: { type: "string" },
@@ -86,7 +87,7 @@ export const SCENE_SCHEMA = {
           note: { type: "string" },
           step: { type: "integer" },
           color,
-          icon: { type: "string", enum: ICON_NAMES },
+          icon: { type: "string" },
           sketch: {
             type: "array",
             maxItems: 16,
@@ -98,6 +99,7 @@ export const SCENE_SCHEMA = {
             },
           },
           at: point,
+          part: { type: "string" },
           parts: { type: "integer" },
           filled: { type: "integer" },
           points: { type: "array", items: point, maxItems: 12 },

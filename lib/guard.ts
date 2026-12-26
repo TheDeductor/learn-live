@@ -98,13 +98,13 @@ export function checkSameOrigin(req: Request): Response | null {
 export function guardRequest(
   req: Request,
   bucket: string,
-  opts: { checkOrigin?: boolean } = {},
+  opts: { checkOrigin?: boolean; max?: number } = {},
 ): Response | null {
   if (opts.checkOrigin) {
     const originErr = checkSameOrigin(req);
     if (originErr) return originErr;
   }
-  return checkRateLimit(req, bucket);
+  return checkRateLimit(req, bucket, { max: opts.max });
 }
 
 /** Test helper to isolate per-IP rate limits across unit tests. */
