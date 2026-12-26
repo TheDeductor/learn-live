@@ -1426,15 +1426,15 @@ export default function LessonApp() {
       </button>
     );
   } else if (drawing && (phase === "board" || phase === "check" || phase === "done")) {
-    surface = <Board drawing={drawing} step={step} lang={lang} now={phase === "board" ? wordNow : null} replay={replayNonce} />;
+    surface = <Board drawing={drawing} step={step} lang={lang} now={phase === "board" && !askOpen ? wordNow : null} replay={replayNonce} />;
 
     tray =
       phase === "board" ? (
         <>
           <div className={styles.trayGroup}>
-            <button type="button" className={styles.btnGhost} onClick={handleReplay}>
+            <button type="button" className={`${styles.btnGhost} ${styles.btnReplay}`} onClick={handleReplay}>
               <ReplayIcon />
-              Replay
+              <span>Replay</span>
             </button>
           </div>
           <ol className={styles.steps} aria-label="Steps">

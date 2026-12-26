@@ -121,8 +121,10 @@ export function layoutScene(scene: Scene): string {
     const width = cell.x2 - cell.x1;
     const cx = (cell.x1 + cell.x2) / 2;
     const label = fit(item.label, width, textSize, 2);
-    // In a ring the space goes to the sketch: the caption already gives the detail.
-    const note = item.note && !(tight && item.sketch.length) ? fit(item.note, width, 12, 2) : null;
+    // In a ring, or a crowded cell, the space goes to the sketch: the caption already gives the detail.
+    let note = item.note && !(tight && item.sketch.length) ? fit(item.note, width, 12, 2) : null;
+    const spare = cell.y2 - cell.y1 - label.lines.length * lineHeight(label.size) - 6;
+    if (note && item.sketch.length && spare - note.lines.length * lineHeight(note.size) < 56) note = null;
     const wordsHeight =
       label.lines.length * lineHeight(label.size) + (note ? note.lines.length * lineHeight(note.size) + 2 : 0);
     const size = item.sketch.length ? clamp(Math.min(width, cell.y2 - cell.y1 - wordsHeight - 6), 0, 116) : 0;
@@ -302,6 +304,8 @@ export function layoutScene(scene: Scene): string {
 
   // Links. Each arrow tries a few bends and keeps the one that crosses the least.
   if (scene.layout !== "labelled" && scene.layout !== "bars" && scene.layout !== "graph") {
+    const arrows: { link: (typeof scene.links)[number]; start: Pt; control: Pt; end: Pt }[] = [];
+    const tracks: Pt[] = [];
     for (const link of scene.links) {
       const a = placed.get(link.from)!;
       const b = placed.get(link.to)!;
@@ -341,7 +345,11 @@ export function layoutScene(scene: Scene): string {
         link.step,
         pathSvg(`M ${n(start[0])} ${n(start[1])} Q ${n(control[0])} ${n(control[1])} ${n(end[0])} ${n(end[1])}${head}`, HEX[link.color], WIDTH[link.marker]),
       );
-      const track = Array.from({ length: 9 }, (_, i) => quad(start, control, end, i / 8));
+      arrows.push({ link, start, control, end });
+      tracks.push(...Array.from({ length: 25 }, (_, i) => quad(start, control, end, i / 24)));
+    }
+    // Labels go on after every arrow is known, so no arrow runs through one.
+    for (const { link, start, control, end } of arrows) {
       if (link.label) {
         const m = quad(start, control, end, 0.5);
         const label = fit(link.label, 76, 13, 2);
@@ -351,10 +359,14 @@ export function layoutScene(scene: Scene): string {
           setLines(label, m[0], m[1] + 3, "middle"),
           setLines(label, m[0] + 7, m[1] - tall / 2, "start"),
           setLines(label, m[0] - 7, m[1] - tall / 2, "end"),
+          setLines(label, m[0] + 7, m[1] - tall - 3, "start"),
+          setLines(label, m[0] - 7, m[1] + 3, "end"),
+          setLines(label, m[0] + 7, m[1] + 3, "start"),
+          setLines(label, m[0] - 7, m[1] - tall - 3, "end"),
         ];
         const cost = (lines: Line[]) => {
           const box = join(lines.map((l) => l.box));
-          return taken.reduce((sum, t) => sum + overlap(box, t), 0) + track.filter((p) => inside(p, pad(box, 1))).length * 40;
+          return taken.reduce((sum, t) => sum + overlap(box, t), 0) + tracks.filter((p) => inside(p, pad(box, 1))).length * 40;
         };
         const lines = options.reduce((p, q) => (cost(q) < cost(p) ? q : p));
         // A label that would sit on other words is left out: the caption still says it.
@@ -363,7 +375,6 @@ export function layoutScene(scene: Scene): string {
           taken.push(...lines.map((l) => l.box));
         }
       }
-      taken.push(...track.map((p) => pad({ x1: p[0], y1: p[1], x2: p[0], y2: p[1] }, 2)));
     }
   }
 

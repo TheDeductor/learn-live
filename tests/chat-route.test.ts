@@ -1,3 +1,4 @@
+import { firstSentences } from "@/lib/prompts";
 import { describe, expect, it } from "vitest";
 import { POST } from "@/app/api/chat/route";
 import { callBody, chatReply, mockFetch, testPlan } from "./fixtures";
@@ -34,7 +35,7 @@ describe("POST /api/chat", () => {
     const messages = body.messages as { role: string; content: string }[];
     expect(messages[0].role).toBe("system");
     expect(messages[0].content).toContain("Class 7");
-    expect(messages[0].content).toContain("Class 6-8");
+    expect(messages[0].content).not.toContain("check question");
     expect(messages[0].content).toContain("Hindi");
     expect(messages[0].content).toContain("Why plants need sunlight");
     expect(messages[1]).toEqual({ role: "user", content: "Give a two line recap." });
@@ -47,7 +48,7 @@ describe("POST /api/chat", () => {
     expect(res.status).toBe(200);
     const messages = callBody(fn, 0).messages as { content: string }[];
     expect(messages[0].content).toContain("Class 3");
-    expect(messages[0].content).toContain("Class 1-5");
+    expect(messages[0].content).toContain("What this student can follow");
     expect(messages[0].content).not.toContain("Lesson context");
   });
 
@@ -81,5 +82,17 @@ describe("POST /api/chat", () => {
       expect((await res.json()).error.code).toBe("BAD_INPUT");
     }
     expect(fn).not.toHaveBeenCalled();
+  });
+});
+
+describe("firstSentences", () => {
+  it("cuts a reply that runs on, in every script", () => {
+    expect(firstSentences("One. Two! Three? Four.", 3)).toBe("One. Two! Three?");
+    expect(firstSentences("पौधे खाना बनाते हैं। धूप चाहिए। और। बस।", 2)).toBe("पौधे खाना बनाते हैं। धूप चाहिए।");
+  });
+
+  it("keeps decimals and short replies whole", () => {
+    expect(firstSentences("The value is 9.8 here", 2)).toBe("The value is 9.8 here");
+    expect(firstSentences("", 2)).toBe("");
   });
 });

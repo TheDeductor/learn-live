@@ -70,7 +70,12 @@ export function bandForClass(classLevel: number): Band {
 }
 
 export function bandRule(classLevel: number): string {
-  return `${bandForClass(classLevel).rule} This student: ${DEPTH[classLevel - 1]}`;
+  return `${bandForClass(classLevel).rule} This student: ${studentDepth(classLevel)}`;
+}
+
+/** What this student can follow, without the lesson format rules. */
+export function studentDepth(classLevel: number): string {
+  return DEPTH[classLevel - 1];
 }
 
 /** Narration speed. Younger children need more time. */

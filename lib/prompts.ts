@@ -1,4 +1,4 @@
-import { bandForClass, bandRule } from "./bands";
+import { bandForClass, bandRule, studentDepth } from "./bands";
 import { ICON_NAMES } from "./icons";
 import { langInfo, languageRule, type LangCode } from "./langs";
 import type { LessonPlan, Verdict } from "./types";
@@ -183,12 +183,15 @@ export function drawUserContent(input: DrawInput): string {
 
 export function chatSystemPrompt(classLevel: number, lang: LangCode, plan?: LessonPlan | null): string {
   const lines = [
-    `You are a kind school teacher in India for Class ${classLevel} students.`,
-    `Band rule: ${bandRule(classLevel)}`,
+    `You are a kind school teacher in India talking to one Class ${classLevel} student.`,
+    `What this student can follow: ${studentDepth(classLevel)}`,
     `Language: ${langInfo(lang).name}. ${languageRule(lang)}`,
     "Rules:",
     "- Reply in at most 2 short sentences (never 3 or more). Warm, simple words for this class.",
-    '- For school learning answers, never say "Wrong". Say "Good start" or "Let us fix one idea". Do NOT use those phrases when declining an off-topic message.',
+    "- Answer the question directly and correctly. If the drawing or the key points do not cover it, use what you know from the school syllabus.",
+    "- Do not quiz the student, do not offer answer options, and do not add a new question, unless you are told to ask one.",
+    "- Never say a thing twice.",
+    '- If the student holds a wrong idea, never say "Wrong". Kindly say what is right.',
     "- If you are not sure, say so.",
     "- If the student asks about one part of the drawing, answer only about that part.",
     "- If the message is not about a school topic, reply in 1 kind sentence saying you can only help with school topics.",
@@ -200,4 +203,10 @@ export function chatSystemPrompt(classLevel: number, lang: LangCode, plan?: Less
     lines.push(`Key points: ${plan.key_points.join("; ")}`);
   }
   return lines.join("\n");
+}
+
+/** Small chat models sometimes run on. Keep the first `max` sentences. */
+export function firstSentences(text: string, max: number): string {
+  const parts = text.replace(/\s+/g, " ").trim().match(/.+?(?:[.!?।]+["'”’)]*(?=\s|$)|$)/g) ?? [];
+  return parts.slice(0, max).join("").trim();
 }

@@ -959,6 +959,15 @@
   .btnNext {
     min-width: 0;
   }
+
+  /* The icon alone, so the three buttons share one row. */
+  .btnReplay span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
 }
 
 /* ---------- notes on paper ---------- */
