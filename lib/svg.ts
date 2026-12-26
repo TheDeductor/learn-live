@@ -18,7 +18,6 @@ export const SVG_TAGS = [
   "desc",
   "defs",
   "marker",
-  "use",
 ] as const;
 
 export const SVG_ATTRS = [
@@ -129,6 +128,213 @@ function fontSizeFor(el: Element): number {
   return 14;
 }
 
+function hasRawEventOrUriAttr(input: string): { hasEvent: boolean; hasBadUri: boolean } {
+  let hasEvent = false;
+  let hasBadUri = false;
+  const tagRe = /<[a-zA-Z][^>]*>/g;
+  const attrRe = /([A-Za-z_:][\w:.-]*)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/g;
+
+  for (const tagMatch of input.matchAll(tagRe)) {
+    const tagText = tagMatch[0];
+    for (const attrMatch of tagText.matchAll(attrRe)) {
+      const name = attrMatch[1].toLowerCase();
+      const val = attrMatch[2] ?? attrMatch[3] ?? attrMatch[4] ?? "";
+      if (/^on[a-z]+$/.test(name)) {
+        hasEvent = true;
+      }
+      if (name !== "data-caption" && /(?:javascript|data)\s*:/i.test(val)) {
+        hasBadUri = true;
+      }
+    }
+  }
+
+  return { hasEvent, hasBadUri };
+}
+
+function pathInFrame(d: string, frameHeight: number, eps = 1): boolean {
+  const tokens = d.match(/[A-Za-z]|[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?/g);
+  if (!tokens || tokens.length === 0) return false;
+
+  const inBounds = (x: number, y: number) =>
+    Number.isFinite(x) &&
+    Number.isFinite(y) &&
+    x >= -eps &&
+    x <= 320 + eps &&
+    y >= -eps &&
+    y <= frameHeight + eps;
+
+  let i = 0;
+  let cmd = "";
+  let cx = 0;
+  let cy = 0;
+  let sx = 0;
+  let sy = 0;
+  let sawPoint = false;
+
+  const readNum = (): number | null => {
+    const tok = tokens[i];
+    if (tok === undefined || /^[A-Za-z]$/.test(tok)) return null;
+    i += 1;
+    const n = Number(tok);
+    return Number.isFinite(n) ? n : null;
+  };
+
+  while (i < tokens.length) {
+    if (/^[A-Za-z]$/.test(tokens[i])) {
+      cmd = tokens[i++];
+    } else if (!cmd) {
+      return false;
+    }
+
+    const rel = cmd === cmd.toLowerCase();
+    const upper = cmd.toUpperCase();
+
+    if (upper === "Z") {
+      cx = sx;
+      cy = sy;
+      continue;
+    }
+    if (upper === "M" || upper === "L" || upper === "T") {
+      const a = readNum();
+      const b = readNum();
+      if (a === null || b === null) return false;
+      cx = rel ? cx + a : a;
+      cy = rel ? cy + b : b;
+      if (!inBounds(cx, cy)) return false;
+      sawPoint = true;
+      if (upper === "M") {
+        sx = cx;
+        sy = cy;
+        cmd = rel ? "l" : "L";
+      }
+      continue;
+    }
+    if (upper === "H") {
+      const a = readNum();
+      if (a === null) return false;
+      cx = rel ? cx + a : a;
+      if (!inBounds(cx, cy)) return false;
+      sawPoint = true;
+      continue;
+    }
+    if (upper === "V") {
+      const a = readNum();
+      if (a === null) return false;
+      cy = rel ? cy + a : a;
+      if (!inBounds(cx, cy)) return false;
+      sawPoint = true;
+      continue;
+    }
+    if (upper === "C") {
+      const x1 = readNum();
+      const y1 = readNum();
+      const x2 = readNum();
+      const y2 = readNum();
+      const x = readNum();
+      const y = readNum();
+      if ([x1, y1, x2, y2, x, y].some((v) => v === null)) return false;
+      const p1x = rel ? cx + x1! : x1!;
+      const p1y = rel ? cy + y1! : y1!;
+      const p2x = rel ? cx + x2! : x2!;
+      const p2y = rel ? cy + y2! : y2!;
+      cx = rel ? cx + x! : x!;
+      cy = rel ? cy + y! : y!;
+      if (!inBounds(p1x, p1y) || !inBounds(p2x, p2y) || !inBounds(cx, cy)) return false;
+      sawPoint = true;
+      continue;
+    }
+    if (upper === "S" || upper === "Q") {
+      const x1 = readNum();
+      const y1 = readNum();
+      const x = readNum();
+      const y = readNum();
+      if ([x1, y1, x, y].some((v) => v === null)) return false;
+      const p1x = rel ? cx + x1! : x1!;
+      const p1y = rel ? cy + y1! : y1!;
+      cx = rel ? cx + x! : x!;
+      cy = rel ? cy + y! : y!;
+      if (!inBounds(p1x, p1y) || !inBounds(cx, cy)) return false;
+      sawPoint = true;
+      continue;
+    }
+    if (upper === "A") {
+      const vals = [readNum(), readNum(), readNum(), readNum(), readNum(), readNum(), readNum()];
+      if (vals.some((v) => v === null)) return false;
+      cx = rel ? cx + vals[5]! : vals[5]!;
+      cy = rel ? cy + vals[6]! : vals[6]!;
+      if (!inBounds(cx, cy)) return false;
+      sawPoint = true;
+      continue;
+    }
+    return false;
+  }
+
+  return sawPoint;
+}
+
+type TextSegment = { label: string; x: number; y: number; fs: number; box: Box };
+
+function textSegmentsFor(t: Element, baseX: number, baseY: number, baseFs: number): TextSegment[] {
+  const tspans = Array.from(t.children).filter((el) => el.tagName.toLowerCase() === "tspan");
+  if (tspans.length === 0) {
+    const content = (t.textContent ?? "").trim();
+    if (!content) return [];
+    return [
+      {
+        label: content.slice(0, 26),
+        x: baseX,
+        y: baseY,
+        fs: baseFs,
+        box: textBoxFor(t, content, baseX, baseY, baseFs),
+      },
+    ];
+  }
+
+  const segments: TextSegment[] = [];
+  let curX = baseX;
+  let curY = baseY;
+
+  for (const child of Array.from(t.childNodes)) {
+    if (child.nodeType === 3) {
+      const content = (child.textContent ?? "").trim();
+      if (!content) continue;
+      segments.push({
+        label: content.slice(0, 26),
+        x: curX,
+        y: curY,
+        fs: baseFs,
+        box: textBoxFor(t, content, curX, curY, baseFs),
+      });
+      continue;
+    }
+    if (child.nodeType === 1) {
+      const el = child as Element;
+      if (el.tagName.toLowerCase() !== "tspan") continue;
+      const content = (el.textContent ?? "").trim();
+      const rawX = el.getAttribute("x");
+      const rawY = el.getAttribute("y");
+      const rawDx = el.getAttribute("dx");
+      const rawDy = el.getAttribute("dy");
+      if (rawX !== null && Number.isFinite(parseNumber(rawX))) curX = parseNumber(rawX);
+      if (rawY !== null && Number.isFinite(parseNumber(rawY))) curY = parseNumber(rawY);
+      if (rawDx !== null && Number.isFinite(parseNumber(rawDx))) curX += parseNumber(rawDx);
+      if (rawDy !== null && Number.isFinite(parseNumber(rawDy))) curY += parseNumber(rawDy);
+      if (!content) continue;
+      const fs = fontSizeFor(el);
+      const anchorEl = el.hasAttribute("text-anchor") ? el : t;
+      segments.push({
+        label: content.slice(0, 26),
+        x: curX,
+        y: curY,
+        fs,
+        box: textBoxFor(anchorEl, content, curX, curY, fs),
+      });
+    }
+  }
+
+  return segments;
+}
+
 /**
  * Clean one model-made SVG with DOMPurify, then check its structure and layout.
  * Any failure returns a list of plain errors. The route sends those back to the
@@ -141,13 +347,14 @@ export function validateSvg(raw: unknown, opts: { fixExpected: boolean }): SvgVa
   if (input.length > MAX_RAW_SVG) return { ok: false, errors: ["svg is too long"] };
 
   const preErrors: string[] = [];
-  if (/<\s*(script|foreignObject|iframe|object|embed|image|style|a)\b/i.test(input)) {
-    preErrors.push("forbidden tag used (script, style, image, link, or similar)");
+  if (/<\s*(script|foreignObject|iframe|object|embed|image|style|a|use)\b/i.test(input)) {
+    preErrors.push("forbidden tag used (script, style, image, link, use, or similar)");
   }
-  if (/\son[a-z]+\s*=/i.test(input)) {
+  const { hasEvent, hasBadUri } = hasRawEventOrUriAttr(input);
+  if (hasEvent) {
     preErrors.push("event attributes like onclick are not allowed");
   }
-  if (/javascript\s*:|data\s*:/i.test(input)) {
+  if (hasBadUri) {
     preErrors.push("javascript: or data: links are not allowed");
   }
   if (preErrors.length) return { ok: false, errors: preErrors };
@@ -192,7 +399,11 @@ export function validateSvg(raw: unknown, opts: { fixExpected: boolean }): SvgVa
         if (value !== SVG_NS) errors.push("xmlns must be the SVG namespace");
         continue;
       }
-      if (/javascript\s*:|data\s*:|https?:\/\//i.test(value)) {
+      const badUri =
+        name === "data-caption"
+          ? /javascript\s*:|https?:\/\//i.test(value)
+          : /javascript\s*:|data\s*:|https?:\/\//i.test(value);
+      if (badUri) {
         errors.push(`attribute "${attr.name}" must not hold a link`);
         continue;
       }
@@ -231,8 +442,9 @@ export function validateSvg(raw: unknown, opts: { fixExpected: boolean }): SvgVa
   }
   for (const el of allElements) {
     for (const attr of Array.from(el.attributes)) {
-      const m = attr.value.match(/url\s*\(\s*#([^)\s]+)\s*\)/i);
-      if (m && !ids.has(m[1])) errors.push(`reference url(#${m[1]}) has no matching id`);
+      for (const m of attr.value.matchAll(/url\s*\(\s*#([^)\s]+)\s*\)/gi)) {
+        if (!ids.has(m[1])) errors.push(`reference url(#${m[1]}) has no matching id`);
+      }
     }
   }
 
@@ -286,10 +498,15 @@ export function validateSvg(raw: unknown, opts: { fixExpected: boolean }): SvgVa
       }
       return true;
     }
+    if (tag === "path") {
+      const d = (el.getAttribute("d") ?? "").trim();
+      if (!d) return false;
+      return pathInFrame(d, frameHeight, eps);
+    }
     return true;
   };
 
-  for (const el of Array.from(root.querySelectorAll("rect, line, circle, ellipse, polyline, polygon"))) {
+  for (const el of Array.from(root.querySelectorAll("rect, line, circle, ellipse, polyline, polygon, path"))) {
     if (!shapeInFrame(el)) {
       errors.push(`a <${el.tagName.toLowerCase()}> shape is outside the 320 x ${frameHeight} frame`);
     }
@@ -330,37 +547,56 @@ export function validateSvg(raw: unknown, opts: { fixExpected: boolean }): SvgVa
       errors.push(`step ${i + 1} has more than ${MAX_TEXTS_PER_STEP} text labels`);
     }
 
-    const layoutTexts: { label: string; box: Box }[] = [];
-    for (const t of texts) {
+    const stepCircles = Array.from(g.querySelectorAll("circle"))
+      .map((c) => ({
+        cx: parseNumber(c.getAttribute("cx")),
+        cy: parseNumber(c.getAttribute("cy")),
+        r: parseNumber(c.getAttribute("r")),
+      }))
+      .filter((c) => Number.isFinite(c.cx) && Number.isFinite(c.cy) && Number.isFinite(c.r) && c.r > 0);
+
+    const layoutTexts: { owner: number; label: string; box: Box }[] = [];
+    texts.forEach((t, textIndex) => {
       const content = (t.textContent ?? "").trim();
       if (!content) {
         errors.push(`step ${i + 1} has an empty text label`);
-        continue;
+        return;
       }
       const x = parseNumber(t.getAttribute("x"));
       const y = parseNumber(t.getAttribute("y"));
       if (!Number.isFinite(x) || !Number.isFinite(y)) {
         errors.push(`step ${i + 1}: every <text> needs a number for x and y`);
-        continue;
+        return;
       }
       const fs = fontSizeFor(t);
-      if (fs < 10 || fs > 26) {
-        errors.push(`step ${i + 1}: text size ${fs} is outside 10 to 26`);
+      const segments = textSegmentsFor(t, x, y, fs);
+      for (const seg of segments) {
+        if (seg.fs < 10 || seg.fs > 26) {
+          errors.push(`step ${i + 1}: text size ${seg.fs} is outside 10 to 26`);
+        }
+        const estWidth = seg.box.x2 - seg.box.x1;
+        if (seg.box.x1 < 2 || seg.y < 12 || seg.y > frameHeight - 4 || seg.box.x2 > 320) {
+          errors.push(
+            `step ${i + 1}: text "${seg.label}" may be outside the frame (x=${seg.x}, y=${seg.y}, estimated width=${Math.round(estWidth)})`,
+          );
+        }
+        for (const c of stepCircles) {
+          const dist = Math.hypot(seg.x - c.cx, seg.y - c.cy);
+          if (dist < c.r && Math.abs(seg.y - c.cy) <= c.r * 0.5 && estWidth > c.r * 2 + 4) {
+            errors.push(
+              `step ${i + 1}: text "${seg.label}" overflows circle (r=${c.r}); make the circle larger or put the label outside`,
+            );
+          }
+        }
+        layoutTexts.push({ owner: textIndex, label: seg.label.slice(0, 20), box: seg.box });
       }
-      const box = textBoxFor(t, content, x, y, fs);
-      const estWidth = box.x2 - box.x1;
-      if (box.x1 < 2 || y < 12 || y > frameHeight - 4 || box.x2 > 320) {
-        errors.push(
-          `step ${i + 1}: text "${content.slice(0, 26)}" may be outside the frame (x=${x}, y=${y}, estimated width=${Math.round(estWidth)})`,
-        );
-      }
-      layoutTexts.push({ label: content.slice(0, 20), box });
-    }
+    });
 
-    // Intra-step text overlap check. Cross-step overlaps are safely auto-hidden by Board.tsx
-    // at runtime using real browser getBBox(), so they do not fail the whole drawing.
+    // Intra-step text overlap check across distinct <text> elements. Cross-step overlaps
+    // are safely auto-hidden by Board.tsx at runtime using real browser getBBox().
     for (let a = 0; a < layoutTexts.length; a++) {
       for (let b = a + 1; b < layoutTexts.length; b++) {
+        if (layoutTexts[a].owner === layoutTexts[b].owner) continue;
         if (boxesOverlap(layoutTexts[a].box, layoutTexts[b].box)) {
           errors.push(
             `step ${i + 1}: text "${layoutTexts[a].label}" overlaps "${layoutTexts[b].label}"; move them apart`,

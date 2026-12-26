@@ -1,3 +1,4 @@
+import { guardRequest } from "@/lib/guard";
 import { isLangCode, LANG_CODES } from "@/lib/langs";
 import { apiErrorResponse, badInput, sarvamForm, STT_MODEL } from "@/lib/sarvam";
 import {
@@ -17,6 +18,9 @@ type SttResponse = {
 };
 
 export async function POST(req: Request) {
+  const blocked = guardRequest(req, "stt", { checkOrigin: true });
+  if (blocked) return blocked;
+
   try {
     let form: FormData;
     try {
@@ -93,7 +97,9 @@ export async function POST(req: Request) {
     }
 
     const payload = await sarvamForm<SttResponse>("/speech-to-text", outbound, {
-      timeoutMs: 30_000,
+      timeoutMs: 12_500,
+      retries: 1,
+      deadlineAt: Date.now() + 27_000,
     });
 
     const transcript = typeof payload.transcript === "string" ? payload.transcript.trim() : "";

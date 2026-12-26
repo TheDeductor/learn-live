@@ -9,11 +9,13 @@ import {
   type ChatMessage,
   type SarvamJsonOptions,
 } from "@/lib/sarvam";
+import { guardRequest } from "@/lib/guard";
 import { normalizeClassLevel } from "@/lib/bands";
 import { isLangCode, LANG_CODES, type LangCode } from "@/lib/langs";
 import { DRAW_SCHEMA, PLAN_SCHEMA } from "@/lib/schemas";
 import { normalizePlan, parseJsonObject } from "@/lib/plan";
 import { drawSystemPrompt, drawUserContent, planSystemPrompt } from "@/lib/prompts";
+import { TTS_MAX_CHARS } from "@/lib/speech";
 import { validateSvg } from "@/lib/svg";
 import type { Verdict } from "@/lib/types";
 
@@ -27,6 +29,14 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 type Effort = "none" | "low";
 
+function capCaptionForTts(text: string): string {
+  const clean = text.replace(/\s+/g, " ").trim();
+  if (clean.length <= TTS_MAX_CHARS) return clean;
+  const slice = clean.slice(0, TTS_MAX_CHARS);
+  const lastSpace = slice.lastIndexOf(" ");
+  return (lastSpace >= Math.floor(TTS_MAX_CHARS * 0.7) ? slice.slice(0, lastSpace) : slice).trim();
+}
+
 function chatJson(
   messages: ChatMessage[],
   schemaName: string,
@@ -34,6 +44,7 @@ function chatJson(
   maxTokens: number,
   timeoutMs: number,
   effort: Effort,
+  deadlineAt: number,
 ) {
   const options: SarvamJsonOptions = {
     json: {
@@ -49,11 +60,16 @@ function chatJson(
       reasoning_effort: effort,
     },
     timeoutMs,
+    retries: 1,
+    deadlineAt,
   };
   return sarvamJson<ChatCompletion>("/v2/chat/completions", options);
 }
 
 export async function POST(req: Request) {
+  const blocked = guardRequest(req, "lesson", { checkOrigin: true });
+  if (blocked) return blocked;
+
   try {
     let body: unknown;
     try {
@@ -92,6 +108,7 @@ async function handlePlan(
   ];
   const errors: string[] = [];
 
+  const deadlineAt = Date.now() + 56_000;
   for (let attempt = 0; attempt < 2; attempt++) {
     const messages: ChatMessage[] = errors.length
       ? [
@@ -103,7 +120,7 @@ async function handlePlan(
         ]
       : base;
 
-    const payload = await chatJson(messages, "lesson_plan", PLAN_SCHEMA, 1500, 45_000, "low");
+    const payload = await chatJson(messages, "lesson_plan", PLAN_SCHEMA, 1500, 14_000, "low", deadlineAt);
     const raw = parseJsonObject(firstMessageContent(payload));
     const { plan, errors: planErrors } = normalizePlan(raw);
     if (plan) return Response.json({ plan });
@@ -150,6 +167,7 @@ async function handleDraw(
   let previousSvg = "";
   let fallbackCaptions: string[] = [];
 
+  const deadlineAt = Date.now() + 56_000;
   for (let attempt = 0; attempt < 2; attempt++) {
     const userContent =
       attempt === 0
@@ -170,8 +188,9 @@ async function handleDraw(
       "board_drawing",
       DRAW_SCHEMA,
       6000,
-      25_000,
+      14_000,
       "none",
+      deadlineAt,
     );
 
     const raw = parseJsonObject(firstMessageContent(payload));
@@ -183,7 +202,7 @@ async function handleDraw(
     if (Array.isArray(raw.captions)) {
       const caps = raw.captions
         .filter((c): c is string => typeof c === "string")
-        .map((c) => c.replace(/\s+/g, " ").trim())
+        .map(capCaptionForTts)
         .filter(Boolean)
         .slice(0, 7);
       if (caps.length) fallbackCaptions = caps;
@@ -209,6 +228,6 @@ async function handleDraw(
   }
 
   if (errors.length) console.error(`[draw] fallback: ${errors.join("; ")}`);
-  const captions = fallbackCaptions.length ? fallbackCaptions : plan.key_points.slice(0, 6);
+  const captions = fallbackCaptions.length ? fallbackCaptions : plan.key_points.slice(0, 6).map(capCaptionForTts);
   return Response.json({ ok: false, fallback: true, captions });
 }

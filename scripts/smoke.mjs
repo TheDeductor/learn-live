@@ -178,7 +178,10 @@ const tests = {
       const st = await api("docai", "GET", `/doc-ai/v1/job/${jobId}/status`);
       const state = String(st.status || st.job_status || st.state || "").toLowerCase();
       if (state.includes("complet") || state === "done" || state === "success") {
-        return `job ${jobId} ${state || "completed"} in ${Math.round((Date.now() - started) / 1000)} s`;
+        const res = await api("docai", "GET", `/doc-ai/v1/job/${jobId}/results`);
+        const pages = res.documents?.reduce((n, d) => n + (d.pages?.length || 0), 0) || 0;
+        const firstText = res.documents?.[0]?.pages?.[0]?.blocks?.[0]?.text || "";
+        return `job ${jobId} ${state || "completed"} in ${Math.round((Date.now() - started) / 1000)} s · ${pages}p · "${short(firstText, 40)}"`;
       }
       if (state.includes("fail") || state.includes("error")) {
         throw new Error(`docai: job failed ${short(st, 300)}`);
@@ -193,8 +196,8 @@ const tests = {
       json: {
         model: "deepseekv4.1-flash-1214",
         messages: [{ role: "user", content: "Reply with one word: ok" }],
-        max_tokens: 20,
-        reasoning_effort: "low",
+        max_tokens: 40,
+        reasoning_effort: "none",
       },
     });
     const reply = firstText(data.choices?.[0]);

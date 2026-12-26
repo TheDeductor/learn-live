@@ -1,4 +1,5 @@
 import { apiErrorResponse, badInput, SarvamError, sarvamJson } from "@/lib/sarvam";
+import { guardRequest } from "@/lib/guard";
 import { normalizeClassLevel } from "@/lib/bands";
 import { isLangCode, LANG_CODES, type LangCode } from "@/lib/langs";
 import { normalizePlan } from "@/lib/plan";
@@ -7,6 +8,9 @@ import { buildPrismBody, decideVerdict, type Judgement } from "@/lib/judge";
 export const maxDuration = 60;
 
 export async function POST(req: Request) {
+  const blocked = guardRequest(req, "judge", { checkOrigin: true });
+  if (blocked) return blocked;
+
   try {
     let body: unknown;
     try {
@@ -37,7 +41,9 @@ export async function POST(req: Request) {
     try {
       const response = await sarvamJson<unknown>("/v2/systemone", {
         json: buildPrismBody(plan, classLevel, lang, studentAnswer),
-        timeoutMs: 55_000,
+        timeoutMs: 17_000,
+        retries: 2,
+        deadlineAt: Date.now() + 56_000,
       });
       judgement = decideVerdict(response, validIds);
     } catch (err) {

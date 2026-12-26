@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import type { LangCode } from "@/lib/langs";
 import type { BoardStep } from "@/lib/types";
 import styles from "./Board.module.css";
 
@@ -11,6 +12,14 @@ export type BoardDrawing =
 type Props = {
   drawing: BoardDrawing;
   step: number;
+  lang?: LangCode;
+};
+
+const TEXT_FALLBACK_TITLE: Record<LangCode, string> = {
+  "en-IN": "My sketch failed. Here is the idea in words.",
+  "hi-IN": "चित्र नहीं बन पाया। आइए इसे शब्दों में समझते हैं।",
+  "te-IN": "బొమ్మ గీయడం కుదరలేదు. దీనిని మాటల్లో చూద్దాం.",
+  "ta-IN": "படம் வரைய முடியவில்லை. இதை வார்த்தைகளில் பார்ப்போம்.",
 };
 
 type Box = { x1: number; y1: number; x2: number; y2: number };
@@ -92,52 +101,66 @@ function earlierCollidesWithLater(
  * collides with a later visible step is automatically hidden so layers never
  * stack into unreadable overlap.
  */
-export default function Board({ drawing, step }: Props) {
+export default function Board({ drawing, step, lang = "en-IN" }: Props) {
   const pageRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (drawing.kind !== "svg") return;
     const root = pageRef.current?.querySelector("svg");
     if (!root) return;
-    const groups = Array.from(root.children)
-      .filter((el): el is SVGGElement => el.tagName.toLowerCase() === "g" && el.hasAttribute("data-step"))
-      .sort((a, b) => Number(a.getAttribute("data-step")) - Number(b.getAttribute("data-step")));
 
-    const keptLater: ReturnType<typeof groupMetrics>[] = [];
-    const opacities = new Map<SVGGElement, number>();
+    let cancelled = false;
+    const applyLayout = () => {
+      if (cancelled) return;
+      const groups = Array.from(root.children)
+        .filter((el): el is SVGGElement => el.tagName.toLowerCase() === "g" && el.hasAttribute("data-step"))
+        .sort((a, b) => Number(a.getAttribute("data-step")) - Number(b.getAttribute("data-step")));
 
-    for (let i = groups.length - 1; i >= 0; i--) {
-      const g = groups[i];
-      const n = Number(g.getAttribute("data-step"));
-      if (n > step) {
-        opacities.set(g, 0);
-        continue;
+      const keptLater: ReturnType<typeof groupMetrics>[] = [];
+      const opacities = new Map<SVGGElement, number>();
+
+      for (let i = groups.length - 1; i >= 0; i--) {
+        const g = groups[i];
+        const n = Number(g.getAttribute("data-step"));
+        if (n > step) {
+          opacities.set(g, 0);
+          continue;
+        }
+        if (n === step) {
+          opacities.set(g, 1);
+          keptLater.push(groupMetrics(g));
+          continue;
+        }
+        if (g.getAttribute("data-hide") === "true") {
+          opacities.set(g, 0);
+          continue;
+        }
+        const metrics = groupMetrics(g);
+        const collides = keptLater.some((later) => earlierCollidesWithLater(metrics, later));
+        if (collides) {
+          opacities.set(g, 0);
+          continue;
+        }
+        opacities.set(g, g.getAttribute("data-dim") === "true" ? 0.25 : 1);
+        keptLater.push(metrics);
       }
-      if (n === step) {
-        opacities.set(g, 1);
-        keptLater.push(groupMetrics(g));
-        continue;
+
+      for (const g of groups) {
+        const opacity = opacities.get(g) ?? 0;
+        g.style.opacity = String(opacity);
+        g.style.pointerEvents = opacity === 0 ? "none" : "auto";
+        g.style.transition = "opacity var(--speed) var(--ease)";
       }
-      if (g.getAttribute("data-hide") === "true") {
-        opacities.set(g, 0);
-        continue;
-      }
-      const metrics = groupMetrics(g);
-      const collides = keptLater.some((later) => earlierCollidesWithLater(metrics, later));
-      if (collides) {
-        opacities.set(g, 0);
-        continue;
-      }
-      opacities.set(g, g.getAttribute("data-dim") === "true" ? 0.25 : 1);
-      keptLater.push(metrics);
+    };
+
+    applyLayout();
+    if (typeof document !== "undefined" && document.fonts?.ready) {
+      void document.fonts.ready.then(applyLayout);
     }
 
-    for (const g of groups) {
-      const opacity = opacities.get(g) ?? 0;
-      g.style.opacity = String(opacity);
-      g.style.pointerEvents = opacity === 0 ? "none" : "auto";
-      g.style.transition = "opacity var(--speed) var(--ease)";
-    }
+    return () => {
+      cancelled = true;
+    };
   }, [drawing, step]);
 
   if (drawing.kind === "text") {
@@ -145,8 +168,8 @@ export default function Board({ drawing, step }: Props) {
     const caption = drawing.captions[Math.min(Math.max(step, 1), total) - 1] ?? "";
     return (
       <div className={styles.wrap}>
-        <div className={styles.page}>
-          <p className={styles.textTitle}>My sketch failed. Here is the idea in words.</p>
+        <div className={`${styles.page} ${styles.pageText}`}>
+          <p className={styles.textTitle}>{TEXT_FALLBACK_TITLE[lang]}</p>
           <p className={styles.textCaption} aria-live="polite">
             {caption}
           </p>

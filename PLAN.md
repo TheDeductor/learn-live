@@ -68,7 +68,7 @@ Say that honestly in the README.
 | MUST | Bulbul voice per step; next step starts when audio ends | Core wow |
 | MUST | One fix step for the misconception; kind words | Core loop |
 | MUST | One check question (MCQ first, open text if time) | Core loop |
-| MUST | Class picker (1–12, default 7) and language picker (hi, gu, ta, en) | Asked by team |
+| MUST | Class picker (1–12, default 7) and language picker (hi, te, ta, en) | Asked by team |
 | MUST | Upload one page (PDF/photo) → Document AI → text used as lesson source | Needed for Document AI product point |
 | MUST | "Used in this lesson" status strip (6 products, lit when called) | Makes product points visible |
 | SHOULD | Tap a part of the drawing to ask about it (uses shape `id`) | Story point |
@@ -132,7 +132,7 @@ JUDGE  (Prism, one call: verdict + misconception id + probabilities)
     ├── misconception  → "You said X. Let me show why it is Y." → DRAW with fix step → CHECK
     ├── partial        → teach the missing point → DRAW → CHECK
     └── unsure         → ask one probe question → COLLECT again
-                          (after 2 probes, teach gently without naming a misconception)
+                          (current implementation uses 1 probe, then teaches gently without naming a misconception)
     │
     ▼
 DRAW  (DeepSeek 1214, structured JSON with SVG)
@@ -240,11 +240,11 @@ Base URL: `https://api.sarvam.ai`.
 | DeepSeek V4.1 Flash 1214 | `deepseekv4.1-flash-1214` | `POST /v2/chat/completions` (OpenAI-compatible) | Lesson plan and SVG drawing steps | 1M context. `reasoning_effort: "low"` or `"none"` for speed. JSON schema structured output (`response_format`). Reads inline base64 images too. ₹14 in / ₹55 out per 1M tokens. |
 | Sarvam 105B (conversations) | `sarvam-105b-conversations` | `POST /v2/chat/completions` | Spoken doubts, probe questions, simpler re-explain, recap | 32K context, no reasoning, fast for dialogue. ₹10 in / ₹25 out per 1M. Does not take a language code: ask it in the prompt to reply in the chosen language. |
 | Saaras v4 | `saaras:v4` | `POST /speech-to-text` (multipart) | Student voice answer and spoken doubt | ≤30 s per REST request. WAV/MP3/M4A/OGG/WebM etc. `mode`: transcribe, translate, verbatim, translit, codemix. `keyterms` up to 50 for technical words. Returns `transcript`, detected `language_code`. ₹0.49/min. |
-| Bulbul | `bulbul:v4-flash` (or `bulbul:v3`) | `POST /text-to-speech` | Teacher voice for captions, intro, recap | ≤2,500 chars/request. Returns base64 WAV in `audios[0]`. 11 languages: hi, gu, ta, en, bn, kn, ml, mr, od, pa, te. ₹2/1,000 chars (v4-flash) or ₹3 (v3). Code-mixed text works; write Indic words in native script. No SSML; use `pace` 0.9–1.0. |
+| Bulbul | `bulbul:v4-flash` (or `bulbul:v3`) | `POST /text-to-speech` | Teacher voice for captions, intro, recap | ≤2,500 chars/request. Returns base64 WAV in `audios[0]`. 11 languages: hi, te, ta, en, bn, gu, kn, ml, mr, od, pa. ₹2/1,000 chars (v4-flash) or ₹3 (v3). Code-mixed text works; write Indic words in native script. No SSML; use `pace` 0.9–1.0. |
 | Sarvam Prism | `sarvam-prism` | `POST /v2/systemone` | Judge the explanation and pick the misconception | Returns calibrated probabilities, not text. Question types: `noul` (yes/no), `choice`, `score`. 32,768 tokens per question; 2–255 choice options; 60 s timeout; no streaming. ₹4 per 1M input tokens, output ₹0. |
 
 Language intersection check (Speech + Text-to-Speech both support):
-**Hindi `hi-IN`, Gujarati `gu-IN`, Tamil `ta-IN`, English `en-IN`** plus Bengali, Kannada, Malayalam, Marathi, Punjabi, Telugu, Odia.
+**Hindi `hi-IN`, Telugu `te-IN`, Tamil `ta-IN`, English `en-IN`** plus Bengali, Kannada, Malayalam, Marathi, Punjabi, Gujarati, Odia.
 Saaras supports 22 Indian languages + English, so STT alone is wider than Bulbul.
 -> We promise the 4 tested languages. Other 7 only after checking.
 
@@ -551,11 +551,11 @@ SVG work in this phase, in order:
   to `v4-flash` personas only after a listening test). Cache TTS by text hash. Cap text at 2,400 chars.
 - A: mic recorder (≤30 s, visible counter, webm), editable transcript, big mic button; audio per step,
   prefetch next step, next step on `ended`, mute/timer fallback (600 + 55 × chars ms).
-- Both: one clip and one TTS in hi, gu, ta, en; measure time.
+- Both: one clip and one TTS in hi, te, ta, en; measure time.
 - **Done when:** one full lesson runs by voice in Hinglish; a correct answer gets praise with no fake mistake.
 
 ### P3 — Class bands, languages, 105B dialogue (1 h, 27 Dec 15:00–16:00)
-- A: class picker (1–12, default 7), language picker (hi, gu, ta, en), consent tick.
+- A: class picker (1–12, default 7), language picker (hi, te, ta, en), consent tick.
 - B: `/api/chat` with 105B: probe question after "unclear", "explain again simpler", spoken doubt,
   recap; band rules 1–5 / 6–8 / 9–12 in the prompt; kind refusal for topics not for children.
 - **Done when:** the same topic gives a simpler lesson for Class 4 and a deeper one for Class 10.
@@ -585,7 +585,7 @@ SVG work in this phase, in order:
 ### Cut order if a phase runs late
 1. Tap-to-ask and page highlight overlay.
 2. Spoken doubts and "explain simpler" (keep the probe and recap).
-3. Extra test languages (keep hi, gu, ta, en — or 1 main + en for the demo).
+3. Extra test languages (keep hi, te, ta, en — or 1 main + en for the demo).
 4. Never cut: Document AI upload, the 6-product status strip, Bulbul step sync, Prism judge.
 
 ---
@@ -609,7 +609,7 @@ and let the model only write captions; keep SVG drawings for 1–2 topics.
   and simplify the misconception descriptions.
 
 **Voice check**
-- 5 clips per language (hi, gu, ta, en), each 10–20 s, mixed with English words.
+- 5 clips per language (hi, te, ta, en), each 10–20 s, mixed with English words.
 - Check transcript; edit flow; measure time. Ask one native speaker per language to listen to 2 Bulbul clips.
 - Report in README which languages were checked by a native speaker and which were not.
 
@@ -650,7 +650,7 @@ Pick one per demoer; keep a third as backup.
 
 1. Class range: changed from Class 6–8 to **Class 1–12, default Class 7**, with three bands
    (1–5, 6–8, 9–12) in the prompt. Confirm the band table in §4.
-2. Demo language pair: one main language for the live demo (Hindi + English mix or Gujarati + English)?
+2. Demo language pair: one main language for the live demo (Hindi + English mix or Telugu + English)?
    We still test all four.
 3. Cut list: agree to cut freehand student drawing, graphs and KaTeX from v1? Keep tap-to-ask and
    page highlight only if Day 28 morning is on schedule.

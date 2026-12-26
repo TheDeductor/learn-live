@@ -10,7 +10,7 @@
 */
 .page {
   width: 100%;
-  max-width: min(100%, 64vh);
+  max-width: min(100%, 54vh);
   margin-inline: auto;
   aspect-ratio: 320 / 300;
   padding: var(--space-2);
@@ -49,6 +49,14 @@
   stroke: var(--paper);
   stroke-width: 2.5px;
   stroke-linejoin: round;
+}
+
+.pageText {
+  aspect-ratio: auto;
+  min-height: 220px;
+  max-height: 58vh;
+  overflow-y: auto;
+  padding: var(--space-5);
 }
 
 .captionBar {

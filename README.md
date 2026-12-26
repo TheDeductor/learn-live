@@ -1,36 +1,60 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# AI Whiteboard Teacher
 
-## Getting Started
+A classroom notebook whiteboard app for Indian school students (Class 1–12). A student types, speaks, or uploads a textbook page with a doubt; the teacher asks what the student already knows, checks the mental model for misconceptions, draws a step-by-step SVG whiteboard explanation with optional voice playback, and finishes with a quick check question and two-line recap.
 
-First, run the development server:
+## Sarvam Product Map
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+| Product | Model / Endpoint | Role |
+|---|---|---|
+| Document AI | `POST /doc-ai/v1/job/parse`, `GET .../status`, `GET .../results` | Reads an uploaded PDF/image textbook page |
+| DeepSeek V4.1 Flash 1214 | `deepseekv4.1-flash-1214` via `/v2/chat/completions` | Plans the lesson and generates SVG steps |
+| Sarvam 105B | `sarvam-105b-conversations` via `/v2/chat/completions` | Probe questions and 2-line recap |
+| Saaras v4 | `saaras:v4` via `/speech-to-text` | Student voice input (editable transcript) |
+| Bulbul v4-flash | `bulbul:v4-flash` via `/text-to-speech` | Opt-in spoken narration per step (cached) |
+| Sarvam Prism | `sarvam-prism` via `/v2/systemone` | Judges answers and selects matching misconception |
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Supported Languages
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- Hindi (`hi-IN`, Devanagari) — default
+- Telugu (`te-IN`, Telugu)
+- Tamil (`ta-IN`, Tamil)
+- English (`en-IN`, Latin)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+All four are wired across planning, judging, chat, STT, and TTS (`ishita_hi_edtech`, `kavitha_te_conversation`, `meenakshi_ta_narration`, `aparna_en_edtech`).
 
-## Learn More
+## Setup
 
-To learn more about Next.js, take a look at the following resources:
+1. Install dependencies:
+   ```bash
+   npm install
+   ```
+2. Copy `.env.example` to `.env.local` and set your server-side key:
+   ```bash
+   SARVAM_API_KEY=your_key_here
+   ```
+   Never expose this key with a `NEXT_PUBLIC_` prefix.
+3. Run the dev server:
+   ```bash
+   npm run dev
+   ```
+   Open `http://localhost:3000`.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Scripts
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- `npm run dev` — start Next.js development server
+- `npm run build` — production build
+- `npm run start` — run production build
+- `npm run lint` — run ESLint
+- `npm run typecheck` — run TypeScript (`tsc --noEmit`)
+- `npm test` — run Vitest unit tests
+- `npm run smoke` — live smoke check across all 6 Sarvam products (uses small billable API calls)
 
-## Deploy on Vercel
+## Privacy & Limits
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- No accounts, database, or server-side audio/file storage. Uploaded files and audio clips stay in memory only for the duration of the upstream request.
+- Active lesson state is stored only in browser `sessionStorage` and cleared on **New lesson** / **Try another topic**.
+- A parent/guardian consent tick is required before voice recording.
+- Per-IP in-memory rate limiting (`20 req/min` per route) and same-Origin checks on `POST` routes help guard API credits. On multi-instance serverless hosting, the limiter is per instance.
+- Document uploads validate extension/MIME and magic bytes (PDF, JPEG, PNG, TIFF, WebP, max 10 MB) and truncate extracted text at 3,000 characters.
+- Voice clips are limited to 30 seconds (server verifies WAV headers directly; compressed formats rely on client duration and the 10 MB upload cap).
+- Teacher voice defaults to **Off** (`Voice: Off`) so credits are only used when the student turns narration on.

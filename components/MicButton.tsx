@@ -221,7 +221,15 @@ export default function MicButton({
         ? new MediaRecorder(stream, { mimeType: preferredMime })
         : new MediaRecorder(stream);
     } catch {
-      recorder = new MediaRecorder(stream);
+      try {
+        recorder = new MediaRecorder(stream);
+      } catch {
+        releaseStream();
+        if (mountedRef.current) {
+          onError("Could not start voice recording in this browser. You can type your answer instead.");
+        }
+        return;
+      }
     }
 
     chunksRef.current = [];

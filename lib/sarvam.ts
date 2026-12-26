@@ -6,7 +6,15 @@ export const STT_MODEL = "saaras:v4";
 export const TTS_MODEL = "bulbul:v4-flash";
 export const DEFAULT_TTS_SPEAKER = "ishita_hi_edtech";
 
-export type ErrorCode = "MISSING_KEY" | "NO_CREDITS" | "RATE_LIMIT" | "TIMEOUT" | "UPSTREAM" | "BAD_INPUT";
+export type ErrorCode =
+  | "MISSING_KEY"
+  | "NO_CREDITS"
+  | "RATE_LIMIT"
+  | "TIMEOUT"
+  | "UPSTREAM"
+  | "BAD_INPUT"
+  | "NOT_FOUND"
+  | "FORBIDDEN";
 
 export class SarvamError extends Error {
   status: number;
@@ -43,6 +51,8 @@ export type SarvamRequestOptions = {
   timeoutMs?: number;
   /** Extra tries after the first call. Default 2. */
   retries?: number;
+  /** Absolute epoch ms deadline so retries + timeouts fit inside route maxDuration. */
+  deadlineAt?: number;
 };
 
 export type SarvamJsonOptions = SarvamRequestOptions & {
@@ -66,13 +76,26 @@ async function sarvamRequest<T>(
   let lastError: SarvamError | null = null;
 
   for (let attempt = 0; attempt <= retries; attempt++) {
-    if (attempt > 0) await sleep(retryBaseMs() * 2 ** (attempt - 1));
+    if (attempt > 0) {
+      const delay = retryBaseMs() * 2 ** (attempt - 1);
+      if (options.deadlineAt !== undefined && options.deadlineAt - Date.now() <= delay + 2_000) {
+        break;
+      }
+      await sleep(delay);
+    }
+
+    const remaining = options.deadlineAt === undefined ? timeoutMs : options.deadlineAt - Date.now();
+    if (remaining <= 0) {
+      lastError = new SarvamError("TIMEOUT", "Sarvam took too long to answer.", { status: 504 });
+      break;
+    }
+    const callTimeout = Math.max(100, Math.min(timeoutMs, remaining));
 
     let res: Response;
     try {
       res = await fetch(SARVAM_BASE + path, {
         ...buildInit(key),
-        signal: AbortSignal.timeout(timeoutMs),
+        signal: AbortSignal.timeout(callTimeout),
       });
     } catch (err) {
       const isTimeout =
@@ -101,6 +124,12 @@ async function sarvamRequest<T>(
     if (res.status === 402) {
       throw new SarvamError("NO_CREDITS", "Sarvam credits are over. Please try again later.", {
         status: 402,
+        detail,
+      });
+    }
+    if (res.status === 404) {
+      throw new SarvamError("NOT_FOUND", "The requested item was not found.", {
+        status: 404,
         detail,
       });
     }

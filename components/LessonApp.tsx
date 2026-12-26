@@ -1,8 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
 import Board, { type BoardDrawing } from "./Board";
 import MicButton from "./MicButton";
+import {
+  DOC_MAX_BYTES,
+  DOC_POLL_INTERVAL_MS,
+  DOC_POLL_TIMEOUT_MS,
+} from "@/lib/document";
 import { LANGS, type LangCode } from "@/lib/langs";
 import type { LessonPlan, Verdict } from "@/lib/types";
 import {
@@ -12,6 +17,10 @@ import {
   stepFallbackMs,
 } from "@/lib/voice";
 import styles from "./LessonApp.module.css";
+
+const SESSION_KEY = "whiteboard-teacher:session:v1";
+const TTS_CLIENT_CACHE_MAX = 50;
+const COMBINED_INPUT_MAX = 4000;
 
 const PRODUCTS = [
   { key: "docai", label: "Document AI" },
@@ -51,10 +60,50 @@ type DrawResponse =
   | { ok: true; fallback: false; svg: string; steps: { step: number; caption: string; fix: boolean }[] }
   | { ok: false; fallback: true; captions: string[] };
 
-type JudgeResponse = { verdict: Verdict; misconceptionId: string | null; confidence: number };
+type JudgeResponse = {
+  verdict: Verdict;
+  misconceptionId: string | null;
+  confidence: number;
+  degraded?: boolean;
+};
 type ChatResponse = { reply: string };
 type TtsResponse = { audioBase64: string; mime?: string };
 type AudioState = "idle" | "loading" | "playing" | "ended" | "fallback" | "blocked";
+
+type SavedLessonState = {
+  classLevel: number;
+  lang: LangCode;
+  topic: string;
+  phase: Phase;
+  plan: LessonPlan | null;
+  teacherLine: string | null;
+  answersSoFar: string[];
+  probeCount: number;
+  verdict: Verdict | null;
+  misconceptionId: string | null;
+  drawing: BoardDrawing | null;
+  step: number;
+  outcome: "correct" | "wrong" | null;
+  recap: string | null;
+  lit: Record<ProductKey, boolean>;
+  pageText: string | null;
+  docPageCount: number;
+  docTruncated: boolean;
+};
+
+function settlePhase(phase: Phase, hasPlan: boolean): Phase {
+  if (phase === "planning") return "start";
+  if (phase === "judging" || phase === "drawing") return hasPlan ? "collect" : "start";
+  return phase;
+}
+
+function clearSavedLesson() {
+  try {
+    window.sessionStorage.removeItem(SESSION_KEY);
+  } catch {
+    // Ignore storage unavailability.
+  }
+}
 
 async function postJson<T>(url: string, body: unknown): Promise<T> {
   let res: Response;
@@ -125,15 +174,26 @@ export default function LessonApp() {
   const [voiceOn, setVoiceOn] = useState(false);
   const [audioState, setAudioState] = useState<AudioState>("idle");
   const [replayNonce, setReplayNonce] = useState(0);
+  const [pageText, setPageText] = useState<string | null>(null);
+  const [docPageCount, setDocPageCount] = useState(0);
+  const [docTruncated, setDocTruncated] = useState(false);
+  const [docReading, setDocReading] = useState(false);
+  const [docElapsed, setDocElapsed] = useState(0);
+  const [docError, setDocError] = useState<string | null>(null);
 
   const topicRef = useRef<HTMLTextAreaElement>(null);
   const answerRef = useRef<HTMLTextAreaElement>(null);
   const consentRef = useRef<HTMLInputElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const docRunRef = useRef(0);
+  const docPollTimerRef = useRef<number | null>(null);
+  const docElapsedTimerRef = useRef<number | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const fallbackTimerRef = useRef<number | null>(null);
   const ttsCacheRef = useRef<Map<string, string>>(new Map());
   const ttsInFlightRef = useRef<Map<string, Promise<string | null>>>(new Map());
   const runId = useRef(0);
+  const sessionReadyRef = useRef(false);
 
   const light = useCallback((key: ProductKey) => {
     setLit((prev) => (prev[key] ? prev : { ...prev, [key]: true }));
@@ -165,6 +225,8 @@ export default function LessonApp() {
       const cacheKey = `${lang}|${trimmed}`;
       const cached = ttsCacheRef.current.get(cacheKey);
       if (cached) {
+        ttsCacheRef.current.delete(cacheKey);
+        ttsCacheRef.current.set(cacheKey, cached);
         if (runId.current === myRun) light("bulbul");
         return Promise.resolve(cached);
       }
@@ -182,7 +244,13 @@ export default function LessonApp() {
           const data = (await res.json()) as Partial<TtsResponse>;
           if (typeof data.audioBase64 !== "string" || !data.audioBase64) return null;
           const url = base64ToAudioUrl(data.audioBase64, data.mime || "audio/wav");
+          if (ttsCacheRef.current.has(cacheKey)) ttsCacheRef.current.delete(cacheKey);
           ttsCacheRef.current.set(cacheKey, url);
+          while (ttsCacheRef.current.size > TTS_CLIENT_CACHE_MAX) {
+            const oldest = ttsCacheRef.current.keys().next().value;
+            if (oldest === undefined) break;
+            ttsCacheRef.current.delete(oldest);
+          }
           if (runId.current === myRun) light("bulbul");
           return url;
         } catch {
@@ -198,10 +266,122 @@ export default function LessonApp() {
     [lang, light],
   );
 
+  const stopDocPolling = useCallback(() => {
+    docRunRef.current += 1;
+    if (docPollTimerRef.current !== null) {
+      window.clearTimeout(docPollTimerRef.current);
+      docPollTimerRef.current = null;
+    }
+    if (docElapsedTimerRef.current !== null) {
+      window.clearInterval(docElapsedTimerRef.current);
+      docElapsedTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (cancelled) return;
+      try {
+        const raw = window.sessionStorage.getItem(SESSION_KEY);
+        if (raw) {
+          const s = JSON.parse(raw) as Partial<SavedLessonState>;
+          if (typeof s.classLevel === "number" && s.classLevel >= 1 && s.classLevel <= 12) {
+            setClassLevel(s.classLevel);
+          }
+          if (typeof s.lang === "string" && LANGS.some((l) => l.code === s.lang)) {
+            setLang(s.lang as LangCode);
+          }
+          if (typeof s.topic === "string") setTopic(s.topic);
+          const restoredPlan = s.plan ?? null;
+          setPlan(restoredPlan);
+          if (typeof s.phase === "string") {
+            setPhase(settlePhase(s.phase as Phase, Boolean(restoredPlan)));
+          }
+          setTeacherLine(typeof s.teacherLine === "string" ? s.teacherLine : null);
+          if (Array.isArray(s.answersSoFar)) setAnswersSoFar(s.answersSoFar);
+          if (typeof s.probeCount === "number") setProbeCount(s.probeCount);
+          setVerdict(s.verdict ?? null);
+          setMisconceptionId(typeof s.misconceptionId === "string" ? s.misconceptionId : null);
+          setDrawing(s.drawing ?? null);
+          if (typeof s.step === "number" && s.step >= 1) setStep(s.step);
+          setOutcome(s.outcome === "correct" || s.outcome === "wrong" ? s.outcome : null);
+          setRecap(typeof s.recap === "string" ? s.recap : null);
+          if (s.lit && typeof s.lit === "object") setLit({ ...EMPTY_LIT, ...s.lit });
+          setPageText(typeof s.pageText === "string" ? s.pageText : null);
+          setDocPageCount(typeof s.docPageCount === "number" ? s.docPageCount : 0);
+          setDocTruncated(Boolean(s.docTruncated));
+        }
+      } catch {
+        clearSavedLesson();
+      } finally {
+        sessionReadyRef.current = true;
+      }
+    });
+
+    return () => {
+      cancelled = true;
+      stopDocPolling();
+    };
+  }, [stopDocPolling]);
+
+  useEffect(() => {
+    if (!sessionReadyRef.current) return;
+    if (phase === "start" && !topic.trim() && !pageText) {
+      clearSavedLesson();
+      return;
+    }
+    const payload: SavedLessonState = {
+      classLevel,
+      lang,
+      topic,
+      phase,
+      plan,
+      teacherLine,
+      answersSoFar,
+      probeCount,
+      verdict,
+      misconceptionId,
+      drawing,
+      step,
+      outcome,
+      recap,
+      lit,
+      pageText,
+      docPageCount,
+      docTruncated,
+    };
+    try {
+      window.sessionStorage.setItem(SESSION_KEY, JSON.stringify(payload));
+    } catch {
+      // Ignore quota errors on large SVG drawings.
+    }
+  }, [
+    classLevel,
+    lang,
+    topic,
+    phase,
+    plan,
+    teacherLine,
+    answersSoFar,
+    probeCount,
+    verdict,
+    misconceptionId,
+    drawing,
+    step,
+    outcome,
+    recap,
+    lit,
+    pageText,
+    docPageCount,
+    docTruncated,
+  ]);
+
   const resetLesson = useCallback(
     (keepTopic = false) => {
       runId.current += 1;
       stopStepPlayback();
+      stopDocPolling();
       setPhase("start");
       setPlan(null);
       setTeacherLine(null);
@@ -217,11 +397,23 @@ export default function LessonApp() {
       setError(null);
       setAudioState("idle");
       setConsentWarn(false);
-      setLit({ ...EMPTY_LIT });
-      if (!keepTopic) setTopic("");
+      setDocReading(false);
+      setDocElapsed(0);
+      setDocError(null);
+      if (keepTopic) {
+        const hasPage = (pageText ?? "").trim().length >= 2;
+        setLit({ ...EMPTY_LIT, docai: hasPage });
+      } else {
+        setPageText(null);
+        setDocPageCount(0);
+        setDocTruncated(false);
+        setLit({ ...EMPTY_LIT });
+        setTopic("");
+        clearSavedLesson();
+      }
       window.setTimeout(() => topicRef.current?.focus(), 0);
     },
-    [stopStepPlayback],
+    [pageText, stopDocPolling, stopStepPlayback],
   );
 
   const totalSteps = drawing ? (drawing.kind === "svg" ? drawing.steps.length : drawing.captions.length) : 0;
@@ -351,18 +543,157 @@ export default function LessonApp() {
     }
   }
 
+  function cancelDocRead() {
+    stopDocPolling();
+    setDocReading(false);
+    setDocElapsed(0);
+  }
+
+  function removePageText() {
+    stopDocPolling();
+    setPageText(null);
+    setDocPageCount(0);
+    setDocTruncated(false);
+    setDocError(null);
+    setLit((prev) => ({ ...prev, docai: false }));
+  }
+
+  async function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    if (file.size === 0) {
+      setDocError("That file is empty. Pick a PDF or photo, or paste the text above.");
+      return;
+    }
+    if (file.size > DOC_MAX_BYTES) {
+      setDocError("That file is over 10 MB. Pick a smaller page or paste the text above.");
+      return;
+    }
+
+    stopDocPolling();
+    const myDocRun = docRunRef.current;
+    const startedAt = Date.now();
+    setDocError(null);
+    setPageText(null);
+    setDocPageCount(0);
+    setDocTruncated(false);
+    setDocElapsed(0);
+    setDocReading(true);
+
+    docElapsedTimerRef.current = window.setInterval(() => {
+      if (docRunRef.current === myDocRun) {
+        setDocElapsed(Math.floor((Date.now() - startedAt) / 1000));
+      }
+    }, 1000);
+
+    try {
+      const form = new FormData();
+      form.append("file", file);
+      form.append("lang", lang);
+
+      const startRes = await fetch("/api/document", { method: "POST", body: form });
+      const startData = (await startRes.json().catch(() => null)) as {
+        jobId?: string;
+        error?: { message?: string };
+      } | null;
+      if (docRunRef.current !== myDocRun) return;
+      if (!startRes.ok || !startData?.jobId) {
+        throw new Error(
+          startData?.error?.message ||
+            "Could not upload this page. You can paste the text in the box above instead.",
+        );
+      }
+
+      const jobId = startData.jobId;
+      const poll = async () => {
+        if (docRunRef.current !== myDocRun) return;
+        if (Date.now() - startedAt >= DOC_POLL_TIMEOUT_MS) {
+          stopDocPolling();
+          setDocReading(false);
+          setDocError("Reading took too long. You can paste the page text in the box above instead.");
+          return;
+        }
+
+        try {
+          const statusRes = await fetch(`/api/document?jobId=${encodeURIComponent(jobId)}`);
+          const statusData = (await statusRes.json().catch(() => null)) as {
+            status?: string;
+            text?: string;
+            pageCount?: number;
+            truncated?: boolean;
+            message?: string;
+            error?: { message?: string };
+          } | null;
+          if (docRunRef.current !== myDocRun) return;
+
+          if (!statusRes.ok) {
+            throw new Error(
+              statusData?.error?.message ||
+                "Could not read this page. You can paste the text in the box above instead.",
+            );
+          }
+
+          if (statusData?.status === "completed" && typeof statusData.text === "string") {
+            stopDocPolling();
+            setDocReading(false);
+            setPageText(statusData.text);
+            setDocPageCount(typeof statusData.pageCount === "number" ? statusData.pageCount : 1);
+            setDocTruncated(Boolean(statusData.truncated));
+            light("docai");
+            return;
+          }
+
+          if (statusData?.status === "failed") {
+            stopDocPolling();
+            setDocReading(false);
+            setDocError(
+              statusData.message ||
+                "Could not read this page. Try a clearer photo or paste the text above.",
+            );
+            return;
+          }
+
+          docPollTimerRef.current = window.setTimeout(poll, DOC_POLL_INTERVAL_MS);
+        } catch (err) {
+          if (docRunRef.current !== myDocRun) return;
+          stopDocPolling();
+          setDocReading(false);
+          setDocError(messageOf(err));
+        }
+      };
+
+      docPollTimerRef.current = window.setTimeout(poll, DOC_POLL_INTERVAL_MS);
+    } catch (err) {
+      if (docRunRef.current !== myDocRun) return;
+      stopDocPolling();
+      setDocReading(false);
+      setDocError(messageOf(err));
+    }
+  }
+
   async function handleStart(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (docReading) {
+      setError("Wait for the page to finish reading, or click Cancel.");
+      return;
+    }
     const text = topic.trim();
-    if (text.length < 2) {
-      setError("Type a topic or a doubt first.");
+    const page = (pageText ?? "").trim();
+    if (text.length < 2 && page.length < 2) {
+      setError("Type a topic, speak a doubt, or upload a textbook page first.");
       topicRef.current?.focus();
       return;
     }
+    const rawCombined =
+      text && page ? `${text}\n\nTextbook page:\n${page}` : page || text;
+    const combinedInput = rawCombined.slice(0, COMBINED_INPUT_MAX);
+
     const myRun = ++runId.current;
     setError(null);
     setPhase("planning");
-    setLit({ ...EMPTY_LIT });
+    setLit({ ...EMPTY_LIT, docai: page.length >= 2 });
     setPlan(null);
     setDrawing(null);
     setAnswersSoFar([]);
@@ -380,7 +711,7 @@ export default function LessonApp() {
         mode: "plan",
         classLevel,
         lang,
-        input: text,
+        input: combinedInput,
       });
       if (runId.current !== myRun) return;
       light("deepseek");
@@ -453,7 +784,7 @@ export default function LessonApp() {
         studentAnswer: combinedAnswer,
       });
       if (runId.current !== myRun) return;
-      light("prism");
+      if (!judgement.degraded) light("prism");
 
       if (judgement.verdict === "unclear" && probeCount < 1) {
         try {
@@ -600,14 +931,14 @@ export default function LessonApp() {
 
     boardArea = (
       <div className={styles.boardWrap}>
-        <Board drawing={drawing} step={step} />
+        <Board drawing={drawing} step={step} lang={lang} />
         <div className={styles.boardControls}>
           {phase === "board" ? (
             <>
               <button type="button" className={styles.btnGhost} onClick={prevStep} disabled={step <= 1}>
                 Back
               </button>
-              <span className={styles.stepCount} aria-live="polite">
+              <span className={styles.stepCount}>
                 Step {step} of {totalSteps}
               </span>
               <button type="button" className={styles.btnPrimary} onClick={nextStep}>
@@ -638,7 +969,7 @@ export default function LessonApp() {
               )}
             </div>
             {audioStatus && (
-              <span className={styles.audioStatus} aria-live="polite">
+              <span className={styles.audioStatus}>
                 {audioStatus}
               </span>
             )}
@@ -716,17 +1047,92 @@ export default function LessonApp() {
           </label>
           <textarea
             id="topic-input"
+            name="topic"
             ref={topicRef}
             className={styles.textarea}
             rows={2}
-            maxLength={600}
+            maxLength={3000}
             value={topic}
-            onChange={(e) => setTopic(e.target.value)}
-            placeholder="Example: Why do plants need sunlight?"
+            onChange={(e) => {
+              setTopic(e.target.value);
+              if (error === "Type a topic, speak a doubt, or upload a textbook page first.") {
+                setError(null);
+              }
+            }}
+            placeholder="Example: Why do plants need sunlight? Or paste text from a textbook page."
           />
-          <p className={styles.hint}>Type or speak in any language. You can edit the words before starting.</p>
+          <p className={styles.hint}>Type, speak, paste textbook text, or upload a page below.</p>
+          <div className={styles.docBox}>
+            <input
+              id="page-upload"
+              name="pageUpload"
+              ref={fileInputRef}
+              type="file"
+              accept="application/pdf,image/jpeg,image/png,image/tiff,image/webp"
+              hidden
+              onChange={handleFileChange}
+            />
+            <div className={styles.docRow}>
+              <button
+                type="button"
+                className={styles.btnSmall}
+                disabled={docReading}
+                onClick={() => fileInputRef.current?.click()}
+              >
+                {docReading ? `Reading page... ${docElapsed} s` : pageText ? "Replace page" : "Upload a page"}
+              </button>
+              {docReading ? (
+                <button type="button" className={styles.btnSmall} onClick={cancelDocRead}>
+                  Cancel
+                </button>
+              ) : (
+                <span className={styles.docHint}>PDF or photo · max 10 MB</span>
+              )}
+            </div>
+            {docError && (
+              <p className={styles.docError} role="alert">
+                {docError}
+              </p>
+            )}
+            {pageText !== null && (
+              <div className={styles.docPreview}>
+                <div className={styles.docPreviewHead}>
+                  <span className={styles.panelLabel}>
+                    From your page{docPageCount > 1 ? ` (${docPageCount} pages)` : ""}
+                  </span>
+                  <button type="button" className={styles.docRemove} onClick={removePageText}>
+                    Remove
+                  </button>
+                </div>
+                <textarea
+                  id="page-text"
+                  name="pageText"
+                  className={styles.docTextarea}
+                  rows={4}
+                  maxLength={3000}
+                  value={pageText}
+                  onChange={(e) => setPageText(e.target.value)}
+                  aria-label="Text read from uploaded page"
+                />
+                {docTruncated && (
+                  <p className={styles.docHint}>
+                    Only the first {pageText.length} characters were kept to fit one lesson.
+                  </p>
+                )}
+                {topic.trim() &&
+                  pageText.trim() &&
+                  topic.trim().length + pageText.trim().length + 16 > COMBINED_INPUT_MAX && (
+                    <p className={styles.docHint}>
+                      Your topic and page together exceed {COMBINED_INPUT_MAX} characters, so the end will be trimmed.
+                    </p>
+                  )}
+              </div>
+            )}
+          </div>
           <label className={consentWarn ? `${styles.consent} ${styles.consentWarn}` : styles.consent}>
             <input
+              id="voice-consent"
+              name="voiceConsent"
               ref={consentRef}
               type="checkbox"
               className={styles.consentBox}
@@ -791,18 +1197,26 @@ export default function LessonApp() {
           </label>
           <textarea
             id="answer-input"
+            name="answer"
             ref={answerRef}
             className={styles.textarea}
             rows={4}
             maxLength={1500}
             value={answer}
-            onChange={(e) => setAnswer(e.target.value)}
+            onChange={(e) => {
+              setAnswer(e.target.value);
+              if (error === "Write your answer first. A guess is fine too.") {
+                setError(null);
+              }
+            }}
             placeholder="Write what you think, or speak and edit your words here."
           />
           <p className={styles.hint}>Even a guess is fine. Spoken words appear here so you can edit them first.</p>
           {!consent && (
             <label className={consentWarn ? `${styles.consent} ${styles.consentWarn}` : styles.consent}>
               <input
+                id="voice-consent"
+                name="voiceConsent"
                 ref={consentRef}
                 type="checkbox"
                 className={styles.consentBox}
@@ -908,7 +1322,6 @@ export default function LessonApp() {
       ) : (
         <>
           <h2 className={styles.resultNo}>Not quite.</h2>
-          <p className={styles.why}>{plan.check.why}</p>
           <p className={styles.note}>Look at the board once more, then try the question again.</p>
           <div className={styles.actions}>
             <button type="button" className={styles.btnPrimary} onClick={reviewBoard}>
@@ -932,9 +1345,11 @@ export default function LessonApp() {
           <p className={styles.tagline}>Draw your doubt, see the idea.</p>
         </div>
         <div className={styles.controls}>
-          <label className={styles.field}>
+          <label className={styles.field} htmlFor="class-select">
             <span className={styles.fieldLabel}>Class</span>
             <select
+              id="class-select"
+              name="classLevel"
               className={styles.select}
               value={classLevel}
               disabled={phase !== "start"}
@@ -947,9 +1362,11 @@ export default function LessonApp() {
               ))}
             </select>
           </label>
-          <label className={styles.field}>
+          <label className={styles.field} htmlFor="lang-select">
             <span className={styles.fieldLabel}>Language</span>
             <select
+              id="lang-select"
+              name="lang"
               className={styles.select}
               value={lang}
               disabled={phase !== "start"}

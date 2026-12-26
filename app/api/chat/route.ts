@@ -8,6 +8,7 @@ import {
   type ChatCompletion,
   type ChatMessage,
 } from "@/lib/sarvam";
+import { guardRequest } from "@/lib/guard";
 import { normalizeClassLevel } from "@/lib/bands";
 import { isLangCode, LANG_CODES, type LangCode } from "@/lib/langs";
 import { normalizePlan } from "@/lib/plan";
@@ -16,6 +17,9 @@ import { chatSystemPrompt } from "@/lib/prompts";
 export const maxDuration = 30;
 
 export async function POST(req: Request) {
+  const blocked = guardRequest(req, "chat", { checkOrigin: true });
+  if (blocked) return blocked;
+
   try {
     let body: unknown;
     try {
@@ -70,7 +74,9 @@ export async function POST(req: Request) {
         max_tokens: 200,
         temperature: 0.4,
       },
-      timeoutMs: 30_000,
+      timeoutMs: 12_500,
+      retries: 1,
+      deadlineAt: Date.now() + 27_000,
     });
 
     const reply = firstMessageContent(payload).trim();

@@ -1,3 +1,4 @@
+import { guardRequest } from "@/lib/guard";
 import { isLangCode, LANG_CODES, type LangCode } from "@/lib/langs";
 import {
   apiErrorResponse,
@@ -24,6 +25,9 @@ type TtsResponse = {
 };
 
 export async function POST(req: Request) {
+  const blocked = guardRequest(req, "tts", { checkOrigin: true });
+  if (blocked) return blocked;
+
   try {
     let body: unknown;
     try {
@@ -85,7 +89,9 @@ export async function POST(req: Request) {
         model: TTS_MODEL,
         pace,
       },
-      timeoutMs: 30_000,
+      timeoutMs: 12_500,
+      retries: 1,
+      deadlineAt: Date.now() + 27_000,
     });
 
     const first = Array.isArray(payload.audios) ? payload.audios[0] : undefined;

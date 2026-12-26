@@ -174,6 +174,9 @@ describe("POST /api/lesson mode=draw", () => {
     expect(messages[1].content).toContain('"fix_step_required": true');
     expect(messages[1].content).toContain("Thinks plants take ready-made food from the soil");
     expect(messages[1].content).toContain("Plant ko soil se food milta hai.");
+    expect(messages[1].content.indexOf("misconception_to_fix")).toBeLessThan(
+      messages[1].content.indexOf("student_answer"),
+    );
   });
 
   it("asks for no fix step when the answer is correct", async () => {
@@ -245,6 +248,19 @@ describe("POST /api/lesson mode=draw", () => {
     expect(data.captions).toEqual(testPlan.key_points.slice(0, 6));
   });
 
+  it("caps oversized fallback captions at 300 characters for TTS compatibility", async () => {
+    const longCaption = "word ".repeat(90).trim();
+    mockFetch([
+      { body: chatReply(JSON.stringify({ svg: "<svg>bad</svg>", captions: [longCaption] })) },
+      { body: chatReply(JSON.stringify({ svg: "<svg>bad</svg>", captions: [longCaption] })) },
+    ]);
+    const res = await post({ ...drawBase, verdict: "partial", misconceptionId: null });
+    expect(res.status).toBe(200);
+    const data = await res.json();
+    expect(data.fallback).toBe(true);
+    expect(data.captions[0].length).toBeLessThanOrEqual(300);
+  });
+
   it("rejects a missing or invalid plan, verdict, answer, or misconception id", async () => {
     const fn = mockFetch([{ body: chatReply(goodDraw) }]);
     const cases = [
@@ -263,8 +279,9 @@ describe("POST /api/lesson mode=draw", () => {
   });
 
   it("returns 502 when DeepSeek keeps failing", async () => {
-    mockFetch([{ status: 503, body: {} }, { status: 503, body: {} }, { status: 503, body: {} }]);
+    const fn = mockFetch([{ status: 503, body: {} }, { status: 503, body: {} }]);
     const res = await post({ ...drawBase, verdict: "correct" });
     expect(res.status).toBe(502);
+    expect(fn).toHaveBeenCalledTimes(2);
   });
 });

@@ -175,3 +175,45 @@ describe("validateSvg: overlap checks", () => {
     expect(errorsOf(overflowing).join(" ")).toContain("outside the frame");
   });
 });
+
+describe("validateSvg: edge regressions", () => {
+  it("allows normal prose containing data: and on*= inside data-caption", () => {
+    const raw = makeSvg({
+      captions: ["Experiment data: 10 grams.", "Turn on one=1 switch.", "Done."],
+    });
+    expect(errorsOf(raw)).toEqual([]);
+  });
+
+  it("rejects out-of-frame <path>, missing second url(#id), and dead <use>", () => {
+    const badPath = makeSvg().replace(
+      "</svg>",
+      '<g data-step="4" data-caption="Path."><path d="M -40 10 L 400 20" stroke="#22303c"/></g></svg>',
+    );
+    expect(errorsOf(badPath).join(" ")).toContain("<path>");
+
+    const badSecondRef = makeSvg().replace(
+      "<rect ",
+      '<rect marker-start="url(#arrow)" marker-end="url(#missing)" ',
+    );
+    expect(errorsOf(badSecondRef).join(" ")).toContain("missing");
+
+    const badUse = makeSvg().replace("</svg>", '<g data-step="4" data-caption="Use."><use id="u1"/></g></svg>');
+    expect(errorsOf(badUse).join(" ")).toContain("use");
+  });
+
+  it("handles stacked <tspan> lines without false width overflow", () => {
+    const raw = makeSvg().replace(
+      '<text x="30" y="78" font-size="14" fill="#1a1a19">Step 1</text>',
+      '<text x="160" y="65" font-size="13" text-anchor="middle" fill="#22303c"><tspan x="160" y="65">Sunlight</tspan><tspan x="160" y="83">and water</tspan></text>',
+    );
+    expect(errorsOf(raw)).toEqual([]);
+  });
+
+  it("flags centered text that overflows a small circle", () => {
+    const raw = makeSvg().replace(
+      '<rect x="20" y="60" width="120" height="28" stroke="#1a1a19" stroke-width="2"/><text x="30" y="78" font-size="14" fill="#1a1a19">Step 1</text>',
+      '<circle cx="160" cy="70" r="18" stroke="#22303c"/><text x="160" y="74" font-size="14" text-anchor="middle" fill="#22303c">Yellowed</text>',
+    );
+    expect(errorsOf(raw).join(" ")).toContain("overflows circle");
+  });
+});
