@@ -1907,6 +1907,7 @@
 }
 
 /* The teacher is thinking: the pointer carries a small clock. */
-.page[data-busy] {
+.page[data-busy],
+.page[data-busy] button:disabled {
   cursor: var(--cur-wait);
 }
