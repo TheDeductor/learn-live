@@ -86,6 +86,11 @@ describe("worked solutions", () => {
     expect(unit("P = 1/3")).toBe("");
   });
 
+  it("compares every root of an equation, in any order", () => {
+    const { worked } = normalizeWorked(sum(["a", "b", "x = 2, 3"], "2, 3"));
+    expect(["3, 2", "x = 2 or x = 3", "2", "2, 4", "-2, -3"].map((other) => sameAnswer(worked!, other))).toEqual([true, true, false, false, false]);
+  });
+
   it("does not read letters on the board as numbers", () => {
     expect(slipsIn(normalizeWorked(sum(["e = 1.6*10^-19", "E = 5 * 4 = 20", "20 V"])).worked!)).toEqual([]);
   });

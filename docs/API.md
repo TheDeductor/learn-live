@@ -32,8 +32,12 @@ In the tables below, `classLevel` is 1 to 12 and `lang` is `hi-IN`, `te-IN`, `ta
 | `POST /api/judge` | `{ classLevel, lang, plan, studentAnswer }`, answer up to 2000 characters | `{ verdict, misconceptionId, confidence, probabilities, degraded? }` | 60 s |
 | `POST /api/lesson`, draw | `{ mode: "draw", classLevel, lang, plan, verdict, misconceptionId, studentAnswer }` | `{ ok: true, svg, steps, ... }`, or `{ ok: false, fallback: true, captions }` | 60 s |
 | `POST /api/chat` | `{ classLevel, lang, plan?, messages }`, 1 to 8 messages | `{ reply }` | 30 s |
+| `POST /api/senior/outline` | `{ classLevel, lang, subject?, input, detail? }`, class 10 to 12, `detail` is `normal` or `more` | `{ outline }`, or `{ outline: null }` when one lesson is enough | 45 s |
+| `POST /api/senior/part` | `{ classLevel, lang, subject?, part }`, class 10 to 12, for a graph or a worked solution | `{ drawing, checked }` | 60 s |
 
 When Prism is down, `/api/judge` answers `unclear` with `degraded: true`, so the lesson goes on. A draw reply with `ok: false` is shown as text on the board.
+
+The two `senior` routes make [lessons in parts](ARCHITECTURE.md#lessons-in-parts). `part` holds the question, the part to teach, its place, the titles of all parts and the shared symbols. `/api/lesson` takes the same `part` when it draws an ordinary part. `checked` is `true` when a second solution gave the same answer, `false` when it did not, and `null` when there was nothing to compare. With `drawing: null`, the app draws the part the usual way.
 
 ## Practice
 

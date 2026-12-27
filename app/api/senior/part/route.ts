@@ -94,7 +94,7 @@ async function drawWorked(job: Job): Promise<{ drawing: Drawing; checked: boolea
               { role: "system", content: SOLVE_PROMPT },
               { role: "user", content: JSON.stringify({ problem: worked.problem, ...(unit && { answer_unit: unit }) }) },
             ],
-            "senior_solve", SOLVE_SCHEMA, 3000, 18_000, "low", job.deadlineAt,
+            "senior_solve", SOLVE_SCHEMA, 3000, 18_000, "none", job.deadlineAt,
           ).then((p) => parseJsonObject(firstMessageContent(p))?.answer, () => null);
           agreed = typeof solved === "string" && solved.trim() ? sameAnswer(worked, solved) : false;
           if (!agreed) why.push(`another teacher solved the same problem and got ${typeof solved === "string" && solved ? solved.slice(0, 80) : "a different answer"}. Solve it again from the start and keep the same problem`);

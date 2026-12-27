@@ -444,6 +444,36 @@ export const FIGURES = {
     ],
     parts: { magnet: [10, 42], north_pole: [31, 42], motion: [14, 18], field_lines: [42, 46], coil: [70, 18], near_face: [50, 29], wire: [86, 68], galvanometer: [70, 90] },
   },
+  dna_replication: {
+    paths: [
+      // The old double helix on the right, and its two strands coming apart at the fork.
+      p("M 98 43 C 92 43 90 57 84 57 C 78 57 76 43 70 43 C 65 43 62 47 58 47 C 44 45 30 28 4 16", "blue", "thick"),
+      p("M 98 57 C 92 57 90 43 84 43 C 78 43 76 57 70 57 C 65 57 62 53 58 53 C 44 55 30 72 4 84", "purple", "thick"),
+      p("M 96 45 L 96 55 M 84 44 L 84 56 M 81 46 L 81 54 M 71 44 L 71 56 M 67 45 L 67 55", "grey", "fine"),
+      // The leading strand grows towards the fork in one piece.
+      p("M 14 29 C 27 35 37 43 45 47 M 38 47 L 45 47 L 41 41", "green", "thick"),
+      p("M 6 25 L 14 29", "orange", "thick"),
+      // The lagging strand grows away from the fork, one piece at a time.
+      p("M 41 56 L 32 61 M 36 56 L 32 61 L 38 62 M 25 65 L 16 69 M 20 64 L 16 69 L 22 70 M 14 70 L 5 74", "green", "thick"),
+      p("M 46 54 L 41 56 M 30 63 L 25 65", "orange", "thick"),
+      p("M 55 42 L 63 42 L 66 50 L 63 58 L 55 58 L 52 50 Z", "red", "normal", true),
+      p(oval(33, 38, 6, 5), "orange", "normal", true),
+      p(oval(14.5, 70, 4.5, 4), "blue", "normal", true),
+    ],
+    parts: { old_dna: [90, 50], helicase: [62, 44], leading_strand: [24, 34], lagging_strand: [7, 73], okazaki_fragment: [35, 59], rna_primer: [43, 55], dna_polymerase: [33, 36], ligase: [14, 72] },
+  },
+  lcr_circuit: {
+    paths: [
+      p("M 40 82 L 8 82 L 8 26 L 14 26 M 32 26 L 40 26 M 64 26 L 76 26 M 82 26 L 92 26 L 92 82 L 60 82", "blue"),
+      p("M 14 26 L 16 19 L 19 33 L 22 19 L 25 33 L 28 19 L 31 31 L 32 26", "red"),
+      p("M 40 26 C 40 15 48 15 48 26 C 48 15 56 15 56 26 C 56 15 64 15 64 26", "purple", "thick"),
+      p("M 76 14 L 76 38 M 82 14 L 82 38", "green", "thick"),
+      p(oval(50, 82, 10), "orange", "thick", true),
+      p("M 43 82 C 45 74 49 74 50 82 C 51 90 55 90 57 82", "orange"),
+      p("M 4 60 L 8 52 L 12 60", "blue"),
+    ],
+    parts: { resistor: [23, 20], inductor: [52, 18], capacitor: [79, 15], ac_source: [50, 91], current: [9, 55], wire: [92, 58] },
+  },
   galvanic_cell: {
     paths: [
       p("M 5 58 L 41 58 L 41 93 L 5 93 Z", "grey", "fine", true),

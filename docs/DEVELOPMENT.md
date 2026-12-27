@@ -46,6 +46,7 @@ They live in `.env.local`, which Git ignores. Only the first is needed.
 | `DAILY_VOICE_CLIPS` | New voice clips in one day, for all visitors. Default 4000 |
 | `OPENVERSE_CLIENT_ID`, `OPENVERSE_CLIENT_SECRET` | Allow more photo searches |
 | `PHOTO_CONTACT` | A web page or email that the photo libraries can use to reach you. It is sent with every search |
+| `SENIOR_MODE=0` | Turns off lessons in parts for Classes 10 to 12, so every question gets one lesson |
 | `DRAW_ENGINE=svg` | Makes the model draw raw SVG, for testing |
 | `BULBUL_MODEL`, `BULBUL_SPEAKER` | Used only by the smoke test |
 
@@ -132,8 +133,9 @@ About **₹2.6** for a typical lesson, or ₹3.1 with an uploaded page. About �
 ## Known limits
 
 - **Facts:** the AI can be wrong, mostly in small details of a drawing or its labels.
-- **Hard topics:** each question gets one lesson of up to 6 steps, which is short for the hardest topics of Classes 10 to 12.
-- **Graphs:** the model gives the points of a curve, so its shape is close but not exact.
+- **Hard topics:** a question gets at most four parts, so a whole chapter does not fit in one lesson.
+- **Worked solutions:** two solutions that agree can still both be wrong. Proofs are not solved a second time.
+- **Graphs:** in lessons in parts they are plotted from equations. In a normal lesson the model gives the points, so the shape is close but not exact.
 - **Languages:** native speakers have not yet checked all the Hindi, Telugu and Tamil.
 - **Uploads:** Word files are not supported, and a long page is cut at 3000 characters.
 - **Counts:** request limits and saved voice clips are separate on each server instance.

@@ -184,7 +184,8 @@ export function mathParts(source: string, depth = 0): MathPart[] {
         continue;
       }
       const v = test(RE.variable, i);
-      if (v && /[a-z]/.test(v[1])) {
+      // y2, and V0 or I0, but not a class or a paper size such as B2.
+      if (v && (/[a-z]/.test(v[1]) || v[2] === "0")) {
         push("text", v[1]);
         push("sub", v[2]);
         i = RE.variable.lastIndex;
@@ -253,7 +254,8 @@ export function mathSvg(text: string, size: number): string {
       else if (p.kind === "sup") write(p.text, -size * 0.36, true);
       else if (p.kind === "sub") write(p.text, size * 0.2, true);
       else if (p.kind === "root") {
-        const one = p.inner.length === 1 && p.inner[0].kind === "text" && !/\s/.test(p.inner[0].text);
+        // There is no roof here, so everything but one number or one letter needs its brackets: √(L/g) is not √L/g.
+        const one = p.inner.length === 1 && p.inner[0].kind === "text" && /^(?:[\d.]+|\p{L})$/u.test(p.inner[0].text);
         write(one ? "√" : "√(", 0, false);
         each(p.inner);
         if (!one) write(")", 0, false);
@@ -264,15 +266,15 @@ export function mathSvg(text: string, size: number): string {
           write("/", 0, false);
           write(b, size * 0.14, true);
         } else {
-          const side = (list: MathPart[], t: string) => {
-            const wrap = /[\s+−-]/.test(t);
+          const side = (list: MathPart[], t: string, signs: RegExp) => {
+            const wrap = signs.test(t);
             if (wrap) write("(", 0, false);
             each(list);
             if (wrap) write(")", 0, false);
           };
-          side(p.top, a);
+          side(p.top, a, /[\s+−-]/);
           write("/", 0, false);
-          side(p.bottom, b);
+          side(p.bottom, b, /[\s+−\-×*·√/]/);
         }
       }
     }

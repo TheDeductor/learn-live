@@ -53,12 +53,12 @@ export function workedPrompt(classLevel: number, lang: LangCode, subject: Subjec
     `Language: ${langInfo(lang).name}. ${languageRule(lang)}`,
     "Return ONLY one JSON object that matches the schema.",
     "- problem: the exact problem you solve, complete with every number, unit and condition, so that someone who sees only this line can solve it. If the student's question is itself a problem, copy it. Otherwise choose one with simple numbers.",
-    "- kind: number, when the answer is one number. integral, for an indefinite integral. function, when the answer is an expression in x alone. proof, for anything else, such as a derivation with several letters.",
+    "- kind: number, when the answer is one number, or two or three numbers such as the roots of an equation. integral, for an indefinite integral. function, when the answer is an expression in x alone. proof, for anything else, such as a derivation with several letters.",
     "- integrand: only for kind integral, the function that is integrated, in the same form as answer.",
-    `- answer: the final answer in ${PLAIN}. Work in the unit you name in the last line. Leave it empty for a proof.`,
+    `- answer: the final answer in ${PLAIN}. Work in the unit you name in the last line. Several numbers stand with a comma between them: 2, 3. Leave it empty for a proof.`,
     "- title: 2 to 5 words.",
     "- lines: 4 to 6 lines, as a teacher writes them. The first line writes what is given. Then the formula, the numbers put in, the working with no jump, and the answer with its unit as the last line. No line is a warning, a comment or a common mistake: say those in say.",
-    "- line: only what is written on the board, at most 34 characters, mostly symbols. Plain text maths: x^2, e^x, 1/2, √x, ∫ x e^x dx. No LaTeX. A long line is split into two lines.",
+    "- line: only what is written on the board, at most 34 characters, mostly symbols. Plain text maths: x^2, e^x, 1/2, √x, ∫ x e^x dx. Everything under a root or below a division line stands in brackets: 2π√(L/g), 1/(2π√(LC)). No LaTeX. A long line is split into two lines.",
     "- note: why this line is allowed, at most 5 words and 34 characters.",
     "- say: the exact words the teacher speaks while writing the line: 1 or 2 short, kind sentences, 60 to 140 characters. Say what is done and why, never only read the line out.",
     "- Work the whole sum out carefully before you write. Every number in line, say and answer must agree.",
@@ -69,10 +69,16 @@ export const SOLVE_PROMPT = [
   "You are an examiner. Solve the problem alone and carefully.",
   "Return ONLY one JSON object that matches the schema.",
   "- working: your short working.",
-  `- answer: the final answer in ${PLAIN}. For a number, use the unit that the problem or answer_unit asks for.`,
+  `- answer: the final answer in ${PLAIN}. For a number, use the unit that the problem or answer_unit asks for. If the problem has several answers, write all of them with commas between them.`,
 ].join("\n");
 
 const clean = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
+
+/** One to three answers, smallest first: "2, 3" for the roots of an equation. */
+function numbersIn(answer: string): number[] | null {
+  const values = answer.replace(/(\d),(\d{3})(?!\d)/g, "$1$2").split(/[,;]|\b(?:or|and)\b/).map((part) => safeEvalNumber(part.replace(/^\s*[a-z]\w?\s*=/i, "").trim()));
+  return values.length <= 3 && values.every((v) => v !== null) ? values.sort((a, b) => a - b) : null;
+}
 
 export function normalizeWorked(raw: Record<string, unknown> | null): { worked: Worked | null; errors: string[] } {
   if (!raw) return { worked: null, errors: ["Reply was not a JSON object."] };
@@ -88,7 +94,7 @@ export function normalizeWorked(raw: Record<string, unknown> | null): { worked: 
   const errors: string[] = [];
   if (!problem) errors.push("problem must be the exact problem");
   if (lines.length !== list.length || lines.length < 3 || lines.length > 6) errors.push("lines must have 4 to 6 entries, each with line and say");
-  if (kind === "number" && safeEvalNumber(worked.answer) === null) errors.push(`answer "${worked.answer}" is not one number in plain maths`);
+  if (kind === "number" && !numbersIn(worked.answer)) errors.push(`answer "${worked.answer}" is not a number in plain maths`);
   if ((kind === "integral" || kind === "function") && !safeCompile(worked.answer, ["x"])) errors.push(`answer "${worked.answer}" is not plain maths in x`);
   if (kind === "integral" && !safeCompile(worked.integrand, ["x"])) errors.push("integrand is missing or not plain maths in x");
   return errors.length ? { worked: null, errors } : { worked, errors };
@@ -113,9 +119,13 @@ export function slipsIn(w: Worked): string[] {
 export const unitOf = (w: Worked) =>
   w.kind === "number" ? (w.lines[w.lines.length - 1].line.replace(/\s*[x×*]\s*10\s*\^?\s*[-−]?\d+/g, "").match(/[\d)]\s*([\p{L}°%][^=]*)$/u)?.[1] ?? "").trim() : "";
 
-export const sameAnswer = (w: Worked, other: string) =>
+export function sameAnswer(w: Worked, other: string): boolean {
   // Two right integrals can differ by a constant, so the second one is also tested by its derivative.
-  w.kind === "integral" ? checkAntiderivative(w.integrand, other).ok : answersAgree(w.answer, other);
+  if (w.kind === "integral") return checkAntiderivative(w.integrand, other).ok;
+  if (w.kind !== "number") return answersAgree(w.answer, other);
+  const [mine, theirs] = [numbersIn(w.answer), numbersIn(other)];
+  return Boolean(mine && theirs && mine.length === theirs.length && mine.every((v, i) => answersAgree(String(v), String(theirs[i]))));
+}
 
 /** The working as a scene for lib/layout.ts. Every line comes with its own spoken step. */
 export const workedScene = (w: Worked): Record<string, unknown> => ({

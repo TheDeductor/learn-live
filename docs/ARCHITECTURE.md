@@ -59,6 +59,27 @@ flowchart TD
 
 If a live lesson cannot start and the same doubt has been recorded, the recording opens by itself.
 
+## Lessons in parts
+
+A hard question in Classes 10 to 12 does not fit on one board. It becomes two to four parts, and each part is a normal lesson from board to check question. Doubts, voice, notes, the quiz and all four languages work as in any other lesson.
+
+1. **How hard is it?** While the student answers the first question, `/api/senior/outline` ranks the question and splits it. A short or easy question, such as "What is torque?", stays one lesson. The ranking comes from the model, and a list of topics in `lib/senior/topics.ts` corrects it.
+2. **Each part has one kind of board:**
+
+| Kind | Made by | How it is checked |
+|---|---|---|
+| `drawing` | `/api/lesson`, with the plan of that part | The same checks as every drawing |
+| `graph` | `/api/senior/part`. The model gives equations, and `lib/senior/plot.ts` plots them | Only safe maths is read, and nothing is run as code |
+| `worked` | `/api/senior/part`, one line of working per step | Each line is recalculated where it can be, then the model solves the problem again without seeing the first answer |
+
+3. **The check question** of a part comes from `/api/quiz`, which solves each question twice. After a wrong answer the teacher explains it another way and offers a new question.
+4. **The next part** is drawn while the student is still on this one.
+5. **After the last part** come the usual quiz, exam answer, teach-back and notes, about the whole question.
+
+The notebook lists the parts and the symbols they share. It says when the two solutions of a working agree, and warns when they do not. A proof has no single answer to compare, so it shows neither message.
+
+If the split fails, the student gets one normal lesson. The student can also choose "Teach it in one drawing", or "Teach it in more detail" after a normal lesson.
+
 ## Judging the student's idea
 
 Sarvam Prism returns a probability for each verdict. `lib/judge.ts` applies these rules in order:
@@ -176,6 +197,8 @@ lib/
   prompts.ts, schemas.ts   What the models are told, and how they must answer
   plan.ts, judge.ts        Checks a plan, decides a verdict
   scene.ts, layout.ts, boards.ts, ink.ts, svg.ts   From a scene to a safe drawing
+  senior/                  Lessons in parts: ranking, parts, graphs, worked solutions
+  drawing.ts               One drawing from a scene, with its checks
   figures.ts, icons.ts, pictures.json   Ready pictures
   photoSearch.ts, photoLibrary.ts, pinned.ts   Photos
   speech.ts, aloud.ts, gate.ts, mouth.ts   Voice

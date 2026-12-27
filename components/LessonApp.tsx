@@ -1650,7 +1650,12 @@ export default function LessonApp() {
     if (recap) return;
     askedRef.current = c.checks.flatMap((list) => list?.map((q) => q.question) ?? []);
     quizReadyRef.current = fetchQuiz(whole).catch(() => null);
-    void writeRecap(whole, `The student has finished all parts of the lesson: ${c.outline.parts.map((x) => x.title).join(", ")}. Give a two-line recap of the main idea in very simple words. Start with a kind word.`);
+    // The recap repeats what was taught. On its own the model once added that a big swing changes nothing.
+    const taught = c.boards.flatMap((b) => (b?.drawing.kind === "svg" ? b.drawing.steps.slice(-2).map((s) => s.caption) : b?.drawing.captions.slice(-2) ?? []));
+    void writeRecap(
+      whole,
+      `The student has finished all parts of the lesson: ${c.outline.parts.map((x) => x.title).join(", ")}. The teacher ended the parts with these words: "${taught.join(" ").slice(0, 1200)}" Give a two-line recap of the main idea in very simple words. Start with a kind word. Use only what the teacher said, and add no other claim, limit or exception.`,
+    );
   }
 
   function newQuestion() {

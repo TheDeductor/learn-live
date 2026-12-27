@@ -65,5 +65,5 @@ export function nextPart(c: Course): number | null {
   return at >= 0 ? at : null;
 }
 
-/** A part can be opened once its drawing has been shown. */
-export const canOpen = (c: Course, at: number) => at === c.at || c.marks[at] !== null;
+/** A part can be opened once it, or the part before it, has been answered. So a student who goes back can go on again. */
+export const canOpen = (c: Course, at: number) => at === c.at || c.marks[at] !== null || (at > 0 && c.marks[at - 1] !== null);
