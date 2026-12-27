@@ -793,6 +793,8 @@ export default function LessonApp() {
     setQuietEnd(false);
   }, [closeAsk, changeCourse]);
 
+  // The buttons that send something have their own keys. Without one, React turned "Change topic" into "Start lesson"
+  // in the middle of the click, and the browser sent the same question again.
   const resetLesson = useCallback(
     (keepTopic = false) => {
       runId.current += 1;
@@ -830,7 +832,11 @@ export default function LessonApp() {
         setTopic("");
         clearSavedLesson();
       }
-      window.setTimeout(() => topicRef.current?.focus(), 0);
+      window.setTimeout(() => {
+        topicRef.current?.focus();
+        // The old question stays, selected, so typing replaces it.
+        if (keepTopic) topicRef.current?.select();
+      }, 0);
     },
     [clearPractice, pageText, stopDocPolling, stopStepPlayback],
   );
@@ -2564,7 +2570,7 @@ export default function LessonApp() {
             <span className={styles.trayHint}>{t.uploadHint}</span>
           )}
         </div>
-        <button type="submit" className={styles.btnPrimary}>
+        <button key="start" type="submit" className={styles.btnPrimary}>
           {t.start}
           <NextIcon />
         </button>
@@ -2680,6 +2686,7 @@ export default function LessonApp() {
         <>
         {replayButton}
         <button
+          key="change-topic"
           type="button"
           className={`${styles.btnPrimary} ${styles.trayEnd}`}
           onClick={() => resetLesson(true)}
@@ -2737,7 +2744,7 @@ export default function LessonApp() {
         {errorLine}
         {consentLine}
         <div className={styles.actions}>
-          <button type="submit" className={styles.btnPrimary}>
+          <button key="answer" type="submit" className={styles.btnPrimary}>
             {t.sendAnswer}
             <Icon name="send" />
           </button>
@@ -2911,7 +2918,7 @@ export default function LessonApp() {
         {errorLine}
         {consentLine}
         <div className={styles.actions}>
-          <button type="submit" className={styles.btnPrimary} disabled={marking}>
+          <button key="teachback" type="submit" className={styles.btnPrimary} disabled={marking}>
             {marking ? t.teachReading : t.teachSend}
           </button>
           <MicButton
@@ -2989,7 +2996,7 @@ export default function LessonApp() {
         {errorLine}
         {consentLine}
         <div className={styles.actions}>
-          <button type="submit" className={styles.btnPrimary} disabled={marking}>
+          <button key="exam" type="submit" className={styles.btnPrimary} disabled={marking}>
             {marking ? t.examReading : t.examSend}
           </button>
           <MicButton
@@ -3309,7 +3316,7 @@ export default function LessonApp() {
         {errorLine}
         {consentLine}
         <div className={styles.actions}>
-          <button type="submit" className={styles.btnPrimary} disabled={asking}>
+          <button key="ask" type="submit" className={styles.btnPrimary} disabled={asking}>
             {asking ? t.thinkingShort : t.ask}
           </button>
           <MicButton
