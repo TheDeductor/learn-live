@@ -21,6 +21,7 @@ export function planSystemPrompt(classLevel: number, lang: LangCode, chosen: Sub
     "- topic: the student's topic or doubt in one short line.",
     "- school_topic: true if this is a school subject you can teach. false for anything else.",
     `- subject: the subject this doubt belongs to. This class studies: ${subjectsForClass(classLevel).join(", ")}. Use one of these.`,
+    "- Simple must still be true. Never explain a word with a false everyday stand-in: water vapour is water as a gas we cannot see, not smoke or steam from a fire.",
     "- key_points: 2 to 5 correct ideas the student must understand. Short sentences.",
     "- ask_first: if school_topic is true, one friendly question that asks what the student already knows or thinks. If school_topic is false, a kind one-line reply that you can only help with school topics. One sentence.",
     '- common_misconceptions: 2 to 5 wrong ideas that students of this class really hold about this topic. id: short snake_case key (letters, digits, underscore; never "none"). desc: one clear sentence.',

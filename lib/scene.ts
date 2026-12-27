@@ -259,6 +259,27 @@ export function normalizeScene(
     });
   }
 
+  // The same thing drawn twice ("Body cells" at both ends of a loop) is one thing the arrows come back to.
+  if (layout === "flow" || layout === "cycle" || layout === "hub") {
+    const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+    for (const it of [...items]) {
+      const first = items.find((o) => same(o.label, it.label));
+      if (!first || first === it || items.length <= 3) continue;
+      items.splice(items.indexOf(it), 1);
+      ids.delete(it.id);
+      first.step = Math.min(first.step, it.step);
+      for (const l of links) {
+        if (l.from === it.id) l.from = first.id;
+        if (l.to === it.id) l.to = first.id;
+      }
+      for (const s of steps) if (s.highlight === it.id) s.highlight = first.id;
+    }
+    for (let i = links.length - 1; i >= 0; i--) {
+      const l = links[i];
+      if (l.from === l.to || links.findIndex((o) => o.from === l.from && o.to === l.to) < i) links.splice(i, 1);
+    }
+  }
+
   // One thing with three or more arrows belongs in the middle, or the arrows cross.
   let shape = layout;
   if (layout === "flow" && items.length >= 4 && items.length <= 7) {

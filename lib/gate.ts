@@ -4,6 +4,7 @@ const START_MS = 220;
 const QUIET_MS = 1200;
 export const LONGEST_MS = 25_000;
 const LOWEST = 0.012;
+const LEARN_MS = 900;
 
 export type GateEvent = "start" | "stop" | null;
 
@@ -13,13 +14,31 @@ export class SpeechGate {
   private loudFor = 0;
   private quietFor = 0;
   private openFor = 0;
+  /** The teacher's voice as the microphone hears it, measured at the start of each clip. */
+  private leak = 0;
+  private teacherFor = 0;
+  private caution = 1;
   open = false;
 
   /** `level` is the loudness (0 to 1) of the last `ms`. The teacher's own voice leaks into the microphone, so it must be beaten clearly. */
   push(level: number, ms: number, teacherTalking = false): GateEvent {
-    const line = Math.max(LOWEST, this.room * 3) * (teacherTalking && !this.open ? 2.4 : 1);
+    const quiet = Math.max(LOWEST, this.room * 3);
+    if (!teacherTalking) this.teacherFor = 0;
+    else if (!this.open) {
+      if (this.teacherFor === 0) this.leak = 0;
+      this.teacherFor += ms;
+      if (this.teacherFor < LEARN_MS) {
+        this.leak = Math.max(this.leak, level);
+        return null;
+      }
+    }
+    const line = teacherTalking && !this.open ? Math.max(quiet * 2.4, this.leak * 1.6) * this.caution : quiet;
     if (!this.open) {
       if (level < line) {
+        if (teacherTalking) {
+          this.loudFor = Math.max(0, this.loudFor - ms / 2);
+          return null;
+        }
         // Falls quickly, rises slowly: one cough does not make the room "loud".
         this.room += (level - this.room) * (level < this.room ? 0.2 : 0.02);
         this.loudFor = Math.max(0, this.loudFor - ms / 2);
@@ -39,12 +58,29 @@ export class SpeechGate {
     return "stop";
   }
 
+  /** The teacher was taken for the student: from now on, more is needed to interrupt. */
+  mistaken() {
+    this.caution = Math.min(6, this.caution * 1.7);
+  }
+
   reset() {
     this.open = false;
     this.loudFor = 0;
     this.quietFor = 0;
     this.openFor = 0;
   }
+}
+
+const pairs = (text: string) => {
+  const words = text.toLowerCase().split(/\s+/).map((w) => w.replace(/[^\p{L}\p{M}\p{N}]/gu, "")).filter(Boolean);
+  return words.length < 2 ? words : words.slice(1).map((w, i) => `${words[i]} ${w}`);
+};
+
+/** True when the microphone only picked up the teacher: most word pairs heard are the ones just spoken. */
+export function isEcho(heard: string, spoken: string): boolean {
+  const said = new Set(pairs(spoken));
+  const got = pairs(heard);
+  return got.length > 0 && said.size > 0 && got.filter((p) => said.has(p)).length / got.length >= 0.6;
 }
 
 export function loudness(samples: Float32Array): number {

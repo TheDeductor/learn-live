@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { loudness, SpeechGate, toWav } from "@/lib/gate";
+import { isEcho, loudness, SpeechGate, toWav } from "@/lib/gate";
 import { getWavDurationSeconds } from "@/lib/speech";
 
 /** Feeds 20 ms blocks and returns when the gate opened and closed. */
@@ -31,7 +31,7 @@ describe("SpeechGate", () => {
     expect(run(new SpeechGate(), [[0.002, 500], [0.02, 3000]], true)).toEqual([]);
   });
   it("still hears the student over the teacher", () => {
-    expect(run(new SpeechGate(), [[0.002, 500], [0.08, 600]], true).map(([e]) => e)).toEqual(["start"]);
+    expect(run(new SpeechGate(), [[0.002, 1000], [0.08, 600]], true).map(([e]) => e)).toEqual(["start"]);
   });
   it("never records without end", () => {
     expect(run(new SpeechGate(), [[0.1, 26_000]]).map(([e]) => e).slice(0, 2)).toEqual(["start", "stop"]);
@@ -44,4 +44,22 @@ it("writes a 16 kHz WAV of the right length", () => {
   const wav = new Uint8Array(toWav([second.slice(0, 20_000), second.slice(20_000)], 48_000));
   expect(getWavDurationSeconds(wav)).toBeCloseTo(1, 2);
   expect(new DataView(wav.buffer).getUint32(24, true)).toBe(16_000);
+});
+
+it("learns how loud the teacher is in the microphone and still hears a louder student", () => {
+  const gate = new SpeechGate();
+  expect(run(gate, [[0.002, 1000]])).toEqual([]);
+  expect(run(gate, [[0.06, 4000]], true)).toEqual([]);
+  expect(run(gate, [[0.14, 500]], true).map(([e]) => e)).toEqual(["start"]);
+  gate.reset();
+  gate.mistaken();
+  gate.mistaken();
+  expect(run(gate, [[0.06, 1000], [0.14, 2000]], true)).toEqual([]);
+});
+
+it("tells the teacher's own words from a question about them", () => {
+  const said = "The switch must be closed so the path is complete. Then current can flow.";
+  expect(isEcho("the switch must be closed so the path is", said)).toBe(true);
+  expect(isEcho("Why must the switch be closed?", said)).toBe(false);
+  expect(isEcho("anything", "")).toBe(false);
 });

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { loudness, SpeechGate, toWav } from "@/lib/gate";
+import { isEcho, loudness, SpeechGate, toWav } from "@/lib/gate";
 import type { LangCode } from "@/lib/langs";
 import { errorKeyFor, type ErrorKey } from "@/lib/strings";
 
@@ -14,6 +14,8 @@ type Options = {
   teacherTalking: boolean;
   lang: LangCode;
   keyterms: string[];
+  /** What the teacher is saying, to tell it apart from the student. Empty when silent. */
+  spoken: string;
   onStart: () => void;
   onWords: (text: string) => void;
   /** It was only a noise, or the words were not clear. */
@@ -68,6 +70,7 @@ export function useHandsFree(options: Options): HandsState {
     const gate = new SpeechGate();
     let kept: Float32Array[] = [];
     let reading = false;
+    let spokenOver = "";
 
     const finish = async (chunks: Float32Array[], rate: number) => {
       reading = true;
@@ -83,7 +86,10 @@ export function useHandsFree(options: Options): HandsState {
       reading = false;
       if (closed) return;
       setState("ready");
-      if (text) latest.current.onWords(text);
+      if (text && isEcho(text, spokenOver)) {
+        gate.mistaken();
+        latest.current.onNothing();
+      } else if (text) latest.current.onWords(text);
       else latest.current.onNothing();
     };
 
@@ -113,6 +119,7 @@ export function useHandsFree(options: Options): HandsState {
           const heard = gate.push(loudness(e.data), ms, latest.current.teacherTalking);
           if (heard === "start") {
             setState("hearing");
+            spokenOver = latest.current.spoken;
             latest.current.onStart();
           } else if (heard === "stop") {
             const said = kept;

@@ -191,3 +191,20 @@ describe("fraction bars", () => {
     expect(bars("2/3", 4, 3)).toContain("not 2/3");
   });
 });
+
+it("draws a thing that appears twice only once, with the arrow coming back to it", () => {
+  const item = (id: string, label: string, step: number) => ({ id, label, step, color: "blue" });
+  const { scene } = normalizeScene(
+    {
+      layout: "cycle",
+      title: "Loop",
+      items: [item("body", "Body cells", 1), item("right", "Right heart", 1), item("lungs", "Lungs", 2), item("again", "body cells", 3)],
+      links: [["body", "right"], ["right", "lungs"], ["lungs", "again"], ["again", "body"]].map(([from, to]) => ({ from, to, step: 1, color: "blue", marker: "normal" })),
+      steps: [1, 2, 3].map((n) => ({ caption: `s${n}`, highlight: n === 3 ? "again" : "" })),
+    },
+    { fixExpected: false, stepsMin: 3, stepsMax: 6 },
+  );
+  expect(scene?.items.map((i) => i.id)).toEqual(["body", "right", "lungs"]);
+  expect(scene?.links.map((l) => `${l.from}-${l.to}`)).toEqual(["body-right", "right-lungs", "lungs-body"]);
+  expect(scene?.steps[2].highlight).toBe("body");
+});

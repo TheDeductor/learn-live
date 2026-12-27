@@ -1620,6 +1620,7 @@ export default function LessonApp() {
     on: handsOn && consent,
     paused: listening || asking || marking || !(canAsk || phase === "collect" || (phase === "teach" && !teachback)),
     teacherTalking: audioState === "playing",
+    spoken: audioState !== "playing" ? "" : phase === "board" && !askOpen ? stepCaptionAt(drawing, step) : spokenLine,
     lang,
     keyterms,
     onStart: () => {
@@ -2163,7 +2164,7 @@ export default function LessonApp() {
           <>
             <p className={styles.showAsk}>{pointNow.question}</p>
             <p className={showing.said ? styles.showSaid : styles.hint} role="status">
-              {showing.said ?? t.showHow}
+              {showing.said ?? (byName ? t.showNamesHow : t.showHow)}
             </p>
           </>
         )}
@@ -2321,12 +2322,6 @@ export default function LessonApp() {
             {t.right}
           </h2>
           <p>{plan.check.why}</p>
-          <div className={styles.recap}>
-            <h3 className={styles.label}>{t.remember}</h3>
-            <p className={styles.recapText} aria-live="polite">
-              {recap ?? t.recapWait}
-            </p>
-          </div>
           <div className={styles.actions}>
             <button type="button" className={styles.btnPrimary} onClick={startQuiz} disabled={quizLoading}>
               {quizLoading ? t.writingQuiz : t.practise}
@@ -2334,6 +2329,12 @@ export default function LessonApp() {
             <button type="button" className={styles.btnGhost} onClick={startTeaching}>
               {t.teachBack}
             </button>
+          </div>
+          <div className={styles.recap}>
+            <h3 className={styles.label}>{t.remember}</h3>
+            <p className={styles.recapText} aria-live="polite">
+              {recap ?? t.recapWait}
+            </p>
           </div>
           {errorLine}
           <div className={styles.again}>
