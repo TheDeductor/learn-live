@@ -26,7 +26,7 @@ export default function ClickInk() {
             { opacity: 1, strokeDashoffset: 0, offset: 0.7 },
             { opacity: 0, strokeDashoffset: -1 },
           ],
-          { duration: 420 + i * 25, easing: "cubic-bezier(0.2, 0.6, 0.2, 1)" },
+          { duration: 420 + i * 25, easing: "linear" },
         ),
       );
     };
