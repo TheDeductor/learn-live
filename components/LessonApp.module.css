@@ -1986,6 +1986,147 @@
   display: none;
 }
 
+/* A lesson on a phone: one row on top, and the board takes what that gives back. Its size stays the same to the end. */
+@media (max-width: 560px) and (min-height: 600px) {
+  .topbar:has(.stages) {
+    flex-wrap: nowrap;
+    height: 62px;
+    min-height: 0;
+  }
+
+  .topbar:has(.stages) .brand {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .topbar:has(.stages) {
+    column-gap: 10px;
+  }
+
+  .topbar .lessonInfo > button {
+    padding-inline: 12px;
+  }
+
+  .topbar .stages {
+    order: 0;
+    flex: 1 1 0;
+    justify-content: flex-start;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .stages li {
+    flex: none;
+    white-space: nowrap;
+  }
+
+  /* The other steps are dots: filled when done, open when still to come. */
+  .stages li:not([aria-current]) {
+    width: 10px;
+    height: 10px;
+    padding: 0;
+    overflow: hidden;
+    border: 2px solid var(--ink-soft);
+    border-radius: 55% 45% 52% 48%;
+    font-size: 0;
+  }
+
+  .stages .stagePast:not([aria-current]) {
+    border-color: var(--blue);
+    background: var(--blue);
+  }
+
+  .stages .stageNow {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    font-size: 14px;
+    text-overflow: ellipsis;
+  }
+
+  .topbar:has(.stages) .lessonInfo {
+    flex: none;
+    gap: 10px;
+  }
+
+  .main:not(.mainStart) .boardArea {
+    height: 65%;
+  }
+
+  .main:not(.mainStart) .panel {
+    gap: 10px;
+    padding-block: 12px;
+  }
+}
+
+/* Short phones: the words that only explain make room for the drawing. */
+@media (max-width: 560px) and (min-height: 600px) and (max-height: 740px) {
+  .main:not(.mainStart) .boardArea {
+    height: 67%;
+  }
+
+  .main:not(.mainStart) .panelTitle {
+    font-size: var(--t-lg);
+  }
+
+  .aside,
+  .panelTitle + .hint {
+    display: none;
+  }
+
+  .mainStart .boardArea {
+    height: 72%;
+  }
+
+  .mainStart .askTitle {
+    font-size: 23px;
+  }
+
+  .mainStart .greeting span {
+    display: none;
+  }
+
+  .mainStart .greeting strong {
+    font-size: 19px;
+  }
+
+  /* The teacher stands beside the words instead of under them. */
+  .mainStart .teacherSpot {
+    flex: 1 1 0;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+  }
+
+  .mainStart .teacherSpot .greeting {
+    display: flex;
+    flex: 0 1 auto;
+    margin: 0;
+  }
+
+  .mainStart .greeting::after {
+    top: calc(50% - 9px);
+    right: -11px;
+    bottom: auto;
+    left: auto;
+    transform: rotate(-45deg);
+  }
+
+  .mainStart .teacherSpot .teacherButton {
+    display: block;
+    flex: 0 0 96px;
+    height: 100%;
+  }
+
+  .mainStart .panel {
+    padding-block: 10px 6px;
+  }
+}
+
 @media (max-width: 1500px) {
   :global(:root[data-large]) .stages li:not([aria-current]) {
     display: none;

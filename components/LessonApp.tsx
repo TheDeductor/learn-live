@@ -2479,7 +2479,7 @@ export default function LessonApp() {
       ) : verdict === "misconception" ? (
         <>
           <h2 className={`${styles.panelTitle} ${styles.textRed}`}>{t.fixTitle}</h2>
-          <p>{t.fixNote}</p>
+          <p className={styles.aside}>{t.fixNote}</p>
           <div>
             <p className={styles.label}>{t.youSaid}</p>
             <p className={`${styles.quote} ${styles.quoteFix}`}>{lastAnswer}</p>
@@ -2488,17 +2488,17 @@ export default function LessonApp() {
       ) : verdict === "correct" ? (
         <>
           <h2 className={`${styles.panelTitle} ${styles.textGreen}`}>{t.gotIt}</h2>
-          <p>{t.gotItNote}</p>
+          <p className={styles.aside}>{t.gotItNote}</p>
         </>
       ) : verdict === "partial" ? (
         <>
           <h2 className={styles.panelTitle}>{t.goodStart}</h2>
-          <p>{t.goodStartNote}</p>
+          <p className={styles.aside}>{t.goodStartNote}</p>
         </>
       ) : (
         <>
           <h2 className={styles.panelTitle}>{t.together}</h2>
-          <p>{t.togetherNote}</p>
+          <p className={styles.aside}>{t.togetherNote}</p>
         </>
       );
   } else if (phase === "show" && pointNow && drawing?.kind === "svg") {

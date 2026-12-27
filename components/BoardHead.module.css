@@ -120,3 +120,14 @@
     margin: 0 0 12pt;
   }
 }
+
+/* On a short phone the drawing needs this row more. The class can still be picked before a lesson. */
+@media (max-width: 560px) and (min-height: 600px) and (max-height: 740px) {
+  .head:not(:has(.pick)) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
