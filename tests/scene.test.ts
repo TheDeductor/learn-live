@@ -382,7 +382,7 @@ describe("boards that are not boxes and arrows", () => {
     expect(fit("Image (real, inverted and larger than the object)", 60, 15, 2).lines.join(" ")).toBe("Image");
     expect(fit("Focus (F)", 90, 15, 2).lines.join(" ")).toBe("Focus (F)");
     expect(["గాజు దిమ్మ గుండా కాంతి ఎలా వెళ్తుంది?", "A ball is thrown straight up at 20 m/s", "Explain the photoelectric effect", "Compare SN1 and SN2", "SN2 வினை", "SN1: Carbocation"].map(bestFigure)).toEqual(["glass_slab", "ball_thrown_up", "photoelectric_effect", null, "sn2_attack", "sn1_steps"]);
-    expect(["Why do onion prices rise when the crop fails?", "పంట దెబ్బతింటే ఉల్లి ధర ఎందుకు పెరుగుతుంది?", "Why does the price of umbrellas rise in the rainy season?", "Demand shifts right", "பருவ காலங்கள் ஏன் மாறுகின்றன?", "Why do we have seasons?", "वर्षा ऋतु में छाते महँगे क्यों?"].map(bestFigure)).toEqual(["supply_falls", "supply_falls", null, null, "seasons", "seasons", null]);
+    expect(["Why do onion prices rise when the crop fails?", "పంట దెబ్బతింటే ఉల్లి ధర ఎందుకు పెరుగుతుంది?", "Why does the price of umbrellas rise in the rainy season?", "Demand shifts right", "Law of demand", "பருவ காலங்கள் ஏன் மாறுகின்றன?", "Why do we have seasons?", "वर्षा ऋतु में छाते महँगे क्यों?"].map(bestFigure)).toEqual(["supply_falls", "supply_falls", null, "demand_rises", null, "seasons", "seasons", null]);
   });
 
   it("refuses a market whose curves slope the wrong way", () => {

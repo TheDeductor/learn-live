@@ -337,7 +337,7 @@ export function normalizeScene(
   if (layout === "graph") {
     // A market with its curves the wrong way round teaches the opposite of the law.
     const demand = /\bdemand\b|मांग|माँग|డిమాండ్|தேவை/i;
-    const supply = /\bsupply\b|आपूर्ति|पूर्ति|సరఫరా|సప్లై|அளிப்பு|வழங்கல்/i;
+    const supply = /\bsupply\b|आपूर्ति|पूर्ति|సరఫరా|సప్లై|அளிப்பு|வழங்கல்|விநியோக/i;
     for (const { label, points } of items) {
       const [isDemand, isSupply] = [demand.test(label), supply.test(label)];
       if (points.length < 2 || isDemand === isSupply) continue;
@@ -358,7 +358,7 @@ export function normalizeScene(
     }
   }
   if (layout === "graph" && !formula && !items.some((it) => it.points.length > 1)) {
-    errors.push('graph: at least one item needs 2 or more "points"');
+    errors.push('graph: no curve can be drawn. Give at least one item 2 or more "points" [x, y] from 0 to 100, or an "expr" in the letter x together with "x_range"');
   }
 
   if (layout === "geometry") {

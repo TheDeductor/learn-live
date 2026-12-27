@@ -556,6 +556,19 @@ export const FIGURES = {
     ],
     parts: { velocity_up: [22, 70], slowing_down: [22, 42], highest_point: [50, 5.5], gravity: [50, 24], speeding_up: [78, 58], ground: [92, 94], ball: [30, 88] },
   },
+  // Demand moves right, supply stays. The meeting point moves up and to the right: a higher price, a larger amount.
+  demand_rises: {
+    paths: [
+      p("M 10 6 L 10 92 L 96 92 M 7 11 L 10 6 L 13 11 M 91 89 L 96 92 L 91 95", "grey", "thick"),
+      p("M 24 86 L 86 24", "green", "thick"),
+      p("M 16 36 L 66 86", "blue", "thick"),
+      p("M 28 18 L 92 82", "orange", "thick"),
+      p(`${dashes(45, 65, 10, 65, 6)} ${dashes(45, 65, 45, 92, 5)} ${dashes(60, 50, 10, 50, 9)} ${dashes(60, 50, 60, 92, 7)}`, "grey"),
+      p("M 26 40 L 47 40 M 42.2 37.4 L 47 40 L 42.2 42.6", "red", "thick"),
+      p(`${oval(45, 65, 2)} ${oval(60, 50, 2)}`, "purple", "normal", true),
+    ],
+    parts: { supply: [82, 28], old_demand: [62, 82], new_demand: [88, 78], old_price: [10, 65], new_price: [10, 50], old_meeting_point: [45, 65], new_meeting_point: [60, 50], shift_right: [36, 40] },
+  },
   // Supply moves left, demand stays. The meeting point moves up and to the left: a higher price, a smaller amount.
   supply_falls: {
     paths: [
@@ -797,6 +810,7 @@ const BEST: [RegExp, FigureName][] = [
   [/\bball\b.*\bthrown (?:straight |vertically )?up/i, "ball_thrown_up"],
   [/^(?!.*\bSN_?1).*\bSN_?2/i, "sn2_attack"],
   [/^(?!.*\bSN_?2).*\bSN_?1/i, "sn1_steps"],
+  [/^(?!.*\b(?:supply shifts|law of)\b).*(?:\bdemand (?:rises|rose|grows|increases|shifts right|shifts to the right)|\b(?:rise|increase|growth) in demand)|(?:मांग|माँग) (?:में वृद्धि|बढ़)|డిమాండ్ పెరు|தேவை (?:அதிகரி|உயர்)/i, "demand_rises"],
   [/^(?!.*\b(?:demand|rises in supply)\b).*(?:\b(?:crop|harvest)s?\b.*\b(?:fail|damage|bad|poor)|\b(?:bad|poor|failed) (?:crop|harvest)|\bsupply (?:falls|fell|drops|shifts left|decreases)|\b(?:fall|drop|decrease) in supply)|पूर्ति (?:में कमी|घट)|आपूर्ति (?:में कमी|घट)|సప్లై తగ్|సరఫరా తగ్|పంట దెబ్బ|அளிப்பு குறை|வழங்கல் குறை|விளைச்சல் குறை/i, "supply_falls"],
   [/\bangles? sum\b.*\btriangle|\btriangle\b.*\b(?:angles? sum|180)|\b(?:sum of|angles (?:of|in)) .*\btriangle|त्रिभुज.*कोण.*(?:योग|180)|త్రిభుజ.*కోణా.*(?:మొత్తం|180)|முக்கோண.*கோண.*(?:கூடுதல்|180)/i, "triangle_angles"],
   [/\bglass slab\b|(?:काँच|कांच).*(?:स्लैब|पट्टिका)|గాజు.*(?:దిమ్మ|పలక|స్లాబ్)|கண்ணாடி.*(?:பாளம்|கட்டி|பலகை)/i, "glass_slab"],
@@ -819,6 +833,7 @@ const ABOUT: Partial<Record<FigureName, RegExp>> = {
   photoelectric_effect: /photoelectric|photon|work function|threshold/i,
   ball_thrown_up: /thrown|upward|free fall|gravity/i,
   supply_falls: /supply|price|demand/i,
+  demand_rises: /supply|price|demand/i,
   sn2_attack: /\bsn_?\s?2|nucleophil|substitution/i,
   sn1_steps: /\bsn_?\s?1|nucleophil|substitution|carbocation/i,
   glass_slab: /slab|refract/i,
