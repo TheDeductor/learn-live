@@ -391,6 +391,7 @@ export default function Board({ drawing, step, lang = "en-IN", now = null, plain
       <div
         className={current?.fix && line === undefined ? `${styles.captionBar} ${styles.captionFix}` : styles.captionBar}
         data-quiet={quiet || undefined}
+        data-long={words.length > 105 || undefined}
         aria-live="polite"
       >
         <p className={styles.caption}>

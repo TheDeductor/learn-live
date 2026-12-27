@@ -279,3 +279,11 @@
     font-size: 11px;
   }
 }
+
+/* A long explanation is written smaller on a phone, so that the labels on the drawing stay readable. */
+@media (max-width: 560px) and (min-height: 600px) {
+  .captionBar[data-long] {
+    font-size: 14px;
+    line-height: 1.28;
+  }
+}
