@@ -428,6 +428,41 @@ export const FIGURES = {
     ],
     parts: { sunlight: [32, 20], leaf: [36, 42], carbon_dioxide: [93, 52], oxygen: [89, 15], glucose: [71, 49], water: [51, 66], roots: [40, 85], soil: [82, 74] },
   },
+  induction_coil: {
+    paths: [
+      p("M 2 28 L 18 28 L 18 44 L 2 44 Z", "blue", "normal", true),
+      p("M 18 28 L 34 28 L 34 44 L 18 44 Z", "red", "normal", true),
+      p("M 12.5 33 C 8 30.5 6.5 35 10 36 C 13.5 37 12 41.5 7 39.5", "blue"),
+      p("M 23 40 L 23 32 L 29 40 L 29 32", "red"),
+      p("M 8 18 L 30 18 M 25 14.5 L 30 18 L 25 21.5", "orange", "thick"),
+      p("M 36 32 C 42 26 50 25 58 27 M 36 36 L 58 36 M 36 40 C 42 46 50 47 58 45 M 44 24 L 48 26 L 44 29 M 44 33.5 L 48 36 L 44 38.5 M 44 43 L 48 46 L 44 48.5", "green", "fine"),
+      ...[54, 62, 70, 78, 86].map((x) => p(oval(x, 36, 5, 19), "orange")),
+      p("M 54 55 L 54 82 L 60 82 M 86 55 L 86 82 L 80 82", "blue"),
+      p(oval(70, 82, 10), "blue", "thick", true),
+      p("M 63 80 C 66 75 74 75 77 80", "grey", "fine"),
+      p("M 70 88 L 75 78", "red"),
+    ],
+    parts: { magnet: [10, 42], north_pole: [31, 42], motion: [14, 18], field_lines: [42, 46], coil: [70, 18], near_face: [50, 29], wire: [86, 68], galvanometer: [70, 90] },
+  },
+  galvanic_cell: {
+    paths: [
+      p("M 5 58 L 41 58 L 41 93 L 5 93 Z", "grey", "fine", true),
+      p("M 59 58 L 95 58 L 95 93 L 59 93 Z", "blue", "fine", true),
+      p("M 4 46 L 4 90 C 4 93 5 94 8 94 L 38 94 C 41 94 42 93 42 90 L 42 46", "blue", "thick"),
+      p("M 58 46 L 58 90 C 58 93 59 94 62 94 L 92 94 C 95 94 96 93 96 90 L 96 46", "blue", "thick"),
+      p("M 11 30 L 20 30 L 20 84 L 11 84 Z", "grey", "normal", true),
+      p("M 80 30 L 89 30 L 89 84 L 80 84 Z", "orange", "normal", true),
+      p("M 29 80 L 29 46 C 29 37 33 34 40 34 L 60 34 C 67 34 71 37 71 46 L 71 80 L 64 80 L 64 47 C 64 43 62 41 58 41 L 42 41 C 38 41 36 43 36 47 L 36 80 Z", "purple", "normal", true),
+      p("M 15.5 30 L 15.5 13 L 40 13 M 60 13 L 84.5 13 L 84.5 30", "grey"),
+      p(oval(50, 13, 10), "green", "thick", true),
+      p("M 46 9 L 50 18 L 54 9", "green"),
+      p("M 20 7 L 34 7 M 30 4 L 34 7 L 30 10", "red"),
+      p("M 22 66 L 26 70 M 22 74 L 27 76", "grey", "fine"),
+      p(`${oval(27, 72, 1.4)} ${oval(26, 82, 1.4)} ${oval(8, 74, 1.2)}`, "grey", "fine", true),
+      p(`${oval(75, 70, 1.4)} ${oval(76, 86, 1.4)} ${oval(92, 72, 1.4)} ${oval(62, 86, 1.2)}`, "blue", "fine", true),
+    ],
+    parts: { zinc_anode: [12, 50], copper_cathode: [88, 50], salt_bridge: [50, 38], voltmeter: [50, 22], electron_flow: [22, 7], zinc_solution: [10, 88], copper_solution: [91, 88] },
+  },
 } satisfies Record<string, Figure>;
 
 export type FigureName = keyof typeof FIGURES;

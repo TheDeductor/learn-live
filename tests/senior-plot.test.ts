@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { MAX_SCENE_TEXTS, WIDE_W } from "@/lib/ink";
-import { renderGraphSpec } from "@/lib/senior/plot";
+import { isValidGraphSpec, renderGraphSpec as render, type GraphSpec } from "@/lib/senior/plot";
 import { validateSvg } from "@/lib/svg";
+
+/** The teacher's words are the same in every test. */
+type Bare = Omit<GraphSpec, "axesSay" | "readSay" | "curves"> & { curves: Omit<GraphSpec["curves"][number], "say">[] };
+const full = (spec: Bare): GraphSpec => ({ axesSay: "Here are the axes.", readSay: "This is what it shows.", ...spec, curves: spec.curves.map((c) => ({ say: "This is the curve.", ...c })) });
+const renderGraphSpec = (spec: Bare, width?: number) => render(full(spec), width);
 
 function assertValid(svg: string, width = 320) {
   const res = validateSvg(svg, { fixExpected: false, maxTexts: MAX_SCENE_TEXTS, width });
@@ -11,7 +16,7 @@ function assertValid(svg: string, width = 320) {
   return res;
 }
 
-describe("Phase 4: exact GraphSpec plotting engine", () => {
+describe("exact graphs", () => {
   it("plots a parabola with negative quadrant crosshair and marked vertex", () => {
     const plot = renderGraphSpec({
       title: "y = x² - 4x + 3",
@@ -125,5 +130,19 @@ describe("Phase 4: exact GraphSpec plotting engine", () => {
       }),
     ).toBeNull();
   });
-});
 
+  it("gives each curve its own step, and the area the last one", () => {
+    const spec: Bare = { curves: [{ expr: "x^2", label: "y = x^2" }, { expr: "x", label: "y = x" }], x: [-0.5, 1.5], xLabel: "x", yLabel: "y", shade: [0, 1] };
+    expect(renderGraphSpec(spec)!.steps).toHaveLength(4);
+    expect(renderGraphSpec({ ...spec, shade: undefined })!.steps.at(-1)!.caption).toBe("This is the curve. This is what it shows.");
+    expect(renderGraphSpec({ ...spec, shade: undefined, curves: spec.curves.slice(0, 1) })!.steps).toHaveLength(3);
+  });
+
+  it("refuses a graph with broken numbers or no words", () => {
+    const spec = full({ curves: [{ expr: "x", label: "y = x" }], x: [0, 1], xLabel: "x", yLabel: "y" });
+    expect(isValidGraphSpec(spec)).toBe(true);
+    expect(isValidGraphSpec({ ...spec, shade: ["a", 1] })).toBe(false);
+    expect(isValidGraphSpec({ ...spec, readSay: "" })).toBe(false);
+    expect(isValidGraphSpec({ ...spec, mark: [{ label: "top" }] })).toBe(false);
+  });
+});

@@ -1,12 +1,17 @@
-import { clamp, esc, fit, H, HEX, MARGIN, n, overlap, pathSvg, placeLines, TALL_W, textSvg, type Box } from "@/lib/ink";
+import { langInfo, languageRule, type LangCode } from "@/lib/langs";
+import { clamp, esc, fit, H, HEX, inside, MARGIN, n, overlap, pathSvg, placeLines, TALL_W, textSvg, type Box, type Line } from "@/lib/ink";
 import type { Spot } from "@/lib/point";
 import type { SceneColor } from "@/lib/scene";
+import { wholeSentences } from "@/lib/scene";
+import { MAX_CAPTION_CHARS } from "@/lib/svg";
 import { safeCompile } from "./mathcheck";
 
 export type GraphCurve = {
   expr: string;
   label: string;
   color?: SceneColor;
+  /** What the teacher says while drawing it. */
+  say: string;
 };
 
 export type GraphMark = {
@@ -24,7 +29,58 @@ export type GraphSpec = {
   mark?: GraphMark[];
   shade?: [number, number];
   title?: string;
+  /** Said while the axes are drawn. */
+  axesSay: string;
+  /** Said at the end: what the graph shows. */
+  readSay: string;
 };
+
+const string = { type: "string" } as const;
+const pair = { type: "array", items: { type: "number" }, minItems: 2, maxItems: 2 } as const;
+
+export const GRAPH_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["canPlot"],
+  properties: {
+    canPlot: { type: "boolean" },
+    title: string,
+    x: pair,
+    y: pair,
+    xLabel: string,
+    yLabel: string,
+    curves: {
+      type: "array",
+      maxItems: 3,
+      items: { type: "object", additionalProperties: false, required: ["expr", "label", "say"], properties: { expr: string, label: string, say: string } },
+    },
+    mark: {
+      type: "array",
+      maxItems: 3,
+      items: { type: "object", additionalProperties: false, required: ["x", "label", "curve"], properties: { x: { type: "number" }, label: string, curve: { type: "integer", minimum: 0, maximum: 2 } } },
+    },
+    shade: pair,
+    axesSay: string,
+    readSay: string,
+  },
+} as const;
+
+export function graphPrompt(classLevel: number, lang: LangCode): string {
+  return [
+    `You are a Class ${classLevel} teacher in India. You choose what an exact graph on the whiteboard shows. Code calculates every point.`,
+    `Language: ${langInfo(lang).name}. ${languageRule(lang)}`,
+    "Return ONLY one JSON object that matches the schema.",
+    "- canPlot: true only when the part is about exact functions of one variable with known numbers. If it is a sketch without a formula, set canPlot to false and leave everything else out.",
+    "- curves: 1 to 3. expr: the function in x alone, in plain ASCII maths: + - * / ^ ( ) sqrt() sin() cos() tan() exp() ln() log10() abs() pi. Whatever the real variable is, write it as x in expr. label: at most 14 characters, such as y = x^2.",
+    "- x: [from, to], the shortest range that shows every important point with a little room on both sides. y: only when the curve shoots up and needs a limit.",
+    "- xLabel and yLabel: the quantity and its unit, at most 12 characters.",
+    "- mark: up to 3 important points (where curves meet, the highest point, where a curve cuts the axis). x is the exact number, curve is the place of the curve in the list, starting at 0. label: such as (1, 1).",
+    "- shade: [from, to], only when an area matters. With two curves it is the area between them, with one it is the area down to the axis.",
+    "- title: 2 to 5 words.",
+    "- axesSay, say and readSay: the exact words the teacher speaks at each moment: 1 or 2 short, kind sentences, 60 to 140 characters. axesSay, while the axes are drawn, tells what each axis shows and what we are looking for. say explains the shape of that curve and why it is so. readSay tells what the marked points and the shaded area mean.",
+    "- Work out every number before you write it. A point that you mark must lie on its curve.",
+  ].join("\n");
+}
 
 export type PlotOutput = {
   svg: string;
@@ -47,6 +103,9 @@ function fmtTick(v: number): string {
   const clean = Math.abs(v) < 1e-9 ? 0 : Math.round(v * 100) / 100;
   return String(clean).replace("-", "\u2212");
 }
+
+/** A real minus sign, as on the ticks. */
+const minus = (text: string) => text.replace(/-(?=[\d(x])/g, "\u2212");
 
 /** Liang–Barsky clipping of segment (x0,y0)->(x1,y1) strictly inside box `b`. */
 function clipSegment(
@@ -129,15 +188,19 @@ export function isValidGraphSpec(raw: unknown): raw is GraphSpec {
   if (!Array.isArray(r.x) || r.x.length !== 2 || typeof r.x[0] !== "number" || typeof r.x[1] !== "number") return false;
   if (!Number.isFinite(r.x[0]) || !Number.isFinite(r.x[1]) || r.x[1] <= r.x[0]) return false;
   if (typeof r.xLabel !== "string" || typeof r.yLabel !== "string") return false;
-  return r.curves.every(
-    (c) => !!c && typeof c === "object" && typeof (c as Record<string, unknown>).expr === "string" && typeof (c as Record<string, unknown>).label === "string",
-  );
+  const text = (v: unknown) => typeof v === "string" && v.trim().length > 0;
+  if (!text(r.axesSay) || !text(r.readSay)) return false;
+  const twoNumbers = (v: unknown) => v === undefined || (Array.isArray(v) && v.length === 2 && v.every((k) => typeof k === "number" && Number.isFinite(k)));
+  if (!twoNumbers(r.shade) || !twoNumbers(r.y)) return false;
+  const list = (v: unknown): Record<string, unknown>[] => (Array.isArray(v) ? v.filter((x) => !!x && typeof x === "object") : []);
+  if (list(r.mark).some((m) => typeof m.x !== "number" || !text(m.label))) return false;
+  return list(r.curves).length === r.curves.length && list(r.curves).every((c) => text(c.expr) && text(c.label) && text(c.say));
 }
 
 /**
  * Renders an exact mathematical plot SVG (for validateSvg compatibility: no <clipPath>,
  * all path segments geometrically clipped, ticks kept under MAX_SCENE_TEXTS, class="exact"
- * skips inkify() wobble). Returns null on any unsafe/invalid expression so callers can fall back.
+ * skips inkify() wobble). The axes come first, then each curve in a step of its own, then the points and the area. Returns null on any unsafe/invalid expression so callers can fall back.
  */
 export function renderGraphSpec(spec: GraphSpec, W = TALL_W): PlotOutput | null {
   if (!isValidGraphSpec(spec)) return null;
@@ -178,8 +241,8 @@ export function renderGraphSpec(spec: GraphSpec, W = TALL_W): PlotOutput | null 
   const axisY = xMin <= 0 && xMax >= 0 ? toX(0) : plot.x1;
 
   const step1: string[] = [];
-  const step2: string[] = [];
-  const step3: string[] = [];
+  const drawn: string[][] = spec.curves.map(() => []);
+  const last: string[] = [];
   const taken: Box[] = [];
   const spots: Spot[] = [];
 
@@ -267,7 +330,7 @@ export function renderGraphSpec(spec: GraphSpec, W = TALL_W): PlotOutput | null 
       if (topPts.length >= 2 && botPts.length >= 2) {
         const poly = [...topPts, ...botPts.reverse()];
         const d = poly.map(([px, py], i) => `${i ? "L" : "M"} ${n(px)} ${n(py)}`).join(" ") + " Z";
-        step2.push(`<path d="${d}" fill="${HEX.green}" fill-opacity="0.22" stroke="none"/>`);
+        last.push(`<path d="${d}" fill="${HEX.green}" fill-opacity="0.22" stroke="none"/>`);
       }
     }
   }
@@ -343,21 +406,12 @@ export function renderGraphSpec(spec: GraphSpec, W = TALL_W): PlotOutput | null 
     }
 
     if (segs.length) {
-      step2.push(pathSvg(segs.join(" "), color, 2.4));
+      drawn[ci].push(pathSvg(segs.join(" "), color, 2.4));
     }
     if (spotBoxes.length) {
       spots.push({ id: `curve_${ci}`, label: curve.label, boxes: spotBoxes });
     }
 
-    // Place curve label cleanly in a top-right / free corner slot
-    const labelY = plot.y1 + 6 + ci * 16;
-    const cLabel = placeLines(W, fit(curve.label, 96, 11, 1), plot.x2 - 2, labelY, "end");
-    if (cLabel.every((l) => !taken.some((b) => overlap(l.box, b) > 2))) {
-      cLabel.forEach((l) => {
-        step3.push(textSvg(l, color));
-        taken.push(l.box);
-      });
-    }
   });
 
   if (!drewAnySegment) return null;
@@ -370,52 +424,65 @@ export function renderGraphSpec(spec: GraphSpec, W = TALL_W): PlotOutput | null 
     }
   }
 
-  // Optional marked points on curves
-  for (const mark of (spec.mark ?? []).slice(0, 4)) {
-    const ci = clamp(mark.curve ?? 0, 0, compiled.length - 1);
-    const y = compiled[ci]({ x: mark.x });
-    if (!Number.isFinite(y) || mark.x < xMin || mark.x > xMax || y < yMin || y > yMax) continue;
-    const px = toX(mark.x);
-    const py = toY(y);
-    step3.push(pathSvg(`M ${n(px)} ${n(py)} L ${n(px)} ${n(axisX)}`, HEX.grey, 1, ' stroke-dasharray="3 3"'));
-    step3.push(`<circle cx="${n(px)}" cy="${n(py)}" r="3.6" fill="${HEX.purple}"/>`);
-    const mLines = placeLines(W, fit(mark.label, 84, 11, 1), clamp(px + 6, plot.x1, plot.x2 - 42), clamp(py - 16, plot.y1, plot.y2 - 14), "start");
-    if (mLines.every((l) => !taken.some((b) => overlap(l.box, b) > 2))) {
-      mLines.forEach((l) => {
-        step3.push(textSvg(l, HEX.purple));
-        taken.push(l.box);
-      });
-    }
-    spots.push({
-      id: `mark_${Math.round(mark.x * 100)}`,
-      label: mark.label,
-      boxes: [[Math.round(px - 10), Math.round(py - 10), Math.round(px + 10), Math.round(py + 10)]],
+  // Every curve, as board points, so that no label is written across one.
+  const track = series.flatMap((ys) => ys.flatMap((y, i): [number, number][] => (Number.isFinite(y) && y >= yMin && y <= yMax ? [[toX(xs[i]), toY(y)]] : [])));
+  /** The clearest of several places beside a point. Null when all of them are taken. */
+  const beside = (label: { lines: string[]; size: number }, spotsNear: [number, number][]): Line[] | null => {
+    let best: { cost: number; lines: Line[] } | null = null;
+    spotsNear.forEach(([px, py], order) => {
+      for (const [dx, dy, align] of [[8, -20, "start"], [-8, -20, "end"], [8, 5, "start"], [-8, 5, "end"], [0, -24, "middle"], [0, 9, "middle"]] as const) {
+        const lines = placeLines(W, label, px + dx, py + dy, align);
+        const { box } = lines[0];
+        if (box.x1 < plot.x1 - 2 || box.x2 > W - 6 || box.y1 < plot.y1 - 4 || box.y2 > plot.y2 + 2) continue;
+        if (taken.some((t) => overlap(box, t) > 1)) continue;
+        const onAxis = (box.y1 < axisX && box.y2 > axisX ? 8 : 0) + (box.x1 < axisY && box.x2 > axisY ? 8 : 0);
+        const cost = track.filter((p) => inside(p, box)).length * 3 + onAxis + order;
+        if (!best || cost < best.cost) best = { cost, lines };
+      }
     });
+    return (best as { lines: Line[] } | null)?.lines ?? null;
+  };
+
+  const marks = (spec.mark ?? []).slice(0, 4).flatMap((mark) => {
+    const ci = clamp(Math.round(mark.curve ?? 0), 0, compiled.length - 1);
+    const y = compiled[ci]({ x: mark.x });
+    return Number.isFinite(y) && mark.x >= xMin && mark.x <= xMax && y >= yMin && y <= yMax ? [{ ...mark, px: toX(mark.x), py: toY(y) }] : [];
+  });
+  marks.forEach(({ px, py }) => taken.push({ x1: px - 5, x2: px + 5, y1: py - 5, y2: py + 5 }));
+
+  for (const { x, label, px, py } of marks) {
+    if (Math.abs(py - axisX) > 3) last.push(pathSvg(`M ${n(px)} ${n(py)} L ${n(px)} ${n(axisX)}`, HEX.grey, 1, ' stroke-dasharray="3 3"'));
+    last.push(`<circle cx="${n(px)}" cy="${n(py)}" r="3.6" fill="${HEX.purple}"/>`);
+    const lines = beside(fit(minus(label), 110, 12, 1), [[px, py]]);
+    lines?.forEach((l) => {
+      last.push(textSvg(l, HEX.purple));
+      taken.push(l.box);
+    });
+    spots.push({ id: `mark_${Math.round(x * 100)}`.replace("-", "m"), label, boxes: [[Math.round(px - 10), Math.round(py - 10), Math.round(px + 10), Math.round(py + 10)]] });
   }
 
-  const curveNames = spec.curves.map((c) => c.label).join(" and ");
-  const cap1 = asymptotes.length
-    ? `First draw the axes from ${fmtTick(xMin)} to ${fmtTick(xMax)}, with dashed asymptote lines where the curve breaks.`
-    : `First draw the exact axes with ticks from ${fmtTick(xMin)} to ${fmtTick(xMax)}.`;
-  const cap2 = spec.shade
-    ? `Plot ${curveNames} from exact calculated points, and shade the region between ${fmtTick(spec.shade[0])} and ${fmtTick(spec.shade[1])}.`
-    : `Plot ${curveNames} directly from exact calculated points.`;
-  const cap3 = spec.mark?.length
-    ? `Notice the labelled key points and curve names on the graph.`
-    : `Read the intercepts, shape, and sign of ${curveNames} straight off the plotted axes.`;
+  // A drawing has at least three steps, so a lone curve gets its name in the last one.
+  const named = spec.curves.length === 1 && !last.length ? [last] : drawn;
+  spec.curves.forEach((curve, ci) => {
+    const own = series[ci].flatMap((y, i): [number, number][] => (Number.isFinite(y) && y >= yMin && y <= yMax ? [[toX(xs[i]), toY(y)]] : []));
+    // From the right end inwards, where there is usually the most room.
+    const along = [0.97, 0.88, 0.78, 0.68, 0.55, 0.4, 0.25, 0.12, 0.03].flatMap((f) => own[Math.round((own.length - 1) * f)] ? [own[Math.round((own.length - 1) * f)]] : []);
+    beside(fit(minus(curve.label), 110, 13, 1), along)?.forEach((l) => {
+      named[ci].push(textSvg(l, HEX[curve.color ?? PALETTE[ci % PALETTE.length]]));
+      taken.push(l.box);
+    });
+  });
 
-  const steps = [
-    { step: 1, caption: cap1, fix: false },
-    { step: 2, caption: cap2, fix: false },
-    { step: 3, caption: cap3, fix: false },
-  ];
+  // With nothing to mark or shade, the last words belong to the last curve.
+  const says = spec.curves.map((c) => c.say);
+  if (!last.length) says[says.length - 1] = `${says[says.length - 1]} ${spec.readSay}`;
+  const groups = [step1, ...drawn, ...(last.length ? [last] : [])];
+  const captions = [spec.axesSay, ...says, ...(last.length ? [spec.readSay] : [])].map((c) => wholeSentences(c.replace(/\s+/g, " ").trim(), MAX_CAPTION_CHARS));
 
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" fill="none" class="placed">` +
-    `<g data-step="1" data-caption="${esc(cap1)}" class="exact">${step1.join("")}</g>` +
-    `<g data-step="2" data-caption="${esc(cap2)}" class="exact">${step2.join("")}</g>` +
-    `<g data-step="3" data-caption="${esc(cap3)}" class="exact">${step3.join("")}</g>` +
+    groups.map((g, i) => `<g data-step="${i + 1}" data-caption="${esc(captions[i])}" class="exact">${g.join("")}</g>`).join("") +
     `</svg>`;
 
-  return { svg, steps, spots };
+  return { svg, steps: captions.map((caption, i) => ({ step: i + 1, caption, fix: false })), spots };
 }

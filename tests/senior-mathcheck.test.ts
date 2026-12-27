@@ -5,11 +5,11 @@ import {
   checkArithmeticEquation,
   safeCompile,
   safeEvalNumber,
-  verifyWorkedSolution,
 } from "@/lib/senior/mathcheck";
-import { seniorSubjectDepthRules } from "@/lib/senior/subjects";
+import { normalizeWorked, sameAnswer, slipsIn, unitOf, workedScene } from "@/lib/senior/worked";
+import { drawingFromScene } from "@/lib/drawing";
 
-describe("Phase 3: mathjs safe checks and subject depth rules", () => {
+describe("checking maths", () => {
   it("evaluates safe expressions and rejects unsafe code", () => {
     expect(safeEvalNumber("2 + 3 * 4")).toBe(14);
     expect(safeEvalNumber("1/6")).toBeCloseTo(1 / 6, 6);
@@ -47,48 +47,57 @@ describe("Phase 3: mathjs safe checks and subject depth rules", () => {
     expect(answersAgree("1/6", "1/3")).toBe(false);
   });
 
-  it("flags disagreement when blind solve differs from primary solution", () => {
-    const ok = verifyWorkedSolution(
-      {
-        hasSolution: true,
-        checkKind: "antiderivative",
-        integrand: "x * exp(x)",
-        candidateExpr: "(x - 1) * exp(x)",
-        lines: [{ stage: "Result", expr: "(x - 1)e^x + C", why: "Integration by parts." }],
-        finalExpr: "(x - 1) * exp(x)",
-        finalValue: "",
-        unit: "",
-        similarProblem: "Integrate x * e^(2x).",
-      },
-      { finalValue: "", finalExpr: "x * exp(x) - exp(x)", confidence: "high" },
-    );
-    expect(ok.verified).toBe(true);
-
-    const mismatch = verifyWorkedSolution(
-      {
-        hasSolution: true,
-        checkKind: "numeric",
-        lines: [{ stage: "Result", expr: "E = 1.15 V", why: "Nernst equation." }],
-        finalExpr: "1.15",
-        finalValue: "1.15",
-        unit: "V",
-        similarProblem: "Try with 0.01 M.",
-      },
-      { finalValue: "1.05", finalExpr: "1.05", confidence: "high" },
-    );
-    expect(mismatch.verified).toBe(false);
+  it("compares by size, so tiny numbers are not all the same", () => {
+    expect(answersAgree("1.6 x 10^-19", "1.602*10^-19")).toBe(true);
+    expect(answersAgree("1.6*10^-19", "9.1*10^-31")).toBe(false);
+    expect(answersAgree("0.004", "0.008")).toBe(false);
+    expect(answersAgree("0", "0")).toBe(true);
   });
 
-  it("provides subject-specific senior depth rules with locked notation", () => {
-    const physics = seniorSubjectDepthRules("physics", [{ symbol: "τ", meaning: "torque", unit: "N·m" }]).join("\n");
-    expect(physics).toContain("SI units");
-    expect(physics).toContain("τ: torque (N·m)");
-    const chem = seniorSubjectDepthRules("chemistry", []).join("\n");
-    expect(chem).toContain("balanced chemical equation");
-    const maths = seniorSubjectDepthRules("maths", []).join("\n");
-    expect(maths).toContain("why this method");
-    const bio = seniorSubjectDepthRules("biology", []).join("\n");
-    expect(bio).toContain("exact NCERT/CBSE textbook terms");
+  it("reads absolute values and a constant at the end", () => {
+    expect(checkAntiderivative("1/x", "ln|x| + C").ok).toBe(true);
   });
 });
 
+describe("worked solutions", () => {
+  const raw = {
+    problem: "Integrate x e^x.", kind: "integral", integrand: "x*exp(x)", answer: "(x-1)*exp(x)", title: "By parts",
+    lines: ["∫ x e^x dx", "= x e^x - ∫ e^x dx", "= x e^x - e^x + C", "= (x - 1)e^x + C"].map((line) => ({ line, note: "by parts", say: "We work this line out together." })),
+  };
+  const sum = (lines: string[], answer = "20") => ({ ...raw, kind: "number", answer, lines: lines.map((line) => ({ line, note: "", say: "Look at this line with me." })) });
+
+  it("accepts right work and an answer in another form", () => {
+    const { worked } = normalizeWorked(raw);
+    expect(slipsIn(worked!)).toEqual([]);
+    expect(sameAnswer(worked!, "x*exp(x) - exp(x) + 5")).toBe(true);
+    expect(sameAnswer(worked!, "(x+1)*exp(x)")).toBe(false);
+  });
+
+  it("finds slips in the lines and in the integral", () => {
+    expect(slipsIn(normalizeWorked({ ...raw, answer: "(x+1)*exp(x)" }).worked!)).toHaveLength(1);
+    expect(slipsIn(normalizeWorked(sum(["N = 100", "0.06 - 0.02 = 0.05", "20"])).worked!)[0]).toContain("0.05");
+  });
+
+  it("tells the second solver the unit and nothing of the number", () => {
+    const unit = (last: string) => unitOf(normalizeWorked(sum(["a", "b", last])).worked!);
+    expect(unit("A = 1/6 square units")).toBe("square units");
+    expect(unit("Ecell ≈ 1.13 V")).toBe("V");
+    expect(unit("v = 3 x 10^8 m/s")).toBe("m/s");
+    expect(unit("P = 1/3")).toBe("");
+  });
+
+  it("does not read letters on the board as numbers", () => {
+    expect(slipsIn(normalizeWorked(sum(["e = 1.6*10^-19", "E = 5 * 4 = 20", "20 V"])).worked!)).toEqual([]);
+  });
+
+  it("asks for an answer that can be checked", () => {
+    expect(normalizeWorked(sum(["a", "b", "c"], "twenty")).errors[0]).toContain("twenty");
+    expect(normalizeWorked({ ...raw, integrand: "" }).errors[0]).toContain("integrand");
+  });
+
+  it("becomes a board with one step for each line", () => {
+    const { drawing } = drawingFromScene(workedScene(normalizeWorked(raw).worked!), 12, false, "maths");
+    expect(drawing?.steps).toHaveLength(4);
+    expect(drawing?.wide).toBeTruthy();
+  });
+});

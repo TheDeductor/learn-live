@@ -46,7 +46,7 @@ export default function NotesSheet({ make, className, onClose }: { make: () => N
           <div className={styles.preview} tabIndex={0} role="group" aria-label={t.notesTitle}>
             {picture ? (
               // eslint-disable-next-line @next/next/no-img-element -- made on this device, never on a server
-              <img src={picture.url} alt={[notes.title, ...notes.steps, notes.remember].join(" ")} />
+              <img src={picture.url} alt={[notes.title, ...notes.sections.flatMap((s) => [s.title, ...s.steps].filter(Boolean)), notes.remember].join(" ")} />
             ) : (
               <p role="status">{failed ? t.notesFailed : `${t.notesMaking}...`}</p>
             )}

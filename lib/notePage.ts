@@ -7,17 +7,24 @@ import type { Strings } from "./strings";
  * Runs in the browser. The page is an SVG with its fonts inside, so it looks the same when shared or printed.
  */
 
+export type NoteSection = {
+  /** The name of the part, in a lesson that has several. */
+  title?: string;
+  /** The drawing as it stands on the board. Null for a lesson in words. */
+  board: SVGSVGElement | null;
+  /** Who took the photo on the board. */
+  photo?: string;
+  steps: string[];
+};
+
 export type Notes = {
   t: Strings;
   lang: LangCode;
   title: string;
   /** "Class 7", "Science", "27 December 2026" */
   facts: string[];
-  /** The drawing as it stands on the board. Null for a lesson in words. */
-  board: SVGSVGElement | null;
-  /** Who took the photo on the board. */
-  photo?: string;
-  steps: string[];
+  /** One drawing with its steps. A lesson in parts has several. */
+  sections: NoteSection[];
   remember: string;
   /** A wrong idea the lesson put right. */
   fixed: { before: string; now: string } | null;
@@ -159,7 +166,7 @@ export async function notesSvg(n: Notes): Promise<{ svg: string; height: number 
   const ui = `${stack(["--font-ui", "--font-ui-devanagari", "--font-ui-telugu", "--font-ui-tamil"])}, sans-serif`;
   const { t } = n;
 
-  const all = [n.title, ...n.facts, ...n.steps, n.remember, n.fixed?.before, n.fixed?.now, n.score, n.site, n.photo, t.app, t.teacherSaid, t.remember, t.firstThought, t.nowKnow, n.board?.textContent].join(" ");
+  const all = [n.title, ...n.facts, ...n.sections.flatMap((s) => [s.title, ...s.steps, s.photo, s.board?.textContent]), n.remember, n.fixed?.before, n.fixed?.now, n.score, n.site, t.app, t.teacherSaid, t.remember, t.firstThought, t.nowKnow].join(" ");
   // One family at a time: a stand-in font that this computer lacks must not stop the real ones.
   const families = `${hand},${ui}`.split(",").map((f) => f.trim().replace(/["']/g, ""));
   await Promise.allSettled(families.flatMap((f) => ["400", "700"].map((weight) => document.fonts.load(`${weight} 24px "${f}"`, all))));
@@ -206,24 +213,31 @@ export async function notesSvg(n: Notes): Promise<{ svg: string; height: number 
   out.push(`<path d="M${EDGE} ${y}C${EDGE + 90 * under} ${y - 7} ${EDGE + 190 * under} ${y + 4} ${EDGE + 320 * under} ${y - 3}" fill="none" stroke="${RED}" stroke-width="4" stroke-linecap="round"/>`);
   y += 22;
 
-  if (n.board) {
-    const drawn = boardMarkup(n.board, hand, y);
-    out.push(await withPhotos(drawn.markup));
-    y += drawn.height + 16;
-    if (n.photo) out.push(`<text x="${PAGE_WIDTH - EDGE}" y="${y}" text-anchor="end" font-size="14" font-family="${esc(ui)}" fill="#4d5c69">${esc(n.photo)}</text>`);
-  }
+  for (const [at, part] of n.sections.entries()) {
+    if (part.title) {
+      if (at) y += 14;
+      write(wrap(`${at + 1}. ${part.title}`, 28, WIDE), EDGE, 28, 38, `fill="${BLUE}"`);
+      y += 14;
+    }
+    if (part.board) {
+      const drawn = boardMarkup(part.board, hand, y);
+      out.push(await withPhotos(drawn.markup));
+      y += drawn.height + 16;
+      if (part.photo) out.push(`<text x="${PAGE_WIDTH - EDGE}" y="${y}" text-anchor="end" font-size="14" font-family="${esc(ui)}" fill="#4d5c69">${esc(part.photo)}</text>`);
+    }
 
-  y += 6;
-  write([t.teacherSaid], EDGE, 20, 26, `fill="${BLUE}" font-weight="700"`, ui);
-  y += 4;
-  n.steps.forEach((step, i) => {
-    const lines = wrap(step, 24, WIDE - 40);
-    const from = y;
-    out.push(`<text x="${EDGE}" y="${from + 33}" font-size="24" font-family="${esc(hand)}" fill="${BLUE}">${i + 1}.</text>`);
-    write(lines, EDGE + 40, 24, 33);
-    y += 3;
-  });
-  y += 22;
+    y += 6;
+    if (!part.title) write([t.teacherSaid], EDGE, 20, 26, `fill="${BLUE}" font-weight="700"`, ui);
+    y += 4;
+    part.steps.forEach((step, i) => {
+      const lines = wrap(step, 24, WIDE - 40);
+      const from = y;
+      out.push(`<text x="${EDGE}" y="${from + 33}" font-size="24" font-family="${esc(hand)}" fill="${BLUE}">${i + 1}.</text>`);
+      write(lines, EDGE + 40, 24, 33);
+      y += 3;
+    });
+    y += 22;
+  }
 
   if (n.fixed) {
     const half = (WIDE - 24) / 2;

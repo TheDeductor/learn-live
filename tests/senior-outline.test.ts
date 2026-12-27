@@ -1,220 +1,75 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { POST } from "@/app/api/senior/outline/route";
-import { resetRateLimits } from "@/lib/guard";
-import { normalizeOutline } from "@/lib/senior/outline";
-import { isShortDefinition, nudgeLevel } from "@/lib/senior/topics";
-import { callBody, chatReply, mockFetch } from "./fixtures";
+import { describe, expect, it } from "vitest";
+import questions from "./fixtures/senior-questions.json";
+import { normalizeOutline, outlineSystemPrompt } from "@/lib/senior/outline";
+import { partTask, readPartTask } from "@/lib/senior/part";
+import { matchesHardTopic, nudgeLevel } from "@/lib/senior/topics";
 
-const origFlag = process.env.SENIOR_MODE;
-const origKey = process.env.SARVAM_API_KEY;
+const part = (title: string, visual = "drawing") => ({ title, visual, points: [`${title} is one thing.`, `${title} is another.`] });
+const raw = (over: object = {}) => ({ level: 2, subject: "physics", notation: [{ symbol: "B", meaning: "magnetic field", unit: "T" }], parts: [part("Flux"), part("Lenz's law")], ...over });
+const read = (value: unknown, question = "Explain Lenz's law.", detail?: "more") => normalizeOutline(value, { question, classLevel: 12, detail });
 
-beforeEach(() => {
-  resetRateLimits();
-  process.env.SENIOR_MODE = "1";
-  process.env.SARVAM_API_KEY = "test-key";
-});
-
-afterEach(() => {
-  if (origFlag === undefined) delete process.env.SENIOR_MODE;
-  else process.env.SENIOR_MODE = origFlag;
-  if (origKey === undefined) delete process.env.SARVAM_API_KEY;
-  else process.env.SARVAM_API_KEY = origKey;
-});
-
-function post(body: unknown) {
-  return POST(
-    new Request("http://localhost/api/senior/outline", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    }),
-  );
-}
-
-const makePart = (title: string, visual: "diagram" | "graph" | "worked" | "process" = "diagram") => ({
-  title,
-  goal: `Teach ${title} clearly with assumptions.`,
-  visual,
-  check: {
-    q: `Which statement is true about ${title}?`,
-    options: ["Option one", "Option two", "Option three", "Option four"],
-    why: "Because option two follows directly from the law.",
-    answer: 1,
-  },
-});
-
-const torqueOutline = {
-  level: 1,
-  reason: "Single definition with one formula.",
-  topic: "Torque",
-  subject: "physics",
-  notation: [{ symbol: "τ", meaning: "torque", unit: "N·m" }],
-  parts: [makePart("What is torque?")],
-};
-
-const rollingOutline = {
-  level: 3,
-  reason: "Compares rotational inertia and energy split for ring vs disc.",
-  topic: "Rolling motion: ring vs disc",
-  subject: "physics",
-  notation: [
-    { symbol: "I", meaning: "moment of inertia", unit: "kg·m^2" },
-    { symbol: "v", meaning: "linear speed", unit: "m/s" },
-  ],
-  parts: [
-    makePart("Mass distribution", "diagram"),
-    makePart("Energy split", "worked"),
-    makePart("Comparing accelerations", "worked"),
-  ],
-};
-
-describe("Phase 1: ranker and hard-topic nudging", () => {
-  it("keeps 'What is torque?' and 'What is a mole?' at level 1", () => {
-    expect(isShortDefinition("What is torque?")).toBe(true);
-    expect(isShortDefinition("What is a mole?")).toBe(true);
-    expect(nudgeLevel("What is torque?", 2, 11, "physics").level).toBe(1);
-    expect(nudgeLevel("What is a mole?", 1, 11, "chemistry").level).toBe(1);
+describe("the outline of a hard question", () => {
+  it("keeps 2 to 4 parts", () => {
+    expect(read(raw()).outline?.parts.map((p) => p.title)).toEqual(["Flux", "Lenz's law"]);
+    expect(read(raw({ parts: [part("A"), part("B"), part("C")] })).outline?.parts).toHaveLength(2);
+    expect(read(raw({ level: 3, parts: ["A", "B", "C", "D"].map((t) => part(t)) })).outline?.parts).toHaveLength(4);
   });
 
-  it("nudges hard explain/derive questions from level 1 to level 2", () => {
-    expect(nudgeLevel("Explain Lenz's law.", 1, 12, "physics").level).toBe(2);
-    expect(nudgeLevel("Compare SN1 and SN2.", 1, 12, "chemistry").level).toBe(2);
-    expect(nudgeLevel("Prove the basic proportionality theorem.", 1, 10, "maths").level).toBe(2);
+  it("gives an easy question one normal lesson", () => {
+    expect(read(raw({ level: 1 }), "What is current?")).toEqual({ outline: null, errors: [] });
+    expect(read(raw({ level: 3 }), "What is torque?")).toEqual({ outline: null, errors: [] });
   });
 
-  it("respects shorter and more detail overrides", () => {
-    expect(nudgeLevel("Explain Lenz's law.", 2, 12, "physics", "shorter").level).toBe(1);
-    expect(nudgeLevel("Explain Lenz's law.", 2, 12, "physics", "more").level).toBe(3);
+  it("asks again when parts are missing or broken", () => {
+    expect(read(raw({ parts: [part("Only one")] })).errors).toHaveLength(1);
+    expect(read(raw({ parts: [part("A"), { title: "B", visual: "drawing", points: ["one"] }] })).errors[0]).toContain("parts[1]");
+    expect(read(null).errors).toHaveLength(1);
   });
 
-  it("normalizes and trims parts to match level rules", () => {
-    const res = normalizeOutline(torqueOutline, { question: "What is torque?", classLevel: 11 });
-    expect(res.outline?.level).toBe(1);
-    expect(res.outline?.parts).toHaveLength(1);
-    expect(res.outline?.notation[0].unit).toBe("N·m");
+  it("splits an easy question when the student asks for more", () => {
+    expect(read(raw({ level: 1 }), "What is torque?", "more").outline?.parts).toHaveLength(2);
+  });
 
-    const nudged = normalizeOutline(
-      { ...torqueOutline, topic: "Lenz law", parts: [makePart("Flux change")] },
-      { question: "Explain Lenz's law.", classLevel: 12, chosenSubject: "physics", strictPartCount: true },
-    );
-    expect(nudged.outline).toBeNull();
-    expect(nudged.errors[0]).toContain("level 2 needs at least 2 parts");
+  it("cleans the list of symbols", () => {
+    const notation = [{ symbol: "n", meaning: "number of turns", unit: "none" }, { symbol: "n", meaning: "again" }, { symbol: "", meaning: "nothing" }];
+    expect(read(raw({ notation })).outline?.notation).toEqual([{ symbol: "n", meaning: "number of turns" }]);
+  });
+
+  it("tells the planner about a request for more detail", () => {
+    expect(outlineSystemPrompt(12, "en-IN", "physics", "more")).toContain("asks for more detail");
+    expect(outlineSystemPrompt(12, "hi-IN", null, "normal")).toContain("Hindi");
   });
 });
 
-describe("POST /api/senior/outline", () => {
-  it("returns 404 fallback when SENIOR_MODE is off", async () => {
-    delete process.env.SENIOR_MODE;
-    const res = await post({ classLevel: 11, lang: "en-IN", input: "What is torque?" });
-    expect(res.status).toBe(404);
-    const data = await res.json();
-    expect(data.fallback).toBe(true);
+describe("the level of a question", () => {
+  it.each(questions.map((q) => [q.question, q] as const))("%s", (_, q) => {
+    const wrong = q.expectedLevels.includes(1) ? 3 : 1;
+    expect(q.expectedLevels).toContain(nudgeLevel(q.question, wrong, q.subject as "physics"));
   });
 
-  it("rejects classes below 10", async () => {
-    const res = await post({ classLevel: 9, lang: "en-IN", input: "What is torque?" });
-    expect(res.status).toBe(400);
+  it("does not take a sum for a definition", () => {
+    expect(nudgeLevel("What is the EMF when 2 Wb changes in 4 s?", 2)).toBe(2);
   });
 
-  it("returns level 1 for torque and blind-verifies check questions after shuffling", async () => {
-    const fn = mockFetch([]);
-    fn.mockImplementationOnce(async () => new Response(JSON.stringify(chatReply(JSON.stringify(torqueOutline))), { status: 200 }));
-    fn.mockImplementationOnce(async (_url, init) => {
-      const parsed = JSON.parse(String(init?.body ?? "{}"));
-      const userJson = JSON.parse(parsed.messages[1].content);
-      const rightIdx = userJson[0].options.indexOf("Option two");
-      return new Response(JSON.stringify(chatReply(JSON.stringify({ answers: [rightIdx] }))), { status: 200 });
-    });
+  it("matches whole words only", () => {
+    expect(matchesHardTopic("What happens during a string vibration?", "physics")).toBeNull();
+    expect(matchesHardTopic("Why does a ring roll slowly?", "physics")?.subject).toBe("physics");
+  });
+});
 
-    const res = await post({ classLevel: 11, lang: "en-IN", input: "What is torque?" });
-    expect(res.status).toBe(200);
-    const data = await res.json();
-    expect(data.ok).toBe(true);
-    expect(data.outline.level).toBe(1);
-    expect(data.outline.parts).toHaveLength(1);
-    expect(data.outline.parts[0].check.options[data.outline.parts[0].check.answer]).toBe("Option two");
-    expect(fn).toHaveBeenCalledTimes(2);
-    expect(callBody(fn, 1).messages).toBeDefined();
+describe("the task of one part", () => {
+  const body = { question: "Explain Lenz's law.", part: part("Direction"), index: 1, titles: ["Flux", "Direction"], notation: [{ symbol: "B", meaning: "field" }] };
+
+  it("draws only that part, with the shared symbols", () => {
+    const text = partTask(readPartTask(body)!);
+    expect(text).toContain('Draw ONLY part 2, "Direction"');
+    expect(text).toContain("- B: field");
+    expect(text).toContain("The other parts (Flux)");
   });
 
-  it("repairs a failed check question once and succeeds when blind solve agrees", async () => {
-    const fn = mockFetch([]);
-    fn.mockImplementationOnce(async () => new Response(JSON.stringify(chatReply(JSON.stringify(rollingOutline))), { status: 200 }));
-    // Blind solve disagrees on index 1 (returns -1)
-    fn.mockImplementationOnce(async (_url, init) => {
-      const userJson = JSON.parse(JSON.parse(String(init?.body ?? "{}")).messages[1].content);
-      return new Response(
-        JSON.stringify(
-          chatReply(
-            JSON.stringify({
-              answers: [
-                userJson[0].options.indexOf("Option two"),
-                -1,
-                userJson[2].options.indexOf("Option two"),
-              ],
-            }),
-          ),
-        ),
-        { status: 200 },
-      );
-    });
-    // Repair call fixes index 1
-    fn.mockImplementationOnce(async () =>
-      new Response(
-        JSON.stringify(
-          chatReply(
-            JSON.stringify({
-              checks: [
-                {
-                  index: 1,
-                  q: "Which body puts more energy into rotation?",
-                  options: ["Ring", "Disc", "Both zero", "Cube"],
-                  why: "The ring has larger moment of inertia factor.",
-                  answer: 0,
-                },
-              ],
-            }),
-          ),
-        ),
-        { status: 200 },
-      ),
-    );
-    // Recheck agrees on repaired index 1
-    fn.mockImplementationOnce(async (_url, init) => {
-      const userJson = JSON.parse(JSON.parse(String(init?.body ?? "{}")).messages[1].content);
-      return new Response(JSON.stringify(chatReply(JSON.stringify({ answers: [userJson[0].options.indexOf("Ring")] }))), { status: 200 });
-    });
-
-    const res = await post({ classLevel: 11, lang: "en-IN", input: "Why does a ring roll down more slowly than a disc?" });
-    expect(res.status).toBe(200);
-    const data = await res.json();
-    expect(data.outline.level).toBe(3);
-    expect(data.outline.parts).toHaveLength(3);
-    expect(data.outline.parts[1].check.q).toContain("rotation");
-    expect(fn).toHaveBeenCalledTimes(4);
-  });
-
-  it("returns fallback=true when check still fails blind solve after repair", async () => {
-    const fn = mockFetch([]);
-    fn.mockImplementationOnce(async () => new Response(JSON.stringify(chatReply(JSON.stringify(torqueOutline))), { status: 200 }));
-    fn.mockImplementationOnce(async () => new Response(JSON.stringify(chatReply(JSON.stringify({ answers: [-1] }))), { status: 200 }));
-    fn.mockImplementationOnce(async () =>
-      new Response(
-        JSON.stringify(
-          chatReply(
-            JSON.stringify({
-              checks: [{ index: 0, q: "New q?", options: ["A1", "B1", "C1", "D1"], why: "Because A1.", answer: 0 }],
-            }),
-          ),
-        ),
-        { status: 200 },
-      ),
-    );
-    fn.mockImplementationOnce(async () => new Response(JSON.stringify(chatReply(JSON.stringify({ answers: [-1] }))), { status: 200 }));
-
-    const res = await post({ classLevel: 11, lang: "en-IN", input: "What is torque?" });
-    expect(res.status).toBe(502);
-    const data = await res.json();
-    expect(data.fallback).toBe(true);
+  it("refuses a part that does not exist", () => {
+    expect(readPartTask({ ...body, index: 2 })).toBeNull();
+    expect(readPartTask({ ...body, question: " " })).toBeNull();
+    expect(readPartTask(undefined)).toBeNull();
   });
 });

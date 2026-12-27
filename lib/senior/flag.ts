@@ -1,10 +1,7 @@
-/** Server-side feature flag for Senior Mode (Classes 10–12). Off unless SENIOR_MODE=1. */
+/** The first class whose hard questions are taught in parts. */
 export const SENIOR_FIRST_CLASS = 10;
 
+/** On unless SENIOR_MODE=0. Off, every question gets one drawing. */
 export function isSeniorModeEnabled(): boolean {
-  return process.env.SENIOR_MODE === "1";
-}
-
-export function isSeniorEligible(classLevel: number): boolean {
-  return isSeniorModeEnabled() && classLevel >= SENIOR_FIRST_CLASS && classLevel <= 12;
+  return process.env.SENIOR_MODE !== "0";
 }

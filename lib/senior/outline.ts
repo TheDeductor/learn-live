@@ -1,120 +1,59 @@
 import { bandRule, studentDepth } from "@/lib/bands";
 import { langInfo, languageRule, type LangCode } from "@/lib/langs";
-import { mixOptions } from "@/lib/plan";
 import { fitSubject, isSubject, SUBJECT_IDS, SUBJECTS, subjectsForClass, type SubjectId } from "@/lib/subjects";
 import { nudgeLevel, type DetailMode, type SeniorLevel } from "./topics";
 
-export const VISUAL_KINDS = ["diagram", "graph", "worked", "process"] as const;
+/** drawing: the usual board. graph: an exact plot. worked: a sum or proof, line by line. */
+export const VISUAL_KINDS = ["drawing", "graph", "worked"] as const;
 export type VisualKind = (typeof VISUAL_KINDS)[number];
 
-export type NotationItem = {
-  symbol: string;
-  meaning: string;
-  unit?: string;
-};
-
-export type SeniorCheck = {
-  q: string;
-  options: string[];
-  answer: number;
-  why: string;
-};
+export type NotationItem = { symbol: string; meaning: string; unit?: string };
 
 export type OutlinePart = {
   title: string;
-  goal: string;
+  /** What this part teaches: 2 or 3 facts. */
+  points: string[];
   visual: VisualKind;
-  check: SeniorCheck;
 };
 
+/** How a hard question is split up. Always 2 to 4 parts: a question with one idea gets a normal lesson. */
 export type SeniorOutline = {
-  level: SeniorLevel;
-  reason: string;
-  topic: string;
-  subject: SubjectId;
+  subject?: SubjectId;
   notation: NotationItem[];
   parts: OutlinePart[];
-  detail: DetailMode;
 };
 
-export function partBoundsForLevel(level: SeniorLevel): [number, number] {
-  if (level === 1) return [1, 1];
-  if (level === 2) return [2, 2];
-  return [3, 4];
-}
+export const MAX_PARTS = 4;
 
 export const OUTLINE_SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["level", "reason", "topic", "subject", "notation", "parts"],
+  required: ["level", "subject", "notation", "parts"],
   properties: {
     level: { type: "integer", minimum: 1, maximum: 3 },
-    reason: { type: "string" },
-    topic: { type: "string" },
     subject: { type: "string", enum: SUBJECT_IDS },
     notation: {
       type: "array",
-      minItems: 0,
-      maxItems: 10,
+      maxItems: 8,
       items: {
         type: "object",
         additionalProperties: false,
         required: ["symbol", "meaning"],
-        properties: {
-          symbol: { type: "string" },
-          meaning: { type: "string" },
-          unit: { type: "string" },
-        },
+        properties: { symbol: { type: "string" }, meaning: { type: "string" }, unit: { type: "string" } },
       },
     },
     parts: {
       type: "array",
       minItems: 1,
-      maxItems: 4,
+      maxItems: MAX_PARTS,
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["title", "goal", "visual", "check"],
+        required: ["title", "points", "visual"],
         properties: {
           title: { type: "string" },
-          goal: { type: "string" },
+          points: { type: "array", items: { type: "string" }, minItems: 2, maxItems: 3 },
           visual: { type: "string", enum: [...VISUAL_KINDS] },
-          check: {
-            type: "object",
-            additionalProperties: false,
-            required: ["q", "options", "why", "answer"],
-            properties: {
-              q: { type: "string" },
-              options: { type: "array", items: { type: "string" }, minItems: 3, maxItems: 4 },
-              why: { type: "string" },
-              answer: { type: "integer", minimum: 0, maximum: 3 },
-            },
-          },
-        },
-      },
-    },
-  },
-} as const;
-
-export const CHECK_REPAIR_SCHEMA = {
-  type: "object",
-  additionalProperties: false,
-  required: ["checks"],
-  properties: {
-    checks: {
-      type: "array",
-      minItems: 1,
-      maxItems: 4,
-      items: {
-        type: "object",
-        additionalProperties: false,
-        required: ["index", "q", "options", "why", "answer"],
-        properties: {
-          index: { type: "integer", minimum: 0, maximum: 3 },
-          q: { type: "string" },
-          options: { type: "array", items: { type: "string" }, minItems: 3, maxItems: 4 },
-          why: { type: "string" },
-          answer: { type: "integer", minimum: 0, maximum: 3 },
         },
       },
     },
@@ -127,184 +66,90 @@ const clean = (v: unknown, max: number): string | null => {
   return s.length > 0 && s.length <= max ? s : null;
 };
 
-export function mixSeniorCheck(check: SeniorCheck, random?: () => number): SeniorCheck {
-  const mixed = mixOptions(
-    { question: check.q, options: check.options, correct_index: check.answer, why: check.why },
-    random,
-  );
-  return { q: mixed.question, options: mixed.options, answer: mixed.correct_index, why: mixed.why };
+export const isDetailMode = (v: unknown): v is DetailMode => v === "normal" || v === "more";
+
+const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
+
+export function readNotation(raw: unknown): NotationItem[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  return raw.slice(0, 8).flatMap((item): NotationItem[] => {
+    if (!isRecord(item)) return [];
+    const symbol = clean(item.symbol, 24);
+    const meaning = clean(item.meaning, 100);
+    const unit = clean(item.unit, 32);
+    if (!symbol || !meaning || seen.has(symbol)) return [];
+    seen.add(symbol);
+    // Models write "none" or "-" for a number without a unit.
+    return [{ symbol, meaning, ...(unit && !/^(?:none|no unit|unitless|-|–|1|n\/?a)$/i.test(unit) && { unit }) }];
+  });
 }
 
-export function normalizeSeniorCheck(raw: unknown): SeniorCheck | null {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
-  const c = raw as Record<string, unknown>;
-  const q = clean(c.q, 320);
-  const why = clean(c.why, 320);
-  const options = Array.isArray(c.options) ? c.options.map((o) => clean(o, 140)) : [];
-  const answer = c.answer;
-  if (!q || !why) return null;
-  if (options.length < 3 || options.length > 4 || options.some((o) => !o)) return null;
-  if (new Set(options).size !== options.length) return null;
-  if (typeof answer !== "number" || !Number.isInteger(answer) || answer < 0 || answer >= options.length) return null;
-  return { q, options: options as string[], answer, why };
+export function readOutlinePart(raw: unknown): OutlinePart | null {
+  if (!isRecord(raw)) return null;
+  const title = clean(raw.title, 80);
+  const points = Array.isArray(raw.points) ? raw.points.map((p) => clean(p, 300)).filter((p): p is string => p !== null).slice(0, 3) : [];
+  const visual = VISUAL_KINDS.find((k) => k === raw.visual) ?? "drawing";
+  return title && points.length >= 2 ? { title, points, visual } : null;
 }
 
-export function isDetailMode(v: unknown): v is DetailMode {
-  return v === "shorter" || v === "normal" || v === "more";
-}
-
+/** `outline` is null with no errors when the question has only one idea in it. */
 export function normalizeOutline(
   raw: unknown,
-  opts: {
-    question: string;
-    classLevel: number;
-    chosenSubject?: SubjectId | null;
-    detail?: DetailMode;
-    mix?: boolean;
-    strictPartCount?: boolean;
-  },
+  opts: { question: string; classLevel: number; chosenSubject?: SubjectId | null; detail?: DetailMode },
 ): { outline: SeniorOutline | null; errors: string[] } {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
-    return { outline: null, errors: ["Reply was not a JSON object."] };
-  }
-  const r = raw as Record<string, unknown>;
-  const errors: string[] = [];
+  if (!isRecord(raw)) return { outline: null, errors: ["Reply was not a JSON object."] };
+  const level = raw.level === 1 || raw.level === 2 || raw.level === 3 ? (raw.level as SeniorLevel) : null;
+  if (level === null) return { outline: null, errors: ["level must be 1, 2, or 3"] };
 
-  const topic = clean(r.topic, 160);
-  if (!topic) errors.push("topic must be 1 to 160 characters");
+  const subject = (isSubject(raw.subject) ? fitSubject(raw.subject, opts.classLevel) : null) ?? opts.chosenSubject ?? undefined;
+  const wanted = nudgeLevel(opts.question, level, subject, opts.detail);
+  if (wanted === 1) return { outline: null, errors: [] };
 
-  const rawReason = clean(r.reason, 220);
-  if (!rawReason) errors.push("reason must be 1 to 220 characters");
+  const list = Array.isArray(raw.parts) ? raw.parts : [];
+  const parts = list.map(readOutlinePart);
+  const bad = parts.findIndex((p) => !p);
+  if (bad >= 0) return { outline: null, errors: [`parts[${bad}] needs a title of 1 to 80 characters and 2 or 3 points of 1 to 300 characters`] };
+  if (parts.length < 2) return { outline: null, errors: ["this question needs at least 2 parts"] };
 
-  const rawLevel = r.level === 1 || r.level === 2 || r.level === 3 ? r.level : null;
-  if (rawLevel === null) errors.push("level must be 1, 2, or 3");
-
-  const subject: SubjectId =
-    (isSubject(r.subject) ? fitSubject(r.subject, opts.classLevel) : null) ??
-    opts.chosenSubject ??
-    subjectsForClass(opts.classLevel)[0] ??
-    "science";
-
-  const notation: NotationItem[] = [];
-  if (Array.isArray(r.notation)) {
-    const seen = new Set<string>();
-    for (const item of r.notation.slice(0, 10)) {
-      if (!item || typeof item !== "object" || Array.isArray(item)) continue;
-      const rec = item as Record<string, unknown>;
-      const symbol = clean(rec.symbol, 24);
-      const meaning = clean(rec.meaning, 100);
-      const unit = clean(rec.unit, 32);
-      if (!symbol || !meaning || seen.has(symbol)) continue;
-      seen.add(symbol);
-      notation.push({ symbol, meaning, ...(unit && { unit }) });
-    }
-  }
-
-  const parts: OutlinePart[] = [];
-  if (!Array.isArray(r.parts) || r.parts.length < 1 || r.parts.length > 4) {
-    errors.push("parts must have 1 to 4 entries");
-  } else {
-    r.parts.forEach((entry, i) => {
-      if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
-        errors.push(`parts[${i}] must be an object`);
-        return;
-      }
-      const p = entry as Record<string, unknown>;
-      const title = clean(p.title, 80);
-      const goal = clean(p.goal, 220);
-      const visual = VISUAL_KINDS.includes(p.visual as VisualKind) ? (p.visual as VisualKind) : null;
-      const check = normalizeSeniorCheck(p.check);
-      if (!title) errors.push(`parts[${i}].title must be 1 to 80 characters`);
-      if (!goal) errors.push(`parts[${i}].goal must be 1 to 220 characters`);
-      if (!visual) errors.push(`parts[${i}].visual must be diagram, graph, worked, or process`);
-      if (!check) errors.push(`parts[${i}].check is invalid`);
-      if (title && goal && visual && check) {
-        parts.push({ title, goal, visual, check: opts.mix ? mixSeniorCheck(check) : check });
-      }
-    });
-  }
-
-  if (errors.length || !topic || !rawReason || rawLevel === null || !parts.length) {
-    return { outline: null, errors: errors.length ? errors : ["Invalid outline."] };
-  }
-
-  const detail = opts.detail ?? "normal";
-  const nudged = nudgeLevel(opts.question, rawLevel, opts.classLevel, subject, detail);
-  const [minParts, maxParts] = partBoundsForLevel(nudged.level);
-  const trimmedParts = parts.slice(0, maxParts);
-  const effectiveLevel: SeniorLevel =
-    trimmedParts.length === 1 ? 1 : trimmedParts.length === 2 ? 2 : 3;
-
-  if (
-    opts.strictPartCount !== false &&
-    detail === "normal" &&
-    trimmedParts.length < minParts
-  ) {
-    return { outline: null, errors: [`level ${nudged.level} needs at least ${minParts} parts (${nudged.nudgedReason ?? rawReason})`] };
-  }
-
-  return {
-    outline: {
-      level: effectiveLevel,
-      reason: nudged.nudgedReason ?? rawReason,
-      topic,
-      subject,
-      notation,
-      parts: trimmedParts,
-      detail,
-    },
-    errors: [],
-  };
+  return { outline: { ...(subject && { subject }), notation: readNotation(raw.notation), parts: (parts as OutlinePart[]).slice(0, wanted === 2 ? 2 : MAX_PARTS) }, errors: [] };
 }
 
-export function outlineSystemPrompt(
-  classLevel: number,
-  lang: LangCode,
-  subject: SubjectId | null,
-  detail: DetailMode,
-): string {
-  const detailLine =
-    detail === "shorter"
-      ? "The student asked for a SHORTER lesson. Prefer 1 part (or at most 2 if multi-step)."
-      : detail === "more"
-        ? "The student asked for MORE DETAIL. Break the topic into 2 to 4 clear parts with derivations or mechanisms."
-        : "Size the lesson to the SPECIFIC question, not the whole chapter.";
+/** What a complete senior lesson has, over all its parts together. */
+const MUST_HAVE: Partial<Record<SubjectId, string>> = {
+  physics: "a drawing of the situation with its directions, the law or derivation with its conditions, and one short numerical with SI units",
+  chemistry: "the balanced equation, the conditions (temperature, catalyst, solvent), and why the electrons or charges move",
+  maths: "what the method means in a picture, why this method fits, and the full working with a check of the answer",
+  biology: "the steps in their true order, the exact NCERT terms, and where in the cell or organ each one happens",
+};
+
+export function outlineSystemPrompt(classLevel: number, lang: LangCode, subject: SubjectId | null, detail: DetailMode): string {
   return [
-    `You are a senior CBSE/NCERT teacher in India planning a structured whiteboard lesson for Class ${classLevel}.`,
+    `You are a senior CBSE/NCERT teacher in India. You decide how to split one Class ${classLevel} question into short whiteboard drawings.`,
     `Student depth: ${studentDepth(classLevel)} (${bandRule(classLevel)})`,
     `Language: ${langInfo(lang).name}. ${languageRule(lang)}`,
-    ...(subject ? [`Subject hint: ${SUBJECTS[subject].label}.`] : []),
-    `Available subjects for Class ${classLevel}: ${subjectsForClass(classLevel).join(", ")}.`,
-    "Return ONLY one JSON object matching the schema. No markdown.",
+    ...(subject ? [`The student opened the ${SUBJECTS[subject].label} board.`] : []),
+    `Subjects of Class ${classLevel}: ${subjectsForClass(classLevel).join(", ")}.`,
+    "Return ONLY one JSON object that matches the schema.",
     "",
-    "HOW TO RANK THE QUESTION (level 1, 2, or 3):",
-    "- Level 1 (1 part): one idea or quick definition (e.g. \"What is torque?\", \"What is a mole?\").",
-    "- Level 2 (2 parts): two linked ideas, one comparison, one short derivation, or one worked numerical.",
-    "- Level 3 (3 or 4 parts): several dependencies, long derivation, multi-stage process, or proof + application.",
-    `- ${detailLine}`,
-    "- reason: one short sentence explaining why this question got that level.",
+    "LEVEL",
+    '- 1: one idea or a definition, such as "What is torque?" or "What is a mole?". Give one part.',
+    "- 2: two linked ideas, a comparison, a short derivation, or an idea with one numerical. Give 2 parts.",
+    "- 3: a long derivation, a process with several stages, or an idea with a proof and a use. Give 3 parts, or 4 when really needed.",
+    "- Judge the question itself, not how hard its chapter is.",
+    ...(detail === "more" ? ["- The student has seen a short lesson on this and asks for more detail, so the level is 2 or 3."] : []),
     "",
-    "NOTATION LOCK:",
-    "- notation: list every key symbol used in the lesson with its meaning and SI unit (if applicable), e.g. {symbol: \"v\", meaning: \"speed\", unit: \"m/s\"}. Every part must reuse these exact symbols.",
+    "PARTS",
+    "- Each part is one drawing with 5 or 6 spoken steps. It teaches ONE idea that stands on the part before it. No idea is taught twice. An introduction, a summary, a check of the answer or a common mistake is never a part of its own.",
+    "- title: 2 to 5 words that name the idea.",
+    "- points: the 2 or 3 exact facts this part teaches, one sentence each, with their formulas.",
+    "- visual: worked, when the part solves a numerical or an equation, integrates, or proves something line by line. graph, when the part shows the shape, the meeting points, the highest point or the area of exact functions of one variable, such as y = x^2 and y = x, or sin(x). A question that names such curves has one graph part. drawing, for everything else, also for a sketch graph without a formula.",
+    "- If the question is a problem to solve, one part with visual worked solves that very problem with its own numbers. If it asks for an example problem, choose simple numbers and write them in the points.",
+    "- At most one part is worked, unless the question holds two problems.",
+    `- Together the parts give ${subject && MUST_HAVE[subject] ? MUST_HAVE[subject] : `what a full answer needs. ${Object.entries(MUST_HAVE).map(([s, what]) => `${s}: ${what}.`).join(" ")}`}`,
     "",
-    "PARTS (1 to 4):",
-    "- title: short 2 to 5 word heading.",
-    "- goal: one clear sentence saying what this part teaches (4 to 6 board steps will draw it).",
-    "- visual: pick the best visual kind:",
-    "  * \"graph\" when plotting curves, functions, area between curves, or laws with axes",
-    "  * \"worked\" when solving a sum, integral, numerical, or line-by-line proof",
-    "  * \"process\" when teaching an ordered biological or chemical pathway",
-    "  * \"diagram\" for geometry, rays, forces, circuits, molecules, or comparisons",
-    "- check: one quick 4-option MCQ testing THIS part's idea on a fresh case. answer is 0..3. why is one crisp sentence. Never mention option letters or 'all of the above'.",
-    "- Use clean ASCII math notation (x^2, e^x, 1/x, a - b, √x) so the TTS and plotter read it cleanly.",
-  ].join("\n");
-}
-
-export function checkRepairPrompt(classLevel: number, lang: LangCode): string {
-  return [
-    `You are a strict CBSE/NCERT Class ${classLevel} teacher fixing multiple-choice check questions that were ambiguous or had wrong answers.`,
-    `Language: ${langInfo(lang).name}. ${languageRule(lang)}`,
-    "Return ONLY one JSON object matching the schema.",
-    "For each listed part index, write a fresh, unambiguous 4-option MCQ with exactly one right option (answer 0..3) and a one-sentence why. Never mention option letters or 'all of the above'.",
+    "NOTATION",
+    "- notation: the symbols the parts use, at most 8, each with its meaning and its SI unit. Leave unit out for a pure number. Leave the list empty when there are none.",
+    "- Plain text maths: x^2, e^x, 1/x, √x, H2O. No LaTeX.",
   ].join("\n");
 }

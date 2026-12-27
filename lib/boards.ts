@@ -321,19 +321,30 @@ function lines({ items, wide, area, put, taken, placed, setLines, drawSketch }: 
   const top = area.y1 + (area.y2 - area.y1 - slot * items.length) / 2;
   const pictures = items.some((it) => it.sketch.length);
   const size = Math.min(slot - 6, 48);
-  const x = area.x1 + (wide ? 20 : 4) + (pictures ? size + 8 : 0);
-  const room = area.x2 - x - 2;
+  const left = area.x1 + (wide ? 20 : 4) + (pictures ? size + 8 : 0);
+  const room = area.x2 - left - 2;
   const fits = items.map((it) => fit(it.label, room, wide ? 23 : 21, it.note ? 1 : 2));
   // One size for the whole working, so it reads as one piece of writing.
-  const tight = items.some((it) => it.note) ? (slot - 4) / 1.28 - 12 : 23;
+  // On a wide board the reasons stand beside short lines, which leaves more height for the writing.
+  const under = items.some((it) => it.note) ? (slot - 4) / 1.28 - 12 : 23;
+  const noteRoom = Math.min(room * 0.4, Math.max(...items.map((it) => estimateTextWidth(it.note, 14))) + 2);
+  const lineRoom = room - noteRoom - 22;
+  const beside = Math.min(23, (slot - 4) / 1.28, ...items.map((it) => (lineRoom / Math.max(1, estimateTextWidth(it.label, 20))) * 20));
+  const aside = wide && !pictures && items.some((it) => it.note) && beside >= Math.max(14, under);
+  const tight = aside ? beside : under;
   const even = Math.floor(clamp(Math.min(tight, ...fits.map((f) => f.size)), 13, 23));
+  const written = items.map((it) => ({ label: fit(it.label, room, even, 2), note: it.note ? fit(it.note, aside ? noteRoom : room, aside ? 14 : slot < 44 ? 12 : 13, 1) : null }));
+  // Lines start under one another, and the whole block stands in the middle of the board.
+  const across = (f: { lines: string[]; size: number } | null) => (f ? Math.max(...f.lines.map((line) => estimateTextWidth(line, f.size))) : 0);
+  const [longest, reason] = [Math.max(...written.map((w) => across(w.label))), Math.max(...written.map((w) => across(w.note)))];
+  const block = aside ? longest + 22 + reason : Math.max(longest, reason);
+  const x = Math.max(left, (area.x1 + area.x2 - block) / 2 + (pictures ? size / 2 : 0));
   items.forEach((it, i) => {
-    const label = fit(it.label, room, even, 2);
-    const note = it.note ? fit(it.note, room, slot < 44 ? 12 : 13, 1) : null;
-    const height = tall(label) + (note ? tall(note) : 0);
+    const { label, note } = written[i];
+    const height = tall(label) + (note && !aside ? tall(note) : 0);
     const y = top + slot * i + (slot - height) / 2;
     const text = setLines(label, x, y, "start");
-    const small = note ? setLines(note, x, y + tall(label), "start") : [];
+    const small = note ? setLines(note, aside ? x + longest + 22 : x, aside ? y + label.size - note.size : y + tall(label), "start") : [];
     if (it.sketch.length) drawSketch(it, x - size - 8, top + slot * i + (slot - size) / 2, size);
     text.forEach((l) => put(it.step, leftTextSvg(l, it.color === "green" ? HEX.green : it.color === "purple" ? HEX.purple : HEX.blue)));
     small.forEach((l) => put(it.step, leftTextSvg(l, HEX.grey)));
@@ -467,7 +478,10 @@ function groups({ items, area, put, taken, placed, setLines }: BoardTools) {
 /** Rows and columns. The first row holds the headings. */
 function table({ items, area, put, taken, placed, setLines }: BoardTools) {
   const cols = items[0].cells.length;
-  const longest = Array.from({ length: cols }, (_, c) => clamp(Math.max(...items.map((it) => it.cells[c].length)), 5, 16));
+  // Room for the longest word of a column, and for about half of its longest text.
+  const longest = Array.from({ length: cols }, (_, c) =>
+    Math.max(30, ...items.flatMap((it) => [estimateTextWidth(it.cells[c], 14) * 0.55, ...it.cells[c].split(/\s+/).map((w) => estimateTextWidth(w, 14) + 6)])),
+  );
   const total = longest.reduce((a, b) => a + b, 0);
   const width = area.x2 - area.x1;
   const lefts = longest.map((_, c) => area.x1 + (longest.slice(0, c).reduce((a, b) => a + b, 0) / total) * width);

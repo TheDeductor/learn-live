@@ -32,9 +32,7 @@ export const ALLOWED_MATH_FUNCTIONS: Readonly<Record<string, (...args: number[])
 
 export const ALLOWED_MATH_CONSTANTS: Readonly<Record<string, number>> = Object.freeze({
   pi: Math.PI,
-  PI: Math.PI,
   e: Math.E,
-  E: Math.E,
 });
 
 const ALLOWED_OPS = new Set(["add", "subtract", "multiply", "divide", "pow", "unaryMinus", "unaryPlus"]);
@@ -51,8 +49,12 @@ export function normalizeMathExpr(raw: string): string {
     .replace(/π/g, "pi")
     .replace(/²/g, "^2")
     .replace(/³/g, "^3")
+    // 1.6 x 10^-19, as it is written by hand.
+    .replace(/(\d)\s*x\s*10\s*\^/g, "$1*10^")
     .replace(/√\s*\(([^)]+)\)/g, "sqrt($1)")
     .replace(/√\s*([A-Za-z0-9.]+)/g, "sqrt($1)")
+    .replace(/\b(ln|log|sqrt|exp)\s*\|([^|]+)\|/g, "$1(abs($2))")
+    .replace(/\|([^|]+)\|/g, "abs($1)")
     .replace(/\+\s*[Cc]\s*$/g, "")
     .replace(/^\s*y\s*=\s*/i, "");
 }
@@ -176,19 +178,16 @@ export function safeEvalNumber(rawExpr: string, vars: Record<string, number> = {
   return Number.isFinite(val) ? val : null;
 }
 
-/** Checks a single arithmetic equality line like "(2 + 3) * 4 = 20". */
-export function checkArithmeticEquation(
-  equation: string,
-  tol = 1e-3,
-): { ok: boolean; lhs: number | null; rhs: number | null } {
-  const clean = equation.replace(/\u2212|–|—/g, "-");
-  const parts = clean.split("=");
+/** Close for their size, so that two tiny numbers such as 1.6e-19 and 9.1e-31 are not "the same". */
+const near = (a: number, b: number, tol: number) => Math.abs(a - b) <= Math.max(1e-300, tol * Math.max(Math.abs(a), Math.abs(b)));
+
+/** Checks one line such as "(2 + 3) * 4 = 20". Both sides are null when the line is not plain arithmetic. */
+export function checkArithmeticEquation(equation: string, tol = 1e-3): { ok: boolean; lhs: number | null; rhs: number | null } {
+  const parts = equation.split("=");
   if (parts.length !== 2) return { ok: false, lhs: null, rhs: null };
   const lhs = safeEvalNumber(parts[0]);
   const rhs = safeEvalNumber(parts[1]);
-  if (lhs === null || rhs === null) return { ok: false, lhs, rhs };
-  const allowed = Math.max(tol, tol * Math.max(Math.abs(lhs), Math.abs(rhs)));
-  return { ok: Math.abs(lhs - rhs) <= allowed, lhs, rhs };
+  return { ok: lhs !== null && rhs !== null && near(lhs, rhs, tol), lhs, rhs };
 }
 
 /**
@@ -225,96 +224,19 @@ export function checkAntiderivative(
   return { ok: ok && tested >= 3, tested, maxError };
 }
 
-/** Checks whether two numeric or single-variable symbolic answers agree mathematically. */
-export function answersAgree(a: string, b: string, tol = 1e-2): boolean {
-  const numA = safeEvalNumber(a);
-  const numB = safeEvalNumber(b);
-  if (numA !== null && numB !== null) {
-    const allowed = Math.max(tol, tol * Math.max(Math.abs(numA), Math.abs(numB)));
-    return Math.abs(numA - numB) <= allowed;
-  }
+/** Whether two answers, numbers or expressions in x, are the same. */
+export function answersAgree(a: string, b: string, tol = 0.02): boolean {
+  const [numA, numB] = [safeEvalNumber(a), safeEvalNumber(b)];
+  if (numA !== null && numB !== null) return near(numA, numB, tol);
 
-  const fnA = safeCompile(a, ["x"]);
-  const fnB = safeCompile(b, ["x"]);
+  const [fnA, fnB] = [safeCompile(a, ["x"]), safeCompile(b, ["x"])];
   if (!fnA || !fnB) return false;
   let compared = 0;
-  for (const x of [0.35, 0.9, 1.45, 2.1]) {
-    const va = fnA({ x });
-    const vb = fnB({ x });
+  for (const x of [0.35, 0.9, 1.45, 2.1, -0.6, -1.3]) {
+    const [va, vb] = [fnA({ x }), fnB({ x })];
     if (!Number.isFinite(va) || !Number.isFinite(vb)) continue;
-    const allowed = Math.max(tol, tol * Math.max(Math.abs(va), Math.abs(vb)));
-    if (Math.abs(va - vb) > allowed) return false;
+    if (Math.abs(va - vb) > 1e-6 && !near(va, vb, 1e-3)) return false;
     compared += 1;
   }
   return compared >= 3;
 }
-
-export type WorkedCandidate = {
-  hasSolution: boolean;
-  checkKind?: "arithmetic" | "antiderivative" | "numeric" | "none";
-  integrand?: string;
-  candidateExpr?: string;
-  lines: { stage: string; expr: string; why: string }[];
-  finalExpr: string;
-  finalValue: string;
-  unit: string;
-  similarProblem: string;
-};
-
-export type BlindNumericAnswer = {
-  finalValue: string;
-  finalExpr: string;
-  confidence: "high" | "medium" | "low";
-};
-
-export function verifyWorkedSolution(
-  primary: WorkedCandidate,
-  blind: BlindNumericAnswer | null,
-): { verified: boolean; reason: string } {
-  if (!primary.hasSolution || !primary.lines.length) {
-    return { verified: true, reason: "No calculation to verify." };
-  }
-
-  if (primary.checkKind === "antiderivative" && primary.integrand && primary.candidateExpr) {
-    const derivCheck = checkAntiderivative(primary.integrand, primary.candidateExpr);
-    if (!derivCheck.ok) {
-      return { verified: false, reason: "Numerical derivative check did not match the integrand." };
-    }
-    if (blind?.finalExpr && !answersAgree(primary.candidateExpr, blind.finalExpr)) {
-      return { verified: false, reason: "Independent second solve disagreed with the antiderivative." };
-    }
-    return { verified: true, reason: `Derivative verified at ${derivCheck.tested} points.` };
-  }
-
-  if (primary.checkKind === "arithmetic" || primary.checkKind === "numeric") {
-    if (primary.finalValue) {
-      const val = safeEvalNumber(primary.finalValue);
-      if (val === null) return { verified: false, reason: "Final numeric value could not be parsed safely." };
-      if (blind?.finalValue) {
-        if (!answersAgree(primary.finalValue, blind.finalValue)) {
-          return { verified: false, reason: "Independent second solve gave a different number." };
-        }
-        return { verified: true, reason: "Arithmetic check and independent solve agreed." };
-      }
-      if (blind?.finalExpr && !answersAgree(primary.finalValue, blind.finalExpr)) {
-        return { verified: false, reason: "Independent solve disagreed with final value." };
-      }
-      return { verified: true, reason: "Final numeric value parsed safely." };
-    }
-  }
-
-  // Fallback: check any pure arithmetic equation line found in Working / Result.
-  for (const line of primary.lines) {
-    if (line.expr.includes("=")) {
-      const eq = checkArithmeticEquation(line.expr);
-      if (eq.lhs !== null && eq.rhs !== null && !eq.ok) {
-        return { verified: false, reason: `Line "${line.expr}" failed arithmetic check.` };
-      }
-    }
-  }
-  if (blind && primary.finalValue && blind.finalValue && !answersAgree(primary.finalValue, blind.finalValue)) {
-    return { verified: false, reason: "Blind second solve disagreed." };
-  }
-  return { verified: true, reason: "No discrepancy detected." };
-}
-

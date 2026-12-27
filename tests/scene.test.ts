@@ -296,6 +296,23 @@ describe("boards that are not boxes and arrows", () => {
     expect(make({ layout: "labelled", items }).layout).toBe("place");
   });
 
+  it("ends a long label at a whole word, and never shows half a correction", () => {
+    const long = "प्रेरित धारा चुंबकीय फ्लक्स के परिवर्तन का विरोध करती है और उसे धीमा करती है";
+    const raw = { ...rawScene("place", 3), wrong_idea: "चुंबक की मदद", right_idea: long, steps: steps.map((s, i) => ({ ...s, fix: i === 1 })) };
+    const { scene } = normalizeScene(raw, { ...opts, fixExpected: true });
+    expect([scene!.wrong_idea, scene!.right_idea]).toEqual(["", ""]);
+    const items = ["One", "Two", "Three"].map((label, i) => ({ ...base, id: `i${i}`, label: i ? label : long, icon: "sun" }));
+    const label = make({ layout: "place", items }).items[0].label;
+    expect(long.split(" ")).toEqual(expect.arrayContaining(label.split(" ")));
+  });
+
+  it("writes the reasons beside the working on a wide board", () => {
+    const labels = ["N = 100", "ΔΦ = 0.01 - 0.05", "ε = -N ΔΦ/Δt", "ε = 40 V", "ε > 0", "|ε| = 40 V"];
+    const scene = make({ layout: "lines", items: labels.map((label, i) => ({ ...base, id: `l${i}`, label, note: "why", step: 1 })) });
+    const sizes = (w?: number) => [...layoutScene(scene, w).matchAll(/font-size="([\d.]+)"[^>]*>(?:<tspan[^>]*>)?ε/g)].map((m) => Number(m[1]));
+    expect(Math.min(...sizes(WIDE_W))).toBeGreaterThan(Math.max(...sizes()));
+  });
+
   it("gives the model a form for every layout, with the fields that layout needs", () => {
     const forms = SCENE_SCHEMA.anyOf as unknown as { properties: { layout: { enum: string[] }; items: { items: { required: string[] } } } }[];
     expect(new Set(forms.map((f) => f.properties.layout.enum[0]))).toEqual(new Set(["figure", ...LAYOUTS]));
