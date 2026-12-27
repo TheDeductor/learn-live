@@ -129,8 +129,9 @@ export function layoutScene(scene: Scene, W = TALL_W, spots?: Spot[]): string {
     });
   } else if (scene.layout === "labelled") {
     const [main, ...parts] = items;
-    const side = wide ? 112 : 72;
-    const size = Math.min(W - 2 * (side + 10), areaH - 8);
+    // The picture is what the student looks at, so it gets all the height there is.
+    const side = wide ? 100 : 68;
+    const size = Math.min(W - 2 * (side + 7), areaH - 2);
     const ox = midX - size / 2;
     const oy = midY - size / 2;
     drawSketch(main, ox, oy, size);
@@ -237,7 +238,10 @@ export function layoutScene(scene: Scene, W = TALL_W, spots?: Spot[]): string {
         d += ` C ${n(b[0] + (c[0] - a[0]) / 6)} ${n(b[1] + (c[1] - a[1]) / 6)} ${n(c[0] - (e[0] - b[0]) / 6)} ${n(c[1] - (e[1] - b[1]) / 6)} ${n(c[0])} ${n(c[1])}`;
       }
       if (item.runs) d = item.runs.map((run) => run.map((q, i) => `${i ? "L" : "M"} ${at(q).map(n).join(" ")}`).join(" ")).join(" ");
-      if (pts.length > 1) put(item.step, pathSvg(d, HEX[item.color], 2.6));
+      // An upright line is a place the curve never reaches, or a marked x. Dashed, it is not taken for part of the curve.
+      const guide = axes && !item.runs && pts.length > 1 && pts.every((p) => Math.abs(p[0] - pts[0][0]) < 0.5);
+      if (guide) put(item.step, pathSvg(`M ${n(pts[0][0])} ${n(plot.y1)} L ${n(pts[0][0])} ${n(plot.y2)}`, HEX[item.color], 1.4, ' stroke-dasharray="5 5"'));
+      else if (pts.length > 1) put(item.step, pathSvg(d, HEX[item.color], 2.6));
       else put(item.step, `<circle cx="${n(pts[0][0])}" cy="${n(pts[0][1])}" r="4" fill="${HEX[item.color]}"/>`);
       const end = pts[pts.length - 1];
       const label = fit(item.label, 110, 15, 2);
@@ -281,7 +285,10 @@ export function layoutScene(scene: Scene, W = TALL_W, spots?: Spot[]): string {
           Math.max(0, box.x2 - (W - 6)) * 90
         );
       };
-      const best = options.reduce((a, b) => (cost(b) < cost(a) ? b : a));
+      // The name of a guide stands at the foot of its own line: beside another line it would name that one.
+      const foot = guide ? [2, 15].map((dy) => setLines(fit(item.label, 110, 11, 1), pts[0][0], plot.y2 + dy, "middle")) : [];
+      const free = foot.find((lines) => !lines.some((l) => taken.some((b) => overlap(l.box, b) > 1)));
+      const best = free ?? options.reduce((a, b) => (cost(b) < cost(a) ? b : a));
       // Two names on top of each other cannot be read, so the later one is left to the caption.
       const names = axes ? taken : [...placed.values()].flatMap((p) => p.label.map((l) => l.box));
       const clash = best.some((l) => names.some((b) => overlap(l.box, b) > 6));

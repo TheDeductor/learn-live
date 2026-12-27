@@ -367,6 +367,22 @@ export const FIGURES = {
     ],
     parts: { sun: [50, 50], summer_in_north: [15, 45], winter_in_north: [90, 44], tilted_axis: [17, 38.5], equator: [80, 46.5], orbit: [66, 68] },
   },
+  // One pair of chromosomes. The tips have changed places, so all four cells at the end differ.
+  meiosis_stages: {
+    paths: [
+      p(`${oval(50, 17, 18, 14)} ${oval(26, 51, 14, 12.5)} ${oval(74, 51, 14, 12.5)}`, "blue", "thick"),
+      p([12, 37, 63, 88].map((x) => oval(x, 86, 10)).join(" "), "blue", "thick"),
+      p("M 40 32 L 32 38 M 34 33.5 L 32 38 L 37 38.5 M 60 32 L 68 38 M 66 33.5 L 68 38 L 63 38.5", "grey"),
+      p("M 20 65 L 15 73 M 14.5 68.5 L 15 73 L 19.5 71 M 31 65 L 35 73 M 30.5 71 L 35 73 L 36 68.5 M 69 65 L 65 73 M 64 68.5 L 65 73 L 69.5 71 M 80 65 L 85 73 M 80.5 71 L 85 73 L 85.5 68.5", "grey"),
+      p("M 40 11 L 44 17 L 40 23 M 48 11 L 44 17 L 48 23 M 22 45 L 26 51 L 22 57 M 30 45 L 26 51 L 30 57", "purple", "thick"),
+      p("M 52 11 L 56 17 L 52 23 M 60 11 L 56 17 L 60 23 M 70 45 L 74 51 L 70 57 M 78 45 L 74 51 L 78 57", "orange", "thick"),
+      p("M 10.4 80.6 L 14 86 L 10.4 91.4 M 38.6 80.6 L 35 86 L 38.6 91.4", "purple", "thick"),
+      p("M 61.4 80.6 L 65 86 L 61.4 91.4 M 89.6 80.6 L 86 86 L 89.6 91.4", "orange", "thick"),
+      p("M 45.6 19.4 L 48 23 M 27.6 53.4 L 30 57 M 36.6 88.0 L 39 91.6", "orange", "thick"),
+      p("M 54.4 19.4 L 52 23 M 72.4 53.4 L 70 57 M 63.4 88.0 L 61 91.6", "purple", "thick"),
+    ],
+    parts: { homologous_pair: [40, 12], crossing_over: [50, 23], first_division: [65, 35.5], two_cells: [12.5, 48], sister_chromatids: [78, 46], second_division: [18, 69], four_cells: [97.5, 83] },
+  },
   mitosis_stages: {
     paths: [
       ...([[25, 26], [75, 26], [25, 74]] as Pt[]).map(([x, y]) => p(oval(x, y, 20, 19), "blue", "thick")),
@@ -517,6 +533,66 @@ export const FIGURES = {
     parts: { object: [16, 44], image: [85, 70], lens: [38, 22], focus_1: [23, 50], focus_2: [53, 50], twice_focus_1: [8, 50], twice_focus_2: [68, 50], optical_centre: [38, 50] },
   },
   // f is 24 units in the first one and 20 in the second. Both are to scale: 1/v + 1/u = 1/f.
+  // Glass of index 1.5 and light at 40 degrees: the ray inside is at 25.4 degrees, and leaves parallel to the first.
+  glass_slab: {
+    paths: [
+      p("M 6 34 L 94 34 L 94 68 L 6 68 Z", "blue", "normal", true),
+      p(`${dashes(38, 10, 38, 56, 7)} ${dashes(54.1, 48, 54.1, 94, 7)}`, "grey"),
+      p(`${dashes(38, 34, 86.9, 92.2, 11)}`, "grey"),
+      p("M 14.9 6.4 L 38 34 M 26.6 16.4 L 27.7 21.7 L 22.6 19.7", "orange", "thick"),
+      p("M 38 34 L 54.1 68 M 48 48.9 L 47.7 54.4 L 43.2 51.2", "orange", "thick"),
+      p("M 54.1 68 L 76 94 M 64.6 76.4 L 65.7 81.8 L 60.6 79.8", "orange", "thick"),
+      p("M 38 22 Q 33.8 22.4 30.3 24.8 M 38 47 Q 40.9 47.1 43.6 45.7", "green"),
+      p("M 69.6 86.4 L 76.8 80.3", "red"),
+    ],
+    parts: { incident_ray: [20, 12.6], normal: [38, 14], refracted_ray: [47.6, 54], emergent_ray: [74.1, 91.7], lateral_displacement: [73.2, 83.3], glass_slab: [88, 46], angle_of_incidence: [33.9, 22.7], angle_of_refraction: [40.9, 46.7] },
+  },
+  // A slope of 30 degrees. The weight is 30 long, so its two parts are 26 into the slope and 15 along it.
+  incline_forces: {
+    paths: [
+      p("M 6 90 L 96 90 L 96 38 Z", "blue", "normal", true),
+      p("M 42.4 69 L 63.2 57 L 55.2 43.1 L 34.4 55.1 Z", "blue", "thick", true),
+      p(`${dashes(48.8, 56.1, 61.8, 78.6, 5)} ${dashes(61.8, 78.6, 48.8, 86.1, 3)}`, "grey"),
+      p("M 48.8 56.1 L 48.8 86.1 M 51.4 81.2 L 48.8 86.1 L 46.1 81.2", "orange", "thick"),
+      p("M 48.8 56.1 L 35.8 33.6 M 35.9 39.1 L 35.8 33.6 L 40.5 36.4", "purple", "thick"),
+      p("M 59.2 50.1 L 73 42.1 M 67.5 42.2 L 73 42.1 L 70.2 46.8", "green", "thick"),
+      p("M 20 90 Q 20.2 85.8 18.1 83", "red"),
+    ],
+    parts: { block: [37.8, 53.1], weight: [48.8, 76.1], normal_force: [38.8, 38.8], friction: [67.8, 45.1], slope: [90, 60], angle: [19.6, 86.5], weight_into_slope: [58.8, 73.4], weight_along_slope: [55.3, 82.3] },
+  },
+  // Current up, so the field goes into the board on the right. A positive charge moving up is pulled to the wire.
+  wire_and_charge: {
+    paths: [
+      p("M 30 4 L 30 96", "blue", "thick"),
+      p("M 26.6 28.1 L 30 22 L 33.4 28.1", "red", "thick"),
+      p("M 44 16 L 48 20 M 48 16 L 44 20 M 60 16 L 64 20 M 64 16 L 60 20 M 88 16 L 92 20 M 92 16 L 88 20 M 44 32 L 48 36 M 48 32 L 44 36 M 60 32 L 64 36 M 64 32 L 60 36 M 88 32 L 92 36 M 92 32 L 88 36 M 44 68 L 48 72 M 48 68 L 44 72 M 60 68 L 64 72 M 64 68 L 60 72 M 76 68 L 80 72 M 80 68 L 76 72 M 88 68 L 92 72 M 92 68 L 88 72", "grey"),
+      p(`${[[8, 18], [18, 18], [8, 34], [18, 34], [8, 52], [18, 52], [8, 70], [18, 70]].map(([x, y]) => oval(x, y, 1.1)).join(" ")}`, "grey", "normal", true),
+      p(`${oval(76, 50, 6)} M 73 50 L 79 50 M 76 47 L 76 53`, "purple", "thick"),
+      p("M 76 44 L 76 16 M 73.1 21.3 L 76 16 L 78.9 21.3", "green", "thick"),
+      p("M 70 50 L 42 50 M 47.3 52.9 L 42 50 L 47.3 47.1", "orange", "thick"),
+      p("M 30 86 L 76 86 M 34 83.5 L 30 86 L 34 88.5 M 72 83.5 L 76 86 L 72 88.5", "grey"),
+    ],
+    parts: { wire: [30, 62], current: [30, 24], charge: [81, 53], velocity: [76, 24], force: [52, 50], field_into_board: [90, 34], field_out_of_board: [8, 34], distance: [56, 86] },
+  },
+  // Cut off from the battery: the same charge and the same field in both, and twice the gap below.
+  capacitor_pulled_apart: {
+    paths: [
+      p("M 36 6 L 36 38", "red", "thick"),
+      p("M 50 6 L 50 38", "blue", "thick"),
+      p("M 28 10 L 32 10 M 30 8 L 30 12 M 28 18 L 32 18 M 30 16 L 30 20 M 28 26 L 32 26 M 30 24 L 30 28 M 28 34 L 32 34 M 30 32 L 30 36", "red"),
+      p("M 54 10 L 58 10 M 54 18 L 58 18 M 54 26 L 58 26 M 54 34 L 58 34", "blue"),
+      p("M 38 14 L 48 14 M 44.9 12.3 L 48 14 L 44.9 15.7 M 38 22 L 48 22 M 44.9 20.3 L 48 22 L 44.9 23.7 M 38 30 L 48 30 M 44.9 28.3 L 48 30 L 44.9 31.7", "purple"),
+      p("M 36 44 L 50 44 M 36 42 L 36 46 M 50 42 L 50 46", "grey"),
+      p("M 36 56 L 36 88", "red", "thick"),
+      p("M 64 56 L 64 88", "blue", "thick"),
+      p("M 28 60 L 32 60 M 30 58 L 30 62 M 28 68 L 32 68 M 30 66 L 30 70 M 28 76 L 32 76 M 30 74 L 30 78 M 28 84 L 32 84 M 30 82 L 30 86", "red"),
+      p("M 68 60 L 72 60 M 68 68 L 72 68 M 68 76 L 72 76 M 68 84 L 72 84", "blue"),
+      p("M 38 64 L 62 64 M 58.9 62.3 L 62 64 L 58.9 65.7 M 38 72 L 62 72 M 58.9 70.3 L 62 72 L 58.9 73.7 M 38 80 L 62 80 M 58.9 78.3 L 62 80 L 58.9 81.7", "purple"),
+      p("M 36 94 L 64 94 M 36 92 L 36 96 M 64 92 L 64 96", "grey"),
+      p("M 75 72 L 94 72 M 88.7 69.1 L 94 72 L 88.7 74.9", "orange", "thick"),
+    ],
+    parts: { positive_plate: [36, 10], negative_plate: [50, 10], small_gap: [43, 44], field_lines: [48, 72], same_charge: [30, 76], large_gap: [50, 94], pull_apart: [86, 72] },
+  },
   concave_mirror_near: {
     paths: [
       p("M 2 56 L 98 56", "grey", "fine"),
@@ -647,9 +723,13 @@ export const FIGURE_NAMES = Object.keys(FIGURES) as FigureName[];
 const BEST: [RegExp, FigureName][] = [
   [/\bmoon\b.*\b(?:phases?|shapes?|crescent)\b|\bphases? of the moon\b|चंद्रमा की कला|चाँद का आकार/i, "moon_phases"],
   [/\bseasons?\b|\bsummer and winter\b|ऋतु/i, "seasons"],
-  [/^(?!.*meiosis).*\bmitosis\b/i, "mitosis_stages"],
+  [/^(?!.*(?:meiosis|अर्धसूत्री)).*(?:\bmitosis\b|समसूत्री)/i, "mitosis_stages"],
+  [/^(?!.*(?:mitosis|समसूत्री)).*(?:\bmeiosis\b|अर्धसूत्री)/i, "meiosis_stages"],
   [/\bsynap(?:se|tic)\b/i, "synapse"],
   [/\bbenzene\b/i, "benzene_resonance"],
+  [/\bglass slab\b|(?:काँच|कांच).*(?:स्लैब|पट्टिका)/i, "glass_slab"],
+  [/\b(?:blocks?|box|forces?)\b.*\b(?:slope|inclined?|incline)\b|\b(?:slope|inclined plane)\b.*\b(?:blocks?|forces?)\b/i, "incline_forces"],
+  [/\b(?:capacitor|plates)\b.*\bpulled apart\b/i, "capacitor_pulled_apart"],
 ];
 export const bestFigure = (topic: string): FigureName | null => BEST.find(([re]) => re.test(topic))?.[1] ?? null;
 
@@ -657,12 +737,17 @@ export const bestFigure = (topic: string): FigureName | null => BEST.find(([re])
 const ABOUT: Partial<Record<FigureName, RegExp>> = {
   galvanic_cell: /galvanic|voltaic|daniell|electro(?:de|chem|lyt)|nernst|salt bridge|redox|batter|\bcells?\b.*\b(?:zinc|copper|emf)|zinc|\bemf\b/i,
   benzene_resonance: /benzene|aromatic|kekul|arene/i,
+  meiosis_stages: /meiosis|gamete|crossing over|haploid|germ cell/i,
   mitosis_stages: /mitosis|cell division|cell cycle|chromosom/i,
   seasons: /season|summer|winter|\btilt/i,
   synapse: /synap|neuro|nerve|neuron|impulse/i,
   dna_replication: /\bdna\b|replicat/i,
   lcr_circuit: /\blcr\b|\brlc\b|impedance|resonan|reactance|alternating|\bac\b|inductor|capacitor/i,
   induction_coil: /induc|lenz|faraday|magnet|flux/i,
+  glass_slab: /slab|refract/i,
+  incline_forces: /slope|inclin/i,
+  wire_and_charge: /wire/i,
+  capacitor_pulled_apart: /capacit|plates/i,
   concave_mirror_near: /mirror/i,
   concave_mirror_far: /mirror/i,
   convex_lens_far: /lens/i,

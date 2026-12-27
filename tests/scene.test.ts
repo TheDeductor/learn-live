@@ -336,6 +336,34 @@ describe("boards that are not boxes and arrows", () => {
     for (const scene of [poles, line]) expect(validateSvg(layoutScene(scene), { fixExpected: false, maxTexts: MAX_SCENE_TEXTS }).ok).toBe(true);
   });
 
+  it("draws the gaps of tan x dashed, each named at its own foot", () => {
+    const steps = ["One.", "Two.", "Three."].map((caption) => ({ caption, highlight: "", fix: false }));
+    const gap = (id: string, label: string, x: number) => ({ id, label, points: [[x, -5], [x, 5]], step: 2, color: "orange" });
+    const raw = {
+      layout: "graph", title: "t", x_label: "x", y_label: "y", x_range: [-6.283, 6.283], steps,
+      items: [{ id: "t", label: "y = tan x", expr: "tan(x)", points: [], step: 1, color: "blue" }, gap("a", "x = A", -1.5708), gap("b", "x = B", 1.5708)],
+    };
+    const svg = layoutScene(normalizeScene(raw, { fixExpected: false, stepsMin: 3, stepsMax: 6 }).scene!, WIDE_W);
+    const lines = [...svg.matchAll(/d="M ([\d.]+) [\d.]+ L [^"]*"[^>]*stroke-dasharray="5 5"/g)].map((m) => Number(m[1]));
+    const names = [...svg.matchAll(/<text x="([\d.]+)"[^>]*>x = [AB]</g)].map((m) => Number(m[1]));
+    expect(lines).toHaveLength(2);
+    expect(names).toEqual(lines);
+  });
+
+  it("moves a name off the lines, with a thin line to what it names", () => {
+    const steps = ["One.", "Two.", "Three."].map((caption) => ({ caption, highlight: "", fix: false }));
+    const item = (id: string, label: string, shape: string, points: number[][]) => ({ id, label, shape, points, step: 1, color: "blue" });
+    const draw = (items: object[]) => layoutScene(normalizeScene({ layout: "geometry", title: "t", items, steps }, { fixExpected: false, stepsMin: 3, stepsMax: 6 }).scene!, WIDE_W);
+    const cell = [
+      item("cell", "Cell", "circle", [[50, 50], [85, 50]]), item("axis", "Spindle fibres", "line", [[15, 50], [85, 50]]),
+      item("one", "Chromosome 1", "line", [[33, 37], [33, 63]]), item("two", "Chromosome 2", "line", [[67, 37], [67, 63]]),
+      item("mid", "Centromere", "point", [[33, 50]]), item("mid2", "Centromere", "point", [[67, 50]]),
+    ];
+    expect((draw(cell).match(/r="2.2"/g) ?? []).length).toBeGreaterThan(1);
+    // A plain triangle has room, so nothing moves.
+    expect(draw([item("t", "Triangle", "polygon", [[10, 10], [90, 10], [10, 70]]), item("a", "4 cm", "line", [[10, 10], [90, 10]])])).not.toContain('r="2.2"');
+  });
+
   it("keeps ln x readable beside e^x", () => {
     const steps = ["One.", "Two.", "Three."].map((caption) => ({ caption, highlight: "", fix: false }));
     const curve = (id: string, expr: string) => ({ id, label: id, step: 1, color: "blue", points: [], expr });
@@ -365,7 +393,8 @@ describe("boards that are not boxes and arrows", () => {
     expect(figureFits("galvanic_cell", "Nernst equation for a Daniell cell")).toBe(true);
     expect(figureFits("synapse", "तंत्रिका आवेग कैसे आगे बढ़ता है")).toBe(true);
     expect(figureFits("plant_cell", "anything")).toBe(true);
+    expect(["Forces on a rough slope", "Slope of a straight line", "Refraction through a glass slab", "काँच के स्लैब से अपवर्तन"].map(bestFigure)).toEqual(["incline_forces", null, "glass_slab", "glass_slab"]);
     expect(["Mitosis: Equal Division", "Meiosis: Two Divisions"].map((t) => figureSuits("mitosis_stages", t))).toEqual([true, false]);
-    expect(["Why does the Moon change shape?", "Mitosis: Equal Division", "Mitosis vs Meiosis", "Photosynthesis"].map(bestFigure)).toEqual(["moon_phases", "mitosis_stages", null, null]);
+    expect(["Why does the Moon change shape?", "Mitosis: Equal Division", "Mitosis vs Meiosis", "Photosynthesis", "Meiosis II: Sister Chromatids Separate"].map(bestFigure)).toEqual(["moon_phases", "mitosis_stages", null, null, "meiosis_stages"]);
   });
 });

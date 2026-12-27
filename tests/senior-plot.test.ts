@@ -145,4 +145,13 @@ describe("exact graphs", () => {
     expect(isValidGraphSpec({ ...spec, readSay: "" })).toBe(false);
     expect(isValidGraphSpec({ ...spec, mark: [{ label: "top" }] })).toBe(false);
   });
+
+  it("never joins the branches of tan x", () => {
+    const plot = renderGraphSpec({
+      title: "t", x: [-6.283, 6.283], xLabel: "x", yLabel: "y", axesSay: "a", readSay: "b",
+      curves: [{ expr: "tan(x)", label: "y = tan x", say: "s" }],
+    } as unknown as Parameters<typeof renderGraphSpec>[0]);
+    const curve = [...plot!.svg.matchAll(/<path d="([^"]*)"[^>]*stroke-width="2.4"/g)].map((m) => m[1]).join(" ");
+    expect(curve.match(/M/g)).toHaveLength(5);
+  });
 });
