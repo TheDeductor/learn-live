@@ -1,8 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import type { LangCode } from "@/lib/langs";
-import type { DetailMode } from "@/lib/senior/topics";
 import type { SeniorOutline } from "@/lib/senior/outline";
 import {
   createSeniorSession,
@@ -15,11 +14,16 @@ import {
   type ReteachPayload,
   type SeniorSessionState,
 } from "@/lib/senior/progress";
-import type { SubjectId } from "@/lib/subjects";
+import type { DetailMode } from "@/lib/senior/topics";
+import { SUBJECTS, type SubjectId } from "@/lib/subjects";
 import type { BoardStep, Spots } from "@/lib/types";
 import { spokenLiveText } from "@/lib/voice";
 import Board, { type BoardDrawing } from "./Board";
+import BoardHead from "./BoardHead";
+import appStyles from "./LessonApp.module.css";
 import styles from "./SeniorLesson.module.css";
+import Teacher, { type TeacherMood } from "./Teacher";
+import WipeBoard from "./WipeBoard";
 
 const SENIOR_STORAGE_KEY = "learn-live-senior-v1";
 
@@ -57,6 +61,7 @@ type Props = {
   style?: string;
   voiceOn: boolean;
   consent: boolean;
+  trayPens?: ReactNode;
   onConsentChange: (checked: boolean) => void;
   onFallback: () => void;
   onExit: () => void;
@@ -70,6 +75,7 @@ export default function SeniorLesson({
   style,
   voiceOn,
   consent,
+  trayPens,
   onConsentChange,
   onFallback,
   onExit,
@@ -86,6 +92,7 @@ export default function SeniorLesson({
   const [typedAnswer, setTypedAnswer] = useState("");
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [recording, setRecording] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
 
   const partCacheRef = useRef<Map<number, { drawing: BoardDrawing; worked: WorkedSolutionData | null; exactGraph: boolean }>>(new Map());
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -148,7 +155,6 @@ export default function SeniorLesson({
     [classLevel, lang, subject, style, question, triggerFallback],
   );
 
-  // Start outline on mount (never runs unless Senior Mode is active).
   useEffect(() => {
     let cancelled = false;
     void Promise.resolve().then(() => {
@@ -159,7 +165,6 @@ export default function SeniorLesson({
     };
   }, [fetchOutline]);
 
-  // Persist progress for safe refresh recovery.
   useEffect(() => {
     if (!session) return;
     try {
@@ -212,11 +217,11 @@ export default function SeniorLesson({
     [classLevel, lang, style, question],
   );
 
-  // Load current part drawing and prefetch NEXT part drawing ONLY (never prefetch TTS for future parts).
   const outline = session?.outline ?? null;
   const partIndex = session?.partIndex ?? 0;
   const checkPhase = session?.checkPhase ?? "studying";
 
+  // Load current part drawing and prefetch NEXT part's drawing only (no TTS prefetch).
   useEffect(() => {
     if (!outline || checkPhase === "finished") return;
     let cancelled = false;
@@ -251,7 +256,6 @@ export default function SeniorLesson({
           if (!cancelled) setLoadingPart(false);
         }
       }
-      // Prefetch ONLY the next part's visual drawing (no audio/TTS).
       if (partIndex + 1 < outline.parts.length && !partCacheRef.current.has(partIndex + 1)) {
         void fetchPartDraw(outline, partIndex + 1).catch(() => null);
       }
@@ -261,7 +265,7 @@ export default function SeniorLesson({
     };
   }, [outline, partIndex, checkPhase, fetchPartDraw, triggerFallback]);
 
-  // Narration strictly for the active line of the active part only (protects daily voice cap).
+  // Narration strictly for the active line of the active part only.
   const playCurrentLine = useCallback(
     async (text: string) => {
       if (!voiceOn) return;
@@ -269,19 +273,28 @@ export default function SeniorLesson({
       if (!clean) return;
       audioRef.current?.pause();
       try {
+        setSpeaking(true);
         const res = await fetch("/api/speech/tts", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ text: clean, lang, pace: 0.95 }),
         });
-        if (!res.ok) return;
+        if (!res.ok) {
+          setSpeaking(false);
+          return;
+        }
         const data = (await res.json()) as { audioBase64?: string; mime?: string };
-        if (!data.audioBase64) return;
+        if (!data.audioBase64) {
+          setSpeaking(false);
+          return;
+        }
         const audio = new Audio(`data:${data.mime ?? "audio/wav"};base64,${data.audioBase64}`);
+        audio.onended = () => setSpeaking(false);
+        audio.onerror = () => setSpeaking(false);
         audioRef.current = audio;
-        await audio.play().catch(() => null);
+        await audio.play().catch(() => setSpeaking(false));
       } catch {
-        // Silent fallback to reading captions.
+        setSpeaking(false);
       }
     },
     [lang, voiceOn],
@@ -337,10 +350,10 @@ export default function SeniorLesson({
       setSession(next.state);
       setTypedAnswer("");
       if (next.outcome === "needs_reteach" && reteach) {
-        setStatusMsg("Not quite — let us look at it a different way.");
+        setStatusMsg("Not quite — let us try a different angle.");
         void playCurrentLine(reteach.explanation);
       } else {
-        setStatusMsg("Added to your Revise list so we can keep moving.");
+        setStatusMsg("Flagged to Revise so we can keep moving.");
       }
       return;
     }
@@ -363,7 +376,7 @@ export default function SeniorLesson({
     const activeCheck = session.checkPhase === "rechecking" && session.reteach ? session.reteach.check : part.check;
     const matched = matchSpokenOption(typedAnswer, activeCheck.options);
     if (matched === null) {
-      setStatusMsg("Type A, B, C, D (or 1-4) or click an option.");
+      setStatusMsg("Type A, B, C, D (or 1–4) or tap an option.");
       return;
     }
     void handleAnswerIndex(matched);
@@ -376,7 +389,7 @@ export default function SeniorLesson({
       return;
     }
     if (!consent) {
-      setStatusMsg("Please tick the voice recording consent box first.");
+      setStatusMsg("Tick the voice recording box first.");
       return;
     }
     if (!session) return;
@@ -397,7 +410,7 @@ export default function SeniorLesson({
         try {
           const sttRes = await fetch("/api/speech/stt", { method: "POST", body: form });
           if (!sttRes.ok) {
-            setStatusMsg("Could not hear that clearly. Try clicking or typing.");
+            setStatusMsg("Could not hear that clearly. Try typing or tapping an option.");
             return;
           }
           const stt = (await sttRes.json()) as { transcript?: string };
@@ -408,330 +421,389 @@ export default function SeniorLesson({
           const activeCheck = session.checkPhase === "rechecking" && session.reteach ? session.reteach.check : part.check;
           const idx = matchSpokenOption(text, activeCheck.options);
           if (idx !== null) void handleAnswerIndex(idx);
-          else setStatusMsg(`Heard "${text}". Pick an option or say A, B, C, or D.`);
+          else setStatusMsg(`Heard "${text}". Say A, B, C, or D — or tap an option.`);
         } catch {
-          setStatusMsg("Voice recognition failed. Try clicking an option.");
+          setStatusMsg("Voice recognition failed. Try tapping an option.");
         }
       };
       recorderRef.current = rec;
       rec.start();
       setRecording(true);
     } catch {
-      setStatusMsg("Microphone unavailable. You can type or click an option.");
+      setStatusMsg("Microphone unavailable. Type or tap an option instead.");
     }
   };
 
-  if (loadingOutline || !session) {
-    return (
-      <section className={styles.wrap} aria-live="polite">
-        <div className={styles.card}>
-          <h2>Planning your Class {classLevel} lesson...</h2>
-          <p className={styles.reason}>Sizing the question into short, checked parts with consistent notation.</p>
-          <div className={styles.controls}>
-            <button type="button" className={styles.btnGhost} onClick={triggerFallback}>
-              Use standard lesson
-            </button>
-          </div>
-        </div>
-      </section>
-    );
-  }
+  const sheetSubject = session?.outline.subject ?? subject;
+  const part = session ? currentPart(session) : null;
+  const activeCheck =
+    session && part ? (session.checkPhase === "rechecking" && session.reteach ? session.reteach.check : part.check) : null;
 
-  const part = currentPart(session);
-  const activeCheck = session.checkPhase === "rechecking" && session.reteach ? session.reteach.check : part.check;
+  let mood: TeacherMood = "idle";
+  if (loadingOutline || loadingPart || loadingReteach) mood = "thinking";
+  else if (speaking) mood = "talking";
+  else if (session?.checkPhase === "finished" || session?.lastFeedback?.ok) mood = "happy";
+  else if (recording) mood = "listening";
+
+  const teacherBubble = loadingOutline
+    ? "Sizing your question into short parts..."
+    : loadingPart
+      ? `Drawing Part ${(session?.partIndex ?? 0) + 1} on the board...`
+      : loadingReteach
+        ? "Finding a simpler angle..."
+        : recording
+          ? "Listening..."
+          : statusMsg ?? "";
+
+  const boardName = loadingOutline
+    ? "senior-plan"
+    : !session
+      ? "senior-empty"
+      : session.checkPhase === "finished"
+        ? "senior-done"
+        : loadingPart
+          ? `senior-draw-${session.partIndex}`
+          : `senior-part-${session.partIndex}`;
 
   return (
-    <section className={styles.wrap} aria-label="Senior mode lesson">
-      <div className={styles.topBar}>
-        <div className={styles.meta}>
-          <div className={styles.levelRow}>
-            <span className={styles.badge}>Level {session.outline.level}</span>
-            <strong>{session.outline.topic}</strong>
-          </div>
-          <p className={styles.reason}>{session.outline.reason}</p>
-        </div>
-        <div className={styles.controls}>
-          <button
-            type="button"
-            className={styles.btnGhost}
-            disabled={session.outline.level === 1}
-            onClick={() => void fetchOutline("shorter")}
-          >
-            Shorter
-          </button>
-          <button
-            type="button"
-            className={styles.btnGhost}
-            disabled={session.outline.level === 3 && session.outline.parts.length >= 4}
-            onClick={() => void fetchOutline("more")}
-          >
-            More detail
-          </button>
-          <button type="button" className={styles.btnGhost} onClick={onExit}>
-            New question
-          </button>
-        </div>
-      </div>
+    <main className={appStyles.main}>
+      <section className={appStyles.boardArea} aria-label="Whiteboard">
+        <div className={appStyles.board} data-sheet={sheetSubject ? SUBJECTS[sheetSubject].sheet : "squares"}>
+          <BoardHead classLevel={classLevel} lang={lang} subject={sheetSubject} />
 
-      <div className={styles.progress} role="navigation" aria-label="Lesson parts">
-        {session.outline.parts.map((p, i) => {
-          const st = session.statuses[i];
-          const cls =
-            i === session.partIndex && session.checkPhase !== "finished"
-              ? `${styles.partPill} ${styles.pillActive}`
-              : st === "done"
-                ? `${styles.partPill} ${styles.pillDone}`
-                : st === "revise"
-                  ? `${styles.partPill} ${styles.pillRevise}`
-                  : styles.partPill;
-          return (
-            <button
-              key={p.title + i}
-              type="button"
-              className={cls}
-              disabled={st === "pending" && i !== session.partIndex}
-              onClick={() => setSession(jumpToVisitedPart(session, i))}
-            >
-              Part {i + 1}: {p.title}
-            </button>
-          );
-        })}
-      </div>
-
-      {session.outline.notation.length > 0 && (
-        <div className={styles.notation} aria-label="Locked notation">
-          <strong>Symbols:</strong>
-          {session.outline.notation.map((n) => (
-            <span key={n.symbol} className={styles.chip}>
-              {n.symbol} = {n.meaning}
-              {n.unit ? ` (${n.unit})` : ""}
-            </span>
-          ))}
-        </div>
-      )}
-
-      {session.checkPhase === "finished" ? (
-        <div className={styles.card}>
-          <h2>Lesson complete</h2>
-          <p className={styles.reason}>
-            Completed {session.outline.parts.length} {session.outline.parts.length === 1 ? "part" : "parts"} for &ldquo;{session.outline.topic}&rdquo;.
-          </p>
-          {session.revise.length > 0 ? (
-            <div className={styles.noticeWarn}>
-              <strong>Revise:</strong>
-              <ul className={styles.reviseList}>
-                {session.revise.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
-            </div>
-          ) : (
-            <div className={styles.noticeOk}>All parts checked cleanly — nothing flagged to revise.</div>
-          )}
-          <div className={styles.controls}>
-            <button type="button" className={styles.btnPrimary} onClick={onFallback}>
-              Open full practice &amp; exam mode
-            </button>
-            <button type="button" className={styles.btnGhost} onClick={onExit}>
-              Ask another question
-            </button>
-          </div>
-        </div>
-      ) : (
-        <div className={styles.grid}>
-          <div className={styles.card}>
-            <div className={styles.levelRow}>
-              <span className={styles.badge}>
-                Part {session.partIndex + 1} of {session.outline.parts.length}
-              </span>
-              <h3>{part.title}</h3>
-              {exactGraph && <span className={styles.chip}>Exact math plot</span>}
-            </div>
-            <p className={styles.reason}>{part.goal}</p>
-
-            {loadingPart || !drawing ? (
-              <p className={styles.reason}>Drawing Part {session.partIndex + 1}...</p>
-            ) : (
-              <>
-                <Board drawing={drawing} step={step} lang={lang} />
-                <div className={styles.stepNav}>
+          {session && (
+            <>
+              <div className={styles.boardTop}>
+                <div className={styles.titleGroup}>
+                  <span className={styles.levelTag}>Level {session.outline.level}</span>
+                  <h2 className={styles.topicTitle}>{session.outline.topic}</h2>
+                  {exactGraph && <span className={styles.exactBadge}>Exact plot</span>}
+                </div>
+                <div className={styles.topControls}>
                   <button
                     type="button"
-                    className={styles.btnGhost}
-                    disabled={step <= 1}
-                    onClick={() => setStep((s) => Math.max(1, s - 1))}
+                    className={styles.miniBtn}
+                    disabled={session.outline.level === 1}
+                    onClick={() => void fetchOutline("shorter")}
                   >
-                    Back
+                    Shorter
                   </button>
-                  <span>
-                    Step {step} of {totalSteps}
-                  </span>
-                  <div className={styles.controls}>
+                  <button
+                    type="button"
+                    className={styles.miniBtn}
+                    disabled={session.outline.level === 3 && session.outline.parts.length >= 4}
+                    onClick={() => void fetchOutline("more")}
+                  >
+                    More detail
+                  </button>
+                  <button type="button" className={styles.miniBtn} onClick={onExit}>
+                    New question
+                  </button>
+                </div>
+              </div>
+
+              <div className={styles.partTabs} role="navigation" aria-label="Lesson parts">
+                {session.outline.parts.map((p, i) => {
+                  const st = session.statuses[i];
+                  const cls =
+                    i === session.partIndex && session.checkPhase !== "finished"
+                      ? `${styles.partTab} ${styles.tabActive}`
+                      : st === "done"
+                        ? `${styles.partTab} ${styles.tabDone}`
+                        : st === "revise"
+                          ? `${styles.partTab} ${styles.tabRevise}`
+                          : styles.partTab;
+                  return (
                     <button
+                      key={p.title + i}
                       type="button"
-                      className={styles.btnGhost}
-                      disabled={!voiceOn || !activeStepCaption}
-                      onClick={() => void playCurrentLine(activeStepCaption)}
+                      className={cls}
+                      disabled={st === "pending" && i !== session.partIndex}
+                      onClick={() => setSession(jumpToVisitedPart(session, i))}
                     >
-                      Hear step
+                      {i + 1}. {p.title}
                     </button>
-                    {step < totalSteps ? (
+                  );
+                })}
+              </div>
+            </>
+          )}
+
+          <WipeBoard name={boardName}>
+            <div className={styles.boardStage}>
+              {loadingOutline || !session ? (
+                <div className={styles.loadingBoard} aria-live="polite">
+                  <h2 className={styles.loadingTitle}>Planning your Class {classLevel} lesson...</h2>
+                  <p className={styles.loadingSub}>
+                    Breaking &ldquo;{question}&rdquo; into bite-sized whiteboard parts with checked questions and consistent symbols.
+                  </p>
+                  <button type="button" className={appStyles.btnGhost} onClick={triggerFallback}>
+                    Use standard lesson
+                  </button>
+                </div>
+              ) : session.checkPhase === "finished" ? (
+                <div className={styles.recapBoard}>
+                  <h2 className={styles.recapTitle}>All {session.outline.parts.length} parts complete!</h2>
+                  <p className={styles.reasonText}>
+                    Great work on &ldquo;{session.outline.topic}&rdquo;.
+                  </p>
+                  {session.revise.length > 0 ? (
+                    <div className={styles.noticeWarn}>
+                      <strong>Revise before your exam:</strong>
+                      <ul className={styles.reviseList}>
+                        {session.revise.map((item) => (
+                          <li key={item}>{item}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : (
+                    <div className={styles.noticeOk}>Every part check passed on the first or second try.</div>
+                  )}
+                </div>
+              ) : loadingPart || !drawing ? (
+                <div className={styles.loadingBoard} aria-live="polite">
+                  <h2 className={styles.loadingTitle}>Drawing Part {session.partIndex + 1}...</h2>
+                  <p className={styles.loadingSub}>{part?.goal}</p>
+                </div>
+              ) : (
+                <Board drawing={drawing} step={step} lang={lang} />
+              )}
+            </div>
+          </WipeBoard>
+        </div>
+
+        <div className={session && !loadingOutline ? appStyles.tray : `${appStyles.tray} ${appStyles.trayEmpty}`}>
+          {trayPens}
+          {session && session.checkPhase !== "finished" && drawing && !loadingPart && (
+            <div className={styles.trayRow}>
+              <div className={styles.trayGroup}>
+                <button
+                  type="button"
+                  className={appStyles.btnGhost}
+                  disabled={step <= 1}
+                  onClick={() => setStep((s) => Math.max(1, s - 1))}
+                >
+                  Back
+                </button>
+                <span className={styles.stepLabel}>
+                  Step {step} of {totalSteps}
+                </span>
+              </div>
+              <div className={styles.trayGroup}>
+                <button
+                  type="button"
+                  className={appStyles.btnGhost}
+                  disabled={!voiceOn || !activeStepCaption}
+                  onClick={() => void playCurrentLine(activeStepCaption)}
+                >
+                  Hear step
+                </button>
+                {step < totalSteps ? (
+                  <button
+                    type="button"
+                    className={appStyles.btnPrimary}
+                    onClick={() => setStep((s) => Math.min(totalSteps, s + 1))}
+                  >
+                    Next →
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className={appStyles.btnPrimary}
+                    onClick={() => {
+                      setSession(openPartCheck(session));
+                      void playCurrentLine(part!.check.q);
+                    }}
+                  >
+                    Check part →
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
+
+      <section className={appStyles.panel} aria-label="Your side">
+        {session && (
+          <div className={appStyles.notebook}>
+            <div className={styles.noteSection}>
+              {session.checkPhase === "finished" ? (
+                <>
+                  <h3 className={appStyles.panelTitle}>What next?</h3>
+                  <p className={styles.reasonText}>Jump into full practice quiz and 3-mark exam mode, or ask another doubt.</p>
+                  <div className={styles.noteActions}>
+                    <button type="button" className={appStyles.btnPrimary} onClick={onFallback}>
+                      Practice &amp; exam mode
+                    </button>
+                    <button type="button" className={appStyles.btnGhost} onClick={onExit}>
+                      New question
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <p className={styles.reasonText}>{session.outline.reason}</p>
+
+                  {session.outline.notation.length > 0 && (
+                    <details className={styles.symbolsBox}>
+                      <summary>Symbols used ({session.outline.notation.length})</summary>
+                      <div className={styles.symbolList}>
+                        {session.outline.notation.map((n) => (
+                          <span key={n.symbol} className={styles.symbolChip}>
+                            <strong>{n.symbol}</strong> = {n.meaning}
+                            {n.unit ? ` (${n.unit})` : ""}
+                          </span>
+                        ))}
+                      </div>
+                    </details>
+                  )}
+
+                  {session.checkPhase === "studying" && part && (
+                    <>
+                      <h3 className={appStyles.panelTitle}>
+                        Part {session.partIndex + 1}: {part.title}
+                      </h3>
+                      <p className={styles.reasonText}>{part.goal}</p>
+                      <div className={styles.noteActions}>
+                        <button
+                          type="button"
+                          className={appStyles.btnPrimary}
+                          onClick={() => {
+                            setSession(openPartCheck(session));
+                            void playCurrentLine(part.check.q);
+                          }}
+                        >
+                          Check question
+                        </button>
+                        <button type="button" className={appStyles.btnText} onClick={triggerFallback}>
+                          Switch to standard lesson
+                        </button>
+                      </div>
+                    </>
+                  )}
+
+                  {session.checkPhase === "reteaching" && session.reteach && (
+                    <>
+                      <h3 className={appStyles.panelTitle}>Let us look another way</h3>
+                      <p className={styles.reasonText}>{session.reteach.explanation}</p>
                       <button
                         type="button"
-                        className={styles.btnPrimary}
-                        onClick={() => setStep((s) => Math.min(totalSteps, s + 1))}
-                      >
-                        Next step
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        className={styles.btnPrimary}
+                        className={appStyles.btnPrimary}
                         onClick={() => {
-                          setSession(openPartCheck(session));
-                          void playCurrentLine(part.check.q);
+                          setSession(startRecheck(session));
+                          void playCurrentLine(session.reteach!.check.q);
                         }}
                       >
-                        Check this part
+                        Try one new question
                       </button>
-                    )}
-                  </div>
-                </div>
-              </>
-            )}
+                    </>
+                  )}
 
-            {worked && worked.lines.length > 0 && (
-              <div>
-                <h3>Worked solution</h3>
-                {!worked.verified && (
-                  <p className={styles.noticeWarn}>
-                    {worked.warning ?? "This working could not be verified. Final answer hidden."}
-                  </p>
-                )}
-                <ol className={styles.workedList}>
-                  {worked.lines.slice(0, workedReveal).map((line, i) => (
-                    <li key={line.stage + i} className={styles.workedLine}>
-                      <span className={styles.workedTag}>{line.stage}</span>
-                      <strong>{worked.resultHidden && i === worked.lines.length - 1 ? "[Hidden until verified]" : line.expr}</strong>
-                      <div className={styles.reason}>{line.why}</div>
-                    </li>
-                  ))}
-                </ol>
-                {workedReveal < worked.lines.length && (
-                  <button
-                    type="button"
-                    className={styles.btnGhost}
-                    onClick={() => setWorkedReveal((r) => Math.min(worked.lines.length, r + 1))}
-                  >
-                    Show next line
-                  </button>
-                )}
-                {workedReveal >= worked.lines.length && worked.similarProblem && (
-                  <p className={styles.reason}>
-                    <strong>Try a similar one:</strong> {worked.similarProblem}
-                  </p>
-                )}
-              </div>
-            )}
+                  {(session.checkPhase === "checking" || session.checkPhase === "rechecking") && activeCheck && (
+                    <>
+                      <h3 className={appStyles.panelTitle}>
+                        {session.checkPhase === "rechecking" ? "Second check" : "Quick check"}
+                      </h3>
+                      <p>{activeCheck.q}</p>
+                      <div className={styles.options}>
+                        {activeCheck.options.map((opt, idx) => (
+                          <button
+                            key={opt + idx}
+                            type="button"
+                            className={appStyles.quickItem}
+                            disabled={loadingReteach}
+                            onClick={() => void handleAnswerIndex(idx)}
+                          >
+                            <strong>{String.fromCharCode(65 + idx)}.</strong> {opt}
+                          </button>
+                        ))}
+                      </div>
+                      <form className={styles.answerForm} onSubmit={handleTypedSubmit}>
+                        <input
+                          type="text"
+                          className={styles.answerInput}
+                          placeholder="Type A, B, C, D or answer"
+                          value={typedAnswer}
+                          onChange={(e) => setTypedAnswer(e.target.value)}
+                          aria-label="Typed check answer"
+                        />
+                        <button type="submit" className={appStyles.btnGhost} disabled={loadingReteach}>
+                          Check
+                        </button>
+                        <button
+                          type="button"
+                          className={appStyles.btnGhost}
+                          disabled={loadingReteach}
+                          onClick={() => void toggleVoiceAnswer()}
+                        >
+                          {recording ? "Stop" : "Speak"}
+                        </button>
+                      </form>
+                      <label className={styles.consentRow}>
+                        <input
+                          type="checkbox"
+                          checked={consent}
+                          onChange={(e) => onConsentChange(e.target.checked)}
+                        />
+                        Parent/guardian agrees to voice recording (under 18)
+                      </label>
+                    </>
+                  )}
+
+                  {worked && worked.lines.length > 0 && (
+                    <div className={styles.workedBox}>
+                      <strong>Worked solution</strong>
+                      {!worked.verified && (
+                        <div className={styles.noticeWarn}>
+                          {worked.warning ?? "Working could not be verified. Final answer hidden."}
+                        </div>
+                      )}
+                      <ol className={styles.workedList}>
+                        {worked.lines.slice(0, workedReveal).map((line, i) => (
+                          <li key={line.stage + i} className={styles.workedLine}>
+                            <span className={styles.workedTag}>{line.stage}</span>
+                            <strong>{worked.resultHidden && i === worked.lines.length - 1 ? "[Hidden until verified]" : line.expr}</strong>
+                            <div className={styles.reasonText}>{line.why}</div>
+                          </li>
+                        ))}
+                      </ol>
+                      {workedReveal < worked.lines.length ? (
+                        <button
+                          type="button"
+                          className={appStyles.btnText}
+                          onClick={() => setWorkedReveal((r) => Math.min(worked.lines.length, r + 1))}
+                        >
+                          Show next line →
+                        </button>
+                      ) : worked.similarProblem ? (
+                        <p className={styles.reasonText}>
+                          <strong>Try a similar one:</strong> {worked.similarProblem}
+                        </p>
+                      ) : null}
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
           </div>
+        )}
 
-          <div className={styles.card}>
-            {statusMsg && (
-              <div className={session.lastFeedback?.ok ? styles.noticeOk : styles.noticeWarn} role="status">
-                {statusMsg}
-              </div>
-            )}
-
-            {session.checkPhase === "studying" && (
-              <>
-                <h3>When ready, check your understanding</h3>
-                <p className={styles.reason}>Step through the board, then answer one quick question before moving on.</p>
-                <button
-                  type="button"
-                  className={styles.btnPrimary}
-                  onClick={() => {
-                    setSession(openPartCheck(session));
-                    void playCurrentLine(part.check.q);
-                  }}
-                >
-                  Open check question
-                </button>
-                <button type="button" className={styles.btnGhost} onClick={triggerFallback}>
-                  Switch to standard lesson
-                </button>
-              </>
-            )}
-
-            {session.checkPhase === "reteaching" && session.reteach && (
-              <>
-                <h3>Let us try another way</h3>
-                <p>{session.reteach.explanation}</p>
-                <button
-                  type="button"
-                  className={styles.btnPrimary}
-                  onClick={() => {
-                    const next = startRecheck(session);
-                    setSession(next);
-                    void playCurrentLine(session.reteach!.check.q);
-                  }}
-                >
-                  Try one new question
-                </button>
-              </>
-            )}
-
-            {(session.checkPhase === "checking" || session.checkPhase === "rechecking") && (
-              <>
-                <h3>{session.checkPhase === "rechecking" ? "Second check" : "Quick check"}</h3>
-                <p>{activeCheck.q}</p>
-                <div className={styles.options}>
-                  {activeCheck.options.map((opt, idx) => (
-                    <button
-                      key={opt + idx}
-                      type="button"
-                      className={styles.optionBtn}
-                      disabled={loadingReteach}
-                      onClick={() => void handleAnswerIndex(idx)}
-                    >
-                      <strong>{String.fromCharCode(65 + idx)}.</strong> {opt}
-                    </button>
-                  ))}
-                </div>
-                <form className={styles.answerForm} onSubmit={handleTypedSubmit}>
-                  <input
-                    type="text"
-                    className={styles.answerInput}
-                    placeholder="Type A, B, C, D or your answer"
-                    value={typedAnswer}
-                    onChange={(e) => setTypedAnswer(e.target.value)}
-                    aria-label="Typed check answer"
-                  />
-                  <button type="submit" className={styles.btnPrimary} disabled={loadingReteach}>
-                    Check
-                  </button>
-                  <button
-                    type="button"
-                    className={styles.btnGhost}
-                    disabled={loadingReteach}
-                    onClick={() => void toggleVoiceAnswer()}
-                  >
-                    {recording ? "Stop" : "Speak"}
-                  </button>
-                </form>
-                <label className={styles.consentRow}>
-                  <input
-                    type="checkbox"
-                    checked={consent}
-                    onChange={(e) => onConsentChange(e.target.checked)}
-                  />
-                  Parent/guardian agrees to voice recording (under 18)
-                </label>
-              </>
-            )}
-          </div>
+        <div className={mood === "happy" ? `${appStyles.teacherSpot} ${appStyles.teacherCheer}` : appStyles.teacherSpot}>
+          <p className={teacherBubble ? appStyles.bubble : `${appStyles.bubble} ${appStyles.bubbleOff}`} role="status">
+            {teacherBubble}
+          </p>
+          <button
+            type="button"
+            className={appStyles.teacherButton}
+            onClick={() => void playCurrentLine(activeStepCaption || part?.goal || "")}
+            disabled={!voiceOn || (!activeStepCaption && !part?.goal)}
+            aria-label="Hear again"
+          >
+            <Teacher mood={mood} subject={sheetSubject} classLevel={classLevel} />
+          </button>
         </div>
-      )}
-    </section>
+      </section>
+    </main>
   );
 }
-

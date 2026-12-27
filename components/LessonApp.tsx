@@ -3184,6 +3184,7 @@ export default function LessonApp() {
           subject={mySubject}
           voiceOn={voiceOn}
           consent={consent}
+          trayPens={<TrayPens />}
           onConsentChange={setConsent}
           onFallback={() => {
             setSeniorQuestion(null);
