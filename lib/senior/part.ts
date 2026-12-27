@@ -50,6 +50,60 @@ export function reteachSystemPrompt(
   ].join("\n");
 }
 
+export const GRAPH_SPEC_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["canPlot", "title", "curves", "x", "xLabel", "yLabel"],
+  properties: {
+    canPlot: { type: "boolean" },
+    title: { type: "string" },
+    curves: {
+      type: "array",
+      maxItems: 3,
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["expr", "label"],
+        properties: {
+          expr: { type: "string" },
+          label: { type: "string" },
+          color: { type: "string", enum: ["blue", "green", "orange", "purple", "grey"] },
+        },
+      },
+    },
+    x: { type: "array", items: { type: "number" }, minItems: 2, maxItems: 2 },
+    y: { type: "array", items: { type: "number" }, minItems: 2, maxItems: 2 },
+    xLabel: { type: "string" },
+    yLabel: { type: "string" },
+    mark: {
+      type: "array",
+      maxItems: 4,
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["x", "label"],
+        properties: {
+          x: { type: "number" },
+          label: { type: "string" },
+          curve: { type: "integer", minimum: 0, maximum: 2 },
+        },
+      },
+    },
+    shade: { type: "array", items: { type: "number" }, minItems: 2, maxItems: 2 },
+  },
+} as const;
+
+export function graphSpecSystemPrompt(classLevel: number, subject: SubjectId, notation: NotationItem[]): string {
+  return [
+    `You are a Class ${classLevel} ${SUBJECTS[subject].label} teacher outputting an exact mathematical GraphSpec JSON.`,
+    "If the part is best shown as an exact function plot (e.g. parabola, sin(x), 1/x, area between y=x^2 and y=x, exponential decay), set canPlot=true and fill curves using pure ASCII mathjs syntax (+, -, *, /, ^, sin, cos, tan, sqrt, abs, exp, log, pi, e).",
+    "Never invent numeric points — provide only the exact formulas in variable x, domain x=[min, max], axis labels, optional key marks, and optional shade=[a, b].",
+    "If the part is qualitative or not a real function of x, set canPlot=false and curves=[].",
+    "LOCKED NOTATION:",
+    formatNotationBlock(notation),
+  ].join("\n");
+}
+
 export function seniorPartTask(params: {
   question: string;
   topic: string;
