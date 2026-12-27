@@ -543,9 +543,10 @@ export const FIGURES = {
       p("M 38 34 L 54.1 68 M 48 48.9 L 47.7 54.4 L 43.2 51.2", "orange", "thick"),
       p("M 54.1 68 L 76 94 M 64.6 76.4 L 65.7 81.8 L 60.6 79.8", "orange", "thick"),
       p("M 38 22 Q 33.8 22.4 30.3 24.8 M 38 47 Q 40.9 47.1 43.6 45.7", "green"),
+      p("M 54.1 80.0 Q 58.4 79.8 61.8 77.2", "green"),
       p("M 69.6 86.4 L 76.8 80.3", "red"),
     ],
-    parts: { incident_ray: [20, 12.6], normal: [38, 14], refracted_ray: [47.6, 54], emergent_ray: [74.1, 91.7], lateral_displacement: [73.2, 83.3], glass_slab: [88, 46], angle_of_incidence: [33.9, 22.7], angle_of_refraction: [40.9, 46.7] },
+    parts: { incident_ray: [20, 12.6], normal: [38, 14], refracted_ray: [47.6, 54], emergent_ray: [74.1, 91.7], lateral_displacement: [73.2, 83.3], angle_of_incidence: [33.9, 22.7], angle_of_emergence: [58.2, 79.3], angle_of_refraction: [40.9, 46.7] },
   },
   // A slope of 30 degrees. The weight is 30 long, so its two parts are 26 into the slope and 15 along it.
   incline_forces: {
@@ -727,6 +728,7 @@ const BEST: [RegExp, FigureName][] = [
   [/^(?!.*(?:mitosis|समसूत्री)).*(?:\bmeiosis\b|अर्धसूत्री)/i, "meiosis_stages"],
   [/\bsynap(?:se|tic)\b/i, "synapse"],
   [/\bbenzene\b/i, "benzene_resonance"],
+  [/\bangles? sum\b.*\btriangle|\btriangle\b.*\b(?:angles? sum|180)|\b(?:sum of|angles (?:of|in)) .*\btriangle|त्रिभुज.*कोण.*(?:योग|180)|త్రిభుజ.*కోణా.*(?:మొత్తం|180)|முக்கோண.*கோண.*(?:கூடுதல்|180)/i, "triangle_angles"],
   [/\bglass slab\b|(?:काँच|कांच).*(?:स्लैब|पट्टिका)/i, "glass_slab"],
   [/\b(?:blocks?|box|forces?)\b.*\b(?:slope|inclined?|incline)\b|\b(?:slope|inclined plane)\b.*\b(?:blocks?|forces?)\b/i, "incline_forces"],
   [/\b(?:capacitor|plates)\b.*\bpulled apart\b/i, "capacitor_pulled_apart"],

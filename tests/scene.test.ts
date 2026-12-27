@@ -350,6 +350,16 @@ describe("boards that are not boxes and arrows", () => {
     expect(names).toEqual(lines);
   });
 
+  it("leaves out a number of degrees that the drawn angle does not have", () => {
+    const steps = ["One.", "Two.", "Three."].map((caption) => ({ caption, highlight: "", fix: false }));
+    const item = (id: string, label: string, shape: string, points: number[][]) => ({ id, label, shape, points, step: 1, color: "blue" });
+    const items = [item("a", "Base", "line", [[10, 10], [90, 10]]), item("b", "Side", "line", [[10, 10], [10, 70]]), item("r", "90°", "angle", [[90, 10], [10, 10], [10, 70]])];
+    const draw = (label: string) => layoutScene(normalizeScene({ layout: "geometry", title: "t", items: [items[0], items[1], { ...items[2], label }], steps }, { fixExpected: false, stepsMin: 3, stepsMax: 6 }).scene!, WIDE_W);
+    expect(draw("90°")).toContain("90°");
+    expect(draw("70°")).not.toContain("70°");
+    expect(["Angle sum of a triangle", "Area of a triangle", "முக்கோணக் கோணங்களின் கூடுதல்"].map(bestFigure)).toEqual(["triangle_angles", null, "triangle_angles"]);
+  });
+
   it("moves a name off the lines, with a thin line to what it names", () => {
     const steps = ["One.", "Two.", "Three."].map((caption) => ({ caption, highlight: "", fix: false }));
     const item = (id: string, label: string, shape: string, points: number[][]) => ({ id, label, shape, points, step: 1, color: "blue" });

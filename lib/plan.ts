@@ -145,8 +145,9 @@ export function normalizePlan(raw: unknown): { plan: LessonPlan | null; errors: 
     const c = r.check as Record<string, unknown>;
     const question = cleanString(c.question, 400);
     if (!question) errors.push("check.question must be 1 to 400 characters");
-    const why = cleanString(c.why, 300);
-    if (!why) errors.push("check.why must be 1 to 300 characters");
+    // As long as in the quiz: a question from there becomes the check of a part.
+    const why = cleanString(c.why, 400);
+    if (!why) errors.push("check.why must be 1 to 400 characters");
     let options: string[] | null = null;
     if (!Array.isArray(c.options) || c.options.length < 3 || c.options.length > 4) {
       errors.push("check.options must have 3 or 4 answers");

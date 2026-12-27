@@ -286,7 +286,7 @@ export function layoutScene(scene: Scene, W = TALL_W, spots?: Spot[]): string {
         );
       };
       // The name of a guide stands at the foot of its own line: beside another line it would name that one.
-      const foot = guide ? [2, 15].map((dy) => setLines(fit(item.label, 110, 11, 1), pts[0][0], plot.y2 + dy, "middle")) : [];
+      const foot = guide ? [2, 15].map((dy) => setLines({ lines: [item.label], size: 11 }, pts[0][0], plot.y2 + dy, "middle")) : [];
       const free = foot.find((lines) => !lines.some((l) => taken.some((b) => overlap(l.box, b) > 1)));
       const best = free ?? options.reduce((a, b) => (cost(b) < cost(a) ? b : a));
       // Two names on top of each other cannot be read, so the later one is left to the caption.

@@ -139,6 +139,15 @@ function geometry({ items, W, wide, area, put, taken, placed, curves, setLines, 
     return parts.length > 1;
   };
 
+  /** An angle of 60 degrees with 70° beside it is worse than one without a number. */
+  const misnamed = (it: SceneItem) => {
+    const said = it.shape === "angle" ? /^(\d+(?:\.\d+)?)\s*°$/.exec(it.label.trim()) : null;
+    if (!said) return false;
+    const [a, v, b] = it.points;
+    const turn = Math.abs(Math.atan2(a[1] - v[1], a[0] - v[0]) - Math.atan2(b[1] - v[1], b[0] - v[0])) * (180 / Math.PI);
+    return Math.abs(Math.min(turn, 360 - turn) - Number(said[1])) > 8;
+  };
+
   const dots: Pt[] = [];
   const spots = new Map<string, { anchor: Pt; near: Pt[]; gap: number }>();
   for (const it of items) {
@@ -207,6 +216,10 @@ function geometry({ items, W, wide, area, put, taken, placed, curves, setLines, 
   // Words last: each tries the places beside its shape and keeps the one that touches least.
   for (const it of items) {
     const spot = spots.get(it.id)!;
+    if (misnamed(it)) {
+      placed.set(it.id, { center: spot.anchor, box: { x1: spot.anchor[0] - 8, y1: spot.anchor[1] - 8, x2: spot.anchor[0] + 8, y2: spot.anchor[1] + 8 }, label: [] });
+      continue;
+    }
     const label = fit(it.label, wide ? 120 : 92, 16, 2);
     const small = fit(it.label, wide ? 120 : 92, 12.5, 2);
     // A narrow shape can still hold its name on three short lines.
