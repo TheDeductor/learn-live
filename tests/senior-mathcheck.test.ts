@@ -94,6 +94,12 @@ describe("worked solutions", () => {
     expect(["-2 ± 3i", "-2-3i or -2+3i", "-2 ± 2i"].map((a) => sameAnswer(roots, a))).toEqual([true, true, false]);
   });
 
+  it("accepts the same answer in the other unit of the last line", () => {
+    const { worked } = normalizeWorked(sum(["d = 0.06*0.1827/0.9428", "divide", "d ≈ 0.01163 m = 1.163 cm"]));
+    const answer = { ...worked!, answer: "0.01163" };
+    expect(["1.163", "0.01163", "11.63", "2.5"].map((other) => sameAnswer(answer, other))).toEqual([true, true, false, false]);
+  });
+
   it("takes new words, but never new numbers", () => {
     const { worked } = normalizeWorked(sum(["v = 2*10", "similar", "20 m/s"]));
     const lines = (last: string) => ["v = 2*10", "ஒத்த", last].map((line) => ({ line, note: "", say: "இதைப் பாருங்கள்." }));

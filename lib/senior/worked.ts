@@ -164,7 +164,14 @@ export function sameAnswer(w: Worked, other: string): boolean | null {
     const [few, many] = mine.length < theirs.length ? [mine, theirs] : [theirs, mine];
     return many.length > 2 && few.every((v) => many.some((o) => answersAgree(String(v), String(o)))) ? null : false;
   }
-  return mine.every((v, i) => answersAgree(String(v), String(theirs[i])));
+  if (mine.every((v, i) => answersAgree(String(v), String(theirs[i])))) return true;
+  // "0.0116 m = 1.16 cm": the second solver was told the last unit, and the answer may be kept in the first.
+  const written = w.lines[w.lines.length - 1].line.split(/[=≈]/).flatMap((side) => {
+    const found = /^\s*([-−]?\d+(?:\.\d+)?)\s*\p{L}/u.exec(side);
+    return found ? [Number(found[1].replace("−", "-"))] : [];
+  });
+  const has = (v: number) => written.some((o) => answersAgree(String(v), String(o)));
+  return mine.length === 1 && written.length > 1 && has(mine[0]) && has(theirs[0]);
 }
 
 /** The working as a scene for lib/layout.ts. Every line comes with its own spoken step. */
