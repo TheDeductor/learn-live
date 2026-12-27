@@ -2630,7 +2630,7 @@ export default function LessonApp() {
   return (
     <div
       className={styles.page}
-      data-busy={phase === "planning" || phase === "judging" || phase === "drawing" || undefined}
+      data-busy={["planning", "judging", "drawing"].includes(phase) || marking || asking || quizLoading || docReading || undefined}
       onClickCapture={(e) => {
         const hit = (e.target as Element).closest("button, input[type=radio]");
         if (hit && !hit.hasAttribute("data-own-sound")) playSound("tap");
