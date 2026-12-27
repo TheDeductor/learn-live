@@ -9,7 +9,7 @@ import { inStyle, styleFrom } from "@/lib/mix";
 import { chatJson } from "@/lib/model";
 import { guardRequest } from "@/lib/guard";
 import { bandForClass, normalizeClassLevel } from "@/lib/bands";
-import { fitSubject, isSubject, type SubjectId } from "@/lib/subjects";
+import { fitSubject, isSubject, moveFor, type SubjectId } from "@/lib/subjects";
 import { isLangCode, LANG_CODES, langInfo, strayEnglish, type LangCode } from "@/lib/langs";
 import { layoutScene, MAX_SCENE_TEXTS, WIDE_W } from "@/lib/layout";
 import { normalizeScene } from "@/lib/scene";
@@ -34,6 +34,7 @@ function drawingFromScene(
   raw: Record<string, unknown> | null,
   classLevel: number,
   fixExpected: boolean,
+  subject?: SubjectId,
 ): { drawing: Drawing; errors: [] } | { drawing: null; errors: string[] } {
   const band = bandForClass(classLevel);
   const { scene, errors } = normalizeScene(raw, { fixExpected, stepsMin: band.stepsMin, stepsMax: band.stepsMax });
@@ -43,7 +44,11 @@ function drawingFromScene(
   const check = validateSvg(layoutScene(scene, undefined, spots.tall), { fixExpected, maxTexts: MAX_SCENE_TEXTS });
   if (!check.ok) return { drawing: null, errors: check.errors };
   const wide = validateSvg(layoutScene(scene, WIDE_W, spots.wide), { fixExpected, maxTexts: MAX_SCENE_TEXTS, width: WIDE_W });
-  return { drawing: { ...check.drawing, wide: wide.ok ? wide.drawing.svg : undefined, spots }, errors: [] };
+  const steps = check.drawing.steps.map((s, i) => {
+    const move = moveFor(subject, scene.steps[i]?.move, i === 0);
+    return { ...s, ...(move && { move }) };
+  });
+  return { drawing: { ...check.drawing, steps, wide: wide.ok ? wide.drawing.svg : undefined, spots }, errors: [] };
 }
 
 function capCaptionForTts(text: string): string {
@@ -133,7 +138,7 @@ async function handlePlan(
       const ready: LessonPlan = { ...plan, subject, check: mixOptions(plan.check) };
       const stray = style || keepsEnglish(subject)
         ? []
-        : strayEnglish([plan.topic, plan.ask_first, ...plan.key_points, plan.check.question, plan.check.why, ...plan.check.options], lang);
+        : strayEnglish([plan.topic, plan.ask_first, plan.start_from ?? "", ...plan.key_points, plan.check.question, plan.check.why, ...plan.check.options], lang);
       if (!stray.length || attempt > 0) return Response.json({ plan: ready });
       spare = ready;
       errors.push(englishLeft(stray, lang));
@@ -200,7 +205,7 @@ async function handleDraw(
       for (let attempt = 0; attempt < 2; attempt++) {
         const payload = await chatJson(messages, "board_scene", SCENE_SCHEMA, 4000, 18_000, "none", deadlineAt);
         const reply = firstMessageContent(payload);
-        const result = drawingFromScene(parseJsonObject(reply), classLevel, verdict === "misconception");
+        const result = drawingFromScene(parseJsonObject(reply), classLevel, verdict === "misconception", plan.subject);
         const { drawing } = result;
         const sceneErrors: string[] = [...result.errors];
         if (drawing) {

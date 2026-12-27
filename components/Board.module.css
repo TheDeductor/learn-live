@@ -177,6 +177,18 @@
   overflow-wrap: anywhere;
 }
 
+/* What the teacher is doing in this step, in front of the words and underlined with the marker. */
+.move {
+  margin-inline-end: 0.55em;
+  border-bottom: 2.5px solid currentColor;
+  color: var(--blue);
+  font-weight: 700;
+}
+
+.captionFix .move {
+  color: inherit;
+}
+
 @media (max-width: 900px) {
   .surface {
     height: auto;

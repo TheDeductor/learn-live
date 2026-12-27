@@ -1,7 +1,7 @@
 import { bandForClass, bandRule, studentDepth } from "./bands";
 import { FIGURES } from "./figures";
 import { langInfo, languageRule, type LangCode } from "./langs";
-import { SUBJECTS, subjectRule, subjectsForClass, type SubjectId } from "./subjects";
+import { moveRule, startRule, SUBJECTS, subjectRule, subjectsForClass, turnRule, type SubjectId } from "./subjects";
 import { THEMES, type Theme } from "./themes";
 import { PICTURE_LIST } from "./pictures";
 import type { MixStyle } from "./mix";
@@ -26,10 +26,12 @@ export function planSystemPrompt(classLevel: number, lang: LangCode, chosen: Sub
     `- subject: the subject this doubt belongs to. This class studies: ${subjectsForClass(classLevel).join(", ")}. Use one of these.`,
     "- Simple must still be true. Never explain a word with a false everyday stand-in: water vapour is water as a gas we cannot see, not smoke or steam from a fire.",
     "- key_points: 2 to 5 correct ideas the student must understand. Short sentences.",
-    "- ask_first: if school_topic is true, one friendly question that asks what the student already knows or thinks. If school_topic is false, a kind one-line reply that you can only help with school topics. One sentence.",
+    ...startRule(chosen, classLevel),
+    "  If school_topic is false, ask_first is a kind one-line reply that you can only help with school topics, and start_from and start_answer are \"-\".",
     "- If the student gives a homework sum or question, teach how to solve that very one: key_points work through it in order with its own numbers and end with the right answer. The check question is a similar one with other numbers.",
+    "- key_points say the general ideas, true for every example, not only for start_from, unless the student gave a homework question.",
     '- common_misconceptions: 2 to 5 wrong ideas that students of this class really hold about this topic. id: short snake_case key (letters, digits, underscore; never "none"). desc: the wrong idea in one plain sentence, just as the student would say it, as if it were true. Never write "students think" or "this is wrong".',
-    "- check: one multiple-choice question that tests the main idea. options: short answers (use the option count from the band rule, 3 or 4). correct_index: the index (starting at 0) of the one right option. why: one short, kind sentence that explains the right answer. The options are shown in a mixed order, so never mention an option by letter or number, and never write \"all of the above\".",
+    "- check: one multiple-choice question that is the student's own turn: the main idea used on something new, never start_from again. In maths a new problem with other numbers, in science a new situation, in English a new sentence. Take fresh numbers and names that a textbook would not use first: 7200 or 45, not 5000 or 10. options: short answers (use the option count from the band rule, 3 or 4). correct_index: the index (starting at 0) of the one right option. why: one short, kind sentence that explains the right answer. The options are shown in a mixed order, so never mention an option by letter or number, and never write \"all of the above\".",
     '- confidence: "rough" if school_topic is false or you are unsure of the facts; else "solid".',
     "- Keep every string short, in the reply language. No emoji, no markdown.",
   ].join("\n");
@@ -100,6 +102,10 @@ export function sceneSystemPrompt(classLevel: number, lang: LangCode, subject?: 
     `Band rule: ${bandRule(classLevel)}`,
     `Language: ${langInfo(lang).name}. ${languageRule(lang)}`,
     ...subjectRule(subject),
+    ...moveRule(subject),
+    "- teach_through is the example the student has just tried. Teach the lesson through that very one, with its own numbers, things and names, from the first step to the last, and show it in the drawing. Then say the general idea. If key_points use other numbers, keep the idea and take the numbers of teach_through. A ready figure whose numbers or things do not fit it is not allowed; take another layout.",
+    "- Check that every number in teach_through and in your working agrees before you write.",
+    "- A caption never asks a multiple-choice question and never lists options: the student gets a question of their own after the drawing.",
     "Return ONLY one JSON object that matches the schema. You describe WHAT to draw. The board places everything, so never plan positions on the board.",
     "",
     "THE DIAGRAM",
@@ -184,9 +190,9 @@ export function sceneSystemPrompt(classLevel: number, lang: LangCode, subject?: 
         { from: "kettle", to: "steam", label: "100 C", step: 3, color: "blue", marker: "normal" },
       ],
       steps: [
-        { caption: "Here is a kettle full of cold water." },
-        { caption: "The coil gives heat to the water.", highlight: "heat" },
-        { caption: "At 100 C the water turns into steam and rises out." },
+        { move: "see", caption: "Here is a kettle full of cold water." },
+        { move: "why", caption: "The coil gives heat to the water.", highlight: "heat" },
+        { move: "rule", caption: "At 100 C the water turns into steam and rises out." },
       ],
     }),
     JSON.stringify({
@@ -201,9 +207,9 @@ export function sceneSystemPrompt(classLevel: number, lang: LangCode, subject?: 
       ],
       links: [],
       steps: [
-        { caption: "Here is a wall, 4 metres high, and the ground beside it." },
-        { caption: "The wall and the ground meet at a right angle.", highlight: "corner" },
-        { caption: "The ladder joins them, and it is 5 metres long." },
+        { move: "question", caption: "Here is a wall, 4 metres high, and the ground beside it." },
+        { move: "plan", caption: "The wall and the ground meet at a right angle.", highlight: "corner" },
+        { move: "work", caption: "The ladder joins them, and it is 5 metres long." },
       ],
     }),
   ].join("\n");
@@ -234,6 +240,8 @@ export function drawUserContent(input: DrawInput): string {
       verdict: input.verdict,
       fix_step_required: input.verdict === "misconception",
       misconception_to_fix: misconception ? { id: misconception.id, desc: misconception.desc } : null,
+      // The words the student really saw, so the board never works on other numbers.
+      ...(input.plan.start_from && !input.theme && { teach_through: input.plan.ask_first }),
       key_points: input.plan.key_points,
       student_answer: input.studentAnswer,
     },
@@ -272,6 +280,7 @@ export function chatSystemPrompt(classLevel: number, lang: LangCode, plan?: Less
   if (plan) {
     lines.push("", "Lesson context (for your answer only):");
     lines.push(`Topic: ${plan.topic}`);
+    if (plan.start_from) lines.push(`The example on the board: ${plan.start_from}`);
     lines.push(`Key points: ${plan.key_points.join("; ")}`);
   }
   return lines.join("\n");
@@ -292,7 +301,7 @@ export function quizSystemPrompt(classLevel: number, lang: LangCode, subject?: S
     "Return ONLY one JSON object that matches the schema.",
     "",
     "Write 4 multiple-choice questions on the topic, from easy to hard:",
-    "1. recall: one key fact. 2. use: the idea in a new daily-life situation. 3. mistake: a question that a student who believes one of the common mistakes would get wrong. 4. use: a second, harder situation.",
+    `1. use: ${turnRule(subject)}, very easy, with the first step already given in the question. 2. use: ${turnRule(subject)}, a little harder, with no help. 3. mistake: a question that a student who believes one of the common mistakes would get wrong. 4. use: the hardest, where the student must first see which idea to use.`,
     "Rules:",
     "- Exactly one option is right, and it is clearly right. The others are clearly wrong for a student who knows the topic, but tempting for one who does not.",
     `- ${classLevel <= 5 ? "3 options" : "4 options"}, of similar length. Never use \"all of the above\", \"none of these\", or \"both A and B\". Never mention option letters.`,
@@ -318,7 +327,9 @@ export function openerSystemPrompt(classLevel: number, lang: LangCode, chosen: S
     "Return ONLY one JSON object that matches the schema.",
     "- topic: the student's topic or doubt in one short line.",
     "- school_topic: true if this is a school subject you can teach, else false.",
-    "- ask_first: one friendly question that asks what the student already knows or thinks about it. One sentence. Do not give the answer away.",
+    `- subject: the subject of the doubt. This class studies: ${subjectsForClass(classLevel).join(", ")}. Use one of these.`,
+    ...startRule(chosen, classLevel),
+    `- The student can follow: ${studentDepth(classLevel)}`,
     "- picture: 1 to 4 plain English names of real things to draw for this topic, best first, 1 or 2 words each: leaf, heart, battery. Always in English.",
     "- No emoji, no markdown.",
   ].join("\n");

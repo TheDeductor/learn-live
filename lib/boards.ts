@@ -1,5 +1,5 @@
 import {
-  arrowHead, clamp, fit, H, HEX, inside, join, leftTextSvg, lineHeight, n, overlap, pad, pathSvg, quad, sketchSvg, textSvg,
+  arrowHead, clamp, estimateTextWidth, fit, H, HEX, inside, join, leftTextSvg, lineHeight, n, overlap, pad, pathSvg, quad, sketchSvg, textSvg,
   type Align, type Box, type Line, type Placed,
 } from "./ink";
 import type { LayoutKind, Pt, Scene, SceneItem } from "./scene";
@@ -242,7 +242,9 @@ function numberline({ scene, items, W, wide, area, put, taken, placed, setLines,
   const y = area.y1 + (area.y2 - area.y1) * (jumps ? 0.55 : 0.48);
   const at = (v: number) => x1 + ((v - lo) / (hi - lo)) * (x2 - x1);
   put(1, pathSvg(`M ${n(x1 - 12)} ${n(y)} L ${n(x2 + 12)} ${n(y)}${arrowHead([x2 + 12, y], [x1, y], 7)}${arrowHead([x1 - 12, y], [x2, y], 7)}`, HEX.blue, 2.6));
-  const tick = tickOf(hi - lo, wide ? 12 : 10);
+  // Long numbers need more room, so there are fewer of them.
+  const widest = Math.max(estimateTextWidth(String(lo), 14), estimateTextWidth(String(hi), 14)) + 9;
+  const tick = tickOf(hi - lo, clamp(Math.floor((x2 - x1) / widest) - 1, 2, wide ? 12 : 10));
   const asNumber = (label: string) => (/^[-−+]?\d+(\.\d+)?$/.test(label) ? Number(label.replace("−", "-")) : NaN);
   const marks = new Map<number, Line[]>();
   for (let k = Math.ceil(lo / tick - 1e-9); k * tick <= hi + 1e-9; k++) {

@@ -1,3 +1,4 @@
+import { isMove, type Move } from "./subjects";
 import { figureFor } from "./figures";
 import { iconFor } from "./pictures";
 import { MAX_CAPTION_CHARS } from "./svg";
@@ -64,7 +65,7 @@ export type SceneLink = {
   marker: SceneMarker;
 };
 
-export type SceneStep = { caption: string; highlight: string; fix: boolean };
+export type SceneStep = { caption: string; highlight: string; fix: boolean; move?: Move };
 
 export type Scene = {
   layout: LayoutKind;
@@ -159,7 +160,7 @@ export function wholeSentences(caption: string, max: number): string {
 }
 
 const text = (v: unknown, max: number) =>
-  (typeof v === "string" ? v : "").replace(/[-=]+>/g, "→").replace(/[<>]/g, "").replace(/\s+/g, " ").trim().slice(0, max);
+  (typeof v === "string" ? v : "").replace(/[-=]+>/g, "→").replace(/<\/?[a-z!][^>]*>?/gi, "").replace(/\s+/g, " ").trim().slice(0, max);
 const pick = <T extends string>(v: unknown, from: readonly T[], fallback: T): T =>
   from.includes(v as T) ? (v as T) : fallback;
 const whole = (v: unknown, min: number, max: number) =>
@@ -212,6 +213,7 @@ export function normalizeScene(
     caption: wholeSentences(text(s.caption, 600), MAX_CAPTION_CHARS),
     highlight: idOf(s.highlight),
     fix: opts.fixExpected && s.fix === true,
+    ...(isMove(s.move) && { move: s.move }),
   }));
   if (steps.length < opts.stepsMin || steps.length > opts.stepsMax) {
     errors.push(`steps must have ${opts.stepsMin} to ${opts.stepsMax} entries`);

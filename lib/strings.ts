@@ -1,6 +1,6 @@
 import type { BandId } from "./bands";
 import type { LangCode } from "./langs";
-import type { SubjectId } from "./subjects";
+import type { Move, SubjectId } from "./subjects";
 
 /** Every word the app itself shows, in each language. The lesson's own words come from the teacher. */
 const EN = {
@@ -36,6 +36,28 @@ const EN = {
     computer: "Computer Science",
     english: "English",
   } as Record<SubjectId, string>,
+  /** What the teacher is doing in a step, shown before the caption. */
+  moves: {
+    question: "The question",
+    plan: "How to start",
+    work: "Work it out",
+    check: "Check it",
+    see: "What we see",
+    why: "Why it happens",
+    inside: "Look inside",
+    symbols: "In symbols",
+    part: "Part and its job",
+    happened: "What happened",
+    cause: "Cause",
+    effect: "What changed",
+    today: "Today",
+    example: "Example",
+    numbers: "The numbers",
+    trace: "Follow it",
+    notice: "What changes?",
+    rule: "The rule",
+    use: "Use it",
+  } as Record<Move, string>,
   anySubject: "Any subject",
 
   greet: "Hi! What shall we learn today?",
@@ -309,6 +331,28 @@ const HI: Strings = {
     computer: "कंप्यूटर विज्ञान",
     english: "अंग्रेज़ी",
   },
+  /** What the teacher is doing in a step, shown before the caption. */
+  moves: {
+    question: "सवाल",
+    plan: "शुरुआत कैसे करें",
+    work: "हल करते हैं",
+    check: "जाँच",
+    see: "क्या दिखता है",
+    why: "ऐसा क्यों",
+    inside: "अंदर क्या होता है",
+    symbols: "सूत्र में",
+    part: "भाग और उसका काम",
+    happened: "क्या हुआ",
+    cause: "कारण",
+    effect: "क्या बदला",
+    today: "आज",
+    example: "उदाहरण",
+    numbers: "संख्याएँ",
+    trace: "एक-एक कदम",
+    notice: "क्या बदल रहा है?",
+    rule: "नियम",
+    use: "अब इस्तेमाल करें",
+  },
   anySubject: "कोई भी विषय",
 
   greet: "नमस्ते! आज क्या सीखना है?",
@@ -578,6 +622,28 @@ const TE: Strings = {
     computer: "కంప్యూటర్ సైన్స్",
     english: "ఇంగ్లీష్",
   },
+  /** What the teacher is doing in a step, shown before the caption. */
+  moves: {
+    question: "ప్రశ్న",
+    plan: "ఎలా మొదలుపెట్టాలి",
+    work: "చేసి చూద్దాం",
+    check: "సరిచూద్దాం",
+    see: "ఏం కనిపిస్తుంది",
+    why: "ఎందుకు ఇలా",
+    inside: "లోపల ఏం జరుగుతుంది",
+    symbols: "సంకేతాలలో",
+    part: "భాగం, దాని పని",
+    happened: "ఏం జరిగింది",
+    cause: "కారణం",
+    effect: "ఏం మారింది",
+    today: "ఈ రోజు",
+    example: "ఉదాహరణ",
+    numbers: "సంఖ్యలు",
+    trace: "ఒక్కో అడుగు",
+    notice: "ఏం మారుతోంది?",
+    rule: "నియమం",
+    use: "ఇప్పుడు వాడదాం",
+  },
   anySubject: "ఏ విషయమైనా",
 
   greet: "నమస్తే! ఈ రోజు ఏం నేర్చుకుందాం?",
@@ -846,6 +912,28 @@ const TA: Strings = {
     economics: "பொருளியல்",
     computer: "கணினி அறிவியல்",
     english: "ஆங்கிலம்",
+  },
+  /** What the teacher is doing in a step, shown before the caption. */
+  moves: {
+    question: "கேள்வி",
+    plan: "எப்படித் தொடங்குவது",
+    work: "செய்து பார்ப்போம்",
+    check: "சரிபார்ப்போம்",
+    see: "என்ன தெரிகிறது",
+    why: "ஏன் இப்படி",
+    inside: "உள்ளே என்ன நடக்கிறது",
+    symbols: "குறியீடுகளில்",
+    part: "பகுதியும் வேலையும்",
+    happened: "என்ன நடந்தது",
+    cause: "காரணம்",
+    effect: "என்ன மாறியது",
+    today: "இன்று",
+    example: "எடுத்துக்காட்டு",
+    numbers: "எண்கள்",
+    trace: "ஒவ்வொரு படியாக",
+    notice: "என்ன மாறுகிறது?",
+    rule: "விதி",
+    use: "இப்போது பயன்படுத்துவோம்",
   },
   anySubject: "எந்தப் பாடமும்",
 

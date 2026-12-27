@@ -381,7 +381,10 @@ export default function Board({ drawing, step, lang = "en-IN", now = null, plain
         data-quiet={quiet || undefined}
         aria-live="polite"
       >
-        <p className={styles.caption}><Handwriting text={words} now={now} /></p>
+        <p className={styles.caption}>
+          {line === undefined && current?.move && <span className={styles.move}>{STRINGS[lang].moves[current.move]}</span>}
+          <Handwriting text={words} now={now} />
+        </p>
       </div>
     </div>
   );

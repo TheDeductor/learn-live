@@ -1,4 +1,5 @@
 import { langInfo, type LangCode } from "./langs";
+import { mathSvg } from "./mathtext";
 import type { Strings } from "./strings";
 
 /**
@@ -159,7 +160,7 @@ export async function notesSvg(n: Notes): Promise<{ svg: string; height: number 
   const write = (lines: string[], x: number, size: number, gap: number, look = `fill="${INK}"`, font = hand) => {
     for (const line of lines) {
       y += gap;
-      out.push(`<text x="${x}" y="${y.toFixed(1)}" font-size="${size}" font-family="${esc(font)}" ${look}>${esc(line)}</text>`);
+      out.push(`<text x="${x}" y="${y.toFixed(1)}" font-size="${size}" font-family="${esc(font)}" ${look}>${mathSvg(line, size)}</text>`);
     }
   };
   /** A note with uneven corners. The text is measured first, so the paper always fits it. */

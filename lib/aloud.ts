@@ -28,6 +28,8 @@ export function aloud(text: string, lang: LangCode): string {
   const letters = maths ? "[A-Za-z]" : "[B-HJ-Zb-z]";
   const [LEFT, RIGHT] = [left(letters), right(letters)];
   return text
+    // F_BA is said as its letters.
+    .replace(/_\(?([A-Za-z0-9]+)\)?/g, " $1")
     .replace(/→/g, ",")
     .replace(/\u2212/g, "-")
     // Charges: Na⁺, Cl⁻.

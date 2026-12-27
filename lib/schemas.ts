@@ -1,6 +1,6 @@
 import { FIGURE_NAMES } from "./figures";
 import { BACKDROPS, LAYOUTS, LEVELS, SHAPES, type LayoutKind } from "./scene";
-import { SUBJECT_IDS } from "./subjects";
+import { MOVES, SUBJECT_IDS } from "./subjects";
 
 /** JSON schema for the fast plan call (DeepSeek V4.1 Flash). */
 export const PLAN_SCHEMA = {
@@ -11,6 +11,8 @@ export const PLAN_SCHEMA = {
     "school_topic",
     "subject",
     "key_points",
+    "start_from",
+    "start_answer",
     "ask_first",
     "common_misconceptions",
     "check",
@@ -21,6 +23,8 @@ export const PLAN_SCHEMA = {
     school_topic: { type: "boolean" },
     subject: { type: "string", enum: SUBJECT_IDS },
     key_points: { type: "array", items: { type: "string" }, minItems: 2, maxItems: 5 },
+    start_from: { type: "string" },
+    start_answer: { type: "string" },
     ask_first: { type: "string" },
     common_misconceptions: {
       type: "array",
@@ -95,8 +99,8 @@ const steps = {
   items: {
     type: "object",
     additionalProperties: false,
-    required: ["caption"],
-    properties: { caption: string, highlight: string, fix: { type: "boolean" } },
+    required: ["move", "caption"],
+    properties: { move: { type: "string", enum: [...MOVES] }, caption: string, highlight: string, fix: { type: "boolean" } },
   },
 } as const;
 
@@ -212,10 +216,13 @@ export const QUIZ_SOLVE_SCHEMA = {
 export const OPENER_SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["topic", "school_topic", "ask_first", "picture"],
+  required: ["topic", "school_topic", "subject", "start_from", "start_answer", "ask_first", "picture"],
   properties: {
     topic: { type: "string" },
     school_topic: { type: "boolean" },
+    subject: { type: "string", enum: SUBJECT_IDS },
+    start_from: { type: "string" },
+    start_answer: { type: "string" },
     ask_first: { type: "string" },
     picture: { type: "array", items: { type: "string" }, minItems: 1, maxItems: 4 },
   },

@@ -270,6 +270,15 @@ describe("boards that are not boxes and arrows", () => {
     expect(svg).not.toMatch(/ A [\d.]/);
   });
 
+  it("accepts powers, fractions and formulas in every size of label", () => {
+    const labels = ["x^2 + 3x - 40 = 0", "x = (-b ± √(b^2 - 4ac))/(2a)", "4Fe + 3O2 + 6H2O → 4Fe(OH)3", "1/2 + 1/4 = 3/4"];
+    const scene = make({ layout: "lines", title: "Area = a^2", items: labels.map((label, i) => ({ ...base, id: `l${i}`, label, note: "multiply by 1/2", step: 1 })) });
+    for (const width of [320, WIDE_W]) {
+      const check = validateSvg(layoutScene(scene, width), { fixExpected: false, maxTexts: 30, width });
+      expect(check.ok ? [] : check.errors).toEqual([]);
+    }
+  });
+
   it("stretches a graph in real units to fill its axes", () => {
     const scene = make({ layout: "graph", x_label: "x", y_label: "y", items: [{ ...base, id: "l", label: "y = 2x", points: [[0, 0], [4, 8]] }] });
     expect(scene.items[0].points).toEqual([[0, 0], [90, 90]]);
