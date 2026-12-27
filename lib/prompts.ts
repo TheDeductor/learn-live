@@ -351,7 +351,7 @@ export function pointSystemPrompt(classLevel: number, lang: LangCode, subject?: 
     "- Vary the questions. Do not begin with the words for Show me, and never put an English phrase such as Show me the part in another language.",
     "- Never use the part's own name, or a word from it, in the question.",
     "- Only one part on the board may be right. If two could fit, ask something else.",
-    "- why: one short, kind sentence that names the part and says why it is right.",
+    "- why: one short, kind sentence that names the part and says why it is right. Call the part by its label, never by a number such as \"Part 3\".",
     "- part: the number of the right part, as given in parts_on_board.",
     "- Use a different part for each question. Ask only about what the lesson taught.",
   ].join("\n");

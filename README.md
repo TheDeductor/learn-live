@@ -163,10 +163,11 @@ Note: `POST /api/document` requests `output_format: "md"` on parse, and `GET /ap
 `/api/lesson` (`draw`) first asks for a **scene**: JSON with a layout, items, links and steps, but no board coordinates.
 
 - [lib/scene.ts](lib/scene.ts) checks it and repairs small slips, such as one bad sketch path.
-- [lib/layout.ts](lib/layout.ts) places everything. Layouts: `flow`, `cycle`, `hub`, `compare`, `labelled`, `bars`, `graph`.
+- [lib/layout.ts](lib/layout.ts) places everything, with [lib/boards.ts](lib/boards.ts) and the pens in [lib/ink.ts](lib/ink.ts). There are 15 ways to draw: a ready or sketched figure (`labelled`), `geometry`, `graph`, `numberline`, `bars`, `groups`, `place`, `timeline`, `table`, `tree`, `lines`, `compare`, `cycle`, `hub`, `flow`.
+- The model first writes what the student must **see** (`must_see`), then picks the first layout that can show it. Boxes joined by arrows come last. [lib/schemas.ts](lib/schemas.ts) gives each layout its own strict form with only the fields it needs: the model leaves out anything that is not required.
 - The result still passes `validateSvg()` below.
-- [lib/icons.ts](lib/icons.ts) holds ready pictures. The model names the real thing in English; code finds the picture. With no true match, the board uses the model's sketch or only the word.
-- [lib/figures.ts](lib/figures.ts) holds textbook figures (plant cell, animal cell, flower, heart, eye, Earth's layers, volcano, solar and lunar eclipse) with fixed label points, so a label never points at the wrong part.
+- [lib/icons.ts](lib/icons.ts) holds ready pictures. The model names the real thing in English; code finds the picture. The prompt lists the names the library has. With no true match, the board uses the model's sketch or only the word.
+- [lib/figures.ts](lib/figures.ts) holds textbook figures (25 of them: cells, flower, plant, fish, heart, lungs, digestion, eye, atom, bonds, circuit, magnet, water cycle, Moon, day and night, eclipses, Earth's layers, volcano, clock, Pythagoras, angles of a triangle) with fixed label points, so a label never points at the wrong part.
 - `components/ink.ts` draws each step stroke by stroke in the browser.
 
 If the scene fails, the raw SVG path below is used. Set `DRAW_ENGINE=svg` to use only that path.
@@ -229,6 +230,9 @@ lib/
   icons.ts                 # Ready pictures, found by English name
   figures.ts               # Textbook figures with fixed label points
   layout.ts                # Places a scene on the board as SVG
+  boards.ts                # Places, shapes, number lines, grids, timelines, tables, trees
+  ink.ts                   # Words, lines, pictures and arrow heads as SVG
+  aloud.ts                 # Maths in words for the voice: minus, squared, times
   svg.ts                   # DOMPurify + structural/geometry SVG validator
   types.ts                 # Shared TypeScript types
   voice.ts                 # Client recorder/timer/caption helpers
