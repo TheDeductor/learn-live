@@ -4,7 +4,7 @@
  * Built files and recorded voices never change under the same name, so those come from the device.
  */
 const CACHE = "whiteboard-1";
-const FOREVER = /^\/_next\/static\/|^\/ready\/.+\.mp3$/;
+const FOREVER = /^\/_next\/static\/|^\/ready\/.+\.mp3$|^\/photos\/|^\/api\/photo\/image$/;
 const FRESH = /^\/ready\/.+\.json$|^\/(icon|apple-icon|manifest)/;
 const SLOW_MS = 4000;
 

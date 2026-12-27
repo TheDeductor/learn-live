@@ -246,6 +246,7 @@ const EN = {
   voiceDown: "My voice is not working. Please read along.",
   tapAgain: "Tap me to hear it again",
   hearAgain: "Hear the teacher again",
+  photoBy: "Photo:",
   sketchFailed: "My sketch failed. Here is the idea in words.",
 
   sound: "Sound",
@@ -540,6 +541,7 @@ const HI: Strings = {
   voiceDown: "मेरी आवाज़ नहीं आ रही। कृपया साथ-साथ पढ़िए।",
   tapAgain: "फिर से सुनने के लिए मुझे दबाइए",
   hearAgain: "टीचर को फिर से सुनें",
+  photoBy: "फ़ोटो:",
   sketchFailed: "चित्र नहीं बन पाया। आइए इसे शब्दों में समझते हैं।",
 
   sound: "आवाज़",
@@ -831,6 +833,7 @@ const TE: Strings = {
   voiceDown: "నా స్వరం పనిచేయడం లేదు. దయచేసి చదవండి.",
   tapAgain: "మళ్లీ వినడానికి నన్ను నొక్కండి",
   hearAgain: "టీచర్ మాటలు మళ్లీ వినండి",
+  photoBy: "ఫోటో:",
   sketchFailed: "బొమ్మ గీయడం కుదరలేదు. దీనిని మాటల్లో చూద్దాం.",
 
   sound: "ధ్వని",
@@ -1122,6 +1125,7 @@ const TA: Strings = {
   voiceDown: "என் குரல் வேலை செய்யவில்லை. தயவுசெய்து படியுங்கள்.",
   tapAgain: "மீண்டும் கேட்க என்னைத் தொடுங்கள்",
   hearAgain: "டீச்சர் சொன்னதை மீண்டும் கேள்",
+  photoBy: "புகைப்படம்:",
   sketchFailed: "படம் வரைய முடியவில்லை. இதை வார்த்தைகளில் பார்ப்போம்.",
 
   sound: "ஒலி",

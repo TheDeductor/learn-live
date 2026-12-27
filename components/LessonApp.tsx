@@ -32,6 +32,7 @@ import type { Mark, PointQuestion } from "@/lib/point";
 import Link from "next/link";
 import { isMixStyle, mixOf, type Mix } from "@/lib/mix";
 import type { Notes } from "@/lib/notePage";
+import type { Photo } from "@/lib/pinned";
 import { isInstalled, keepLessons, setUpOffline, watchOnline } from "@/lib/install";
 import { applyView, DEFAULT_VIEW, loadView, saveView, type ViewPrefs } from "@/lib/view";
 import { questionsIn, shrinkPhoto } from "@/lib/photo";
@@ -40,7 +41,7 @@ import { ideasOf, missLine, questionAloud, READY, readyFor, toldLine, type Idea,
 import { errorKeyFor, STRINGS, type ErrorKey } from "@/lib/strings";
 import { playSound, setSounds } from "@/lib/sounds";
 import { fitSubject, isSubject, SUBJECTS, subjectsForClass, type SubjectId } from "@/lib/subjects";
-import type { BoardStep, LessonPlan, Opener, Spots, ExamQuestion, ExamResult, Teachback, Verdict, CheckQuestion } from "@/lib/types";
+import type { BoardStep, LessonPlan, Opener, PhotoCredit, Spots, ExamQuestion, ExamResult, Teachback, Verdict, CheckQuestion } from "@/lib/types";
 import {
   base64ToAudioUrl,
   extractKeytermsFromPlan,
@@ -59,6 +60,10 @@ const SLOW_RATE = 0.8;
 const TTS_CLIENT_CACHE_MAX = 50;
 /** With a recorded lesson at hand, live answers get this long before the saved one is used. */
 const LIVE_LIMIT_MS = 12_000;
+/** A photo that is still being looked for when the drawing starts gets a little longer. */
+const PHOTO_WAIT_MS = 5000;
+/** These are taught with drawings and lines of working, never from a photo. */
+const NO_PHOTO: (SubjectId | undefined)[] = ["maths", "english", "computer", "economics"];
 const MAX_MISSES = 2;
 /** After a spoken answer, a moment for one more question before the lesson goes on. */
 const RESUME_MS = 1400;
@@ -132,7 +137,7 @@ type Exam = ExamQuestion & { result: ExamResult | null };
 type Quiz = { questions: CheckQuestion[]; at: number; picks: number[] };
 
 type DrawResponse =
-  | { ok: true; fallback: false; svg: string; wide?: string; steps: BoardStep[]; spots?: Spots }
+  | { ok: true; fallback: false; svg: string; wide?: string; steps: BoardStep[]; spots?: Spots; photo?: PhotoCredit }
   | { ok: false; fallback: true; captions: string[] };
 
 type JudgeResponse = {
@@ -228,6 +233,17 @@ async function postJson<T>(url: string, body: unknown): Promise<T> {
 const showQuestions = (el: HTMLElement | null) => el?.scrollIntoView({ block: "nearest" });
 
 /** Gives up waiting after a while, so a saved answer can be used instead. */
+/** A real photo that fits the lesson, already loaded so that it hangs on the board at once. */
+async function seekPhoto({ topic, subject, start_from }: Pick<LessonPlan, "topic" | "subject" | "start_from">, classLevel: number, lang: LangCode): Promise<Photo | null> {
+  if (NO_PHOTO.includes(subject)) return null;
+  const { photo } = await postJson<{ photo: Photo | null }>("/api/photo", { classLevel, lang, topic, subject, start_from });
+  if (!photo) return null;
+  const picture = new Image();
+  picture.src = photo.src;
+  await picture.decode();
+  return photo;
+}
+
 function within<T>(work: Promise<T>, ms: number): Promise<T> {
   return new Promise((done, fail) => {
     const timer = window.setTimeout(() => fail(new ShownError("slow")), ms);
@@ -413,6 +429,7 @@ export default function LessonApp() {
   /** The opening question, shown while the full plan is still being written. */
   const [opening, setOpening] = useState<Opener | null>(null);
   const planRef = useRef<Promise<LessonPlan> | null>(null);
+  const photoRef = useRef<Promise<Photo | null>>(Promise.resolve(null));
   /** The recorded lesson being played, if any. */
   const [readyId, setReadyId] = useState<string | null>(null);
   const readyRef = useRef<ReadyLesson | null>(null);
@@ -704,6 +721,7 @@ export default function LessonApp() {
     quizReadyRef.current = null;
     setOpening(null);
     planRef.current = null;
+    photoRef.current = Promise.resolve(null);
     readyRef.current = null;
     setReadyId(null);
     setIdeas([]);
@@ -1229,6 +1247,7 @@ export default function LessonApp() {
     const combinedInput = rawCombined.slice(0, COMBINED_INPUT_MAX);
 
     const myRun = ++runId.current;
+    photoRef.current = Promise.resolve(null);
     setError(null);
     setConsentWarn(false);
     clearPractice();
@@ -1269,7 +1288,13 @@ export default function LessonApp() {
     planRef.current = whole;
 
     // The opening question takes about two seconds. The full plan can take fifteen.
-    postJson<Opener>("/api/opener", asked).then(
+    const opens = postJson<Opener>("/api/opener", asked);
+    // A real photo is looked for while the student answers. The drawing does not wait long for it.
+    photoRef.current = opens
+      .catch(() => whole)
+      .then((p) => (p.school_topic ? seekPhoto(p, asked.classLevel, asked.lang) : null))
+      .catch(() => null);
+    opens.then(
       (opener) => {
         if (runId.current !== myRun || planned || !opener.school_topic) return;
         first = opener;
@@ -1306,6 +1331,7 @@ export default function LessonApp() {
     const note = READY.find((n) => n.id === id);
     if (!note) return;
     const myRun = ++runId.current;
+    photoRef.current = Promise.resolve(null);
     stopStepPlayback();
     stopDocPolling();
     clearPractice();
@@ -1385,6 +1411,8 @@ export default function LessonApp() {
     if (made) return show(made.drawing, made.points);
 
     try {
+      const photo = await within(photoRef.current, PHOTO_WAIT_MS).catch(() => null);
+      if (runId.current !== myRun) return;
       const drawn = postJson<DrawResponse>("/api/lesson", {
         mode: "draw",
         classLevel,
@@ -1393,6 +1421,7 @@ export default function LessonApp() {
         verdict: v,
         misconceptionId: misId,
         studentAnswer: spoken.join(" ").slice(0, 2000),
+        photo: photo ?? undefined,
       });
       const res = await (saved ? within(drawn, LIVE_LIMIT_MS) : drawn);
       if (runId.current !== myRun) return;
@@ -1400,7 +1429,7 @@ export default function LessonApp() {
       light("deepseek");
       show(
         res.ok
-          ? { kind: "svg", svg: res.svg, wide: res.wide, steps: res.steps, spots: res.spots }
+          ? { kind: "svg", svg: res.svg, wide: res.wide, steps: res.steps, spots: res.spots, photo: res.photo }
           : { kind: "text", captions: res.captions },
       );
     } catch (err) {
@@ -1659,6 +1688,7 @@ export default function LessonApp() {
         new Intl.DateTimeFormat(lang, { day: "numeric", month: "long", year: "numeric" }).format(new Date()),
       ],
       board: page,
+      photo: drawing?.kind === "svg" && drawing.photo ? `${t.photoBy} ${[drawing.photo.credit, drawing.photo.licence].filter(Boolean).join(", ")}` : undefined,
       steps: Array.from({ length: totalSteps }, (_, i) => stepCaptionAt(drawing, i + 1)),
       remember: recap ?? plan?.check.why ?? "",
       fixed: fix && lastAnswer ? { before: lastAnswer, now: rightIdea || fix.caption } : null,

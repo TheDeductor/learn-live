@@ -1,0 +1,864 @@
+{
+ "rusty_nail": {
+  "shows": "rusty iron nails or bolts, close up",
+  "width": 900,
+  "height": 628,
+  "title": "Wrought nails 17. century, Hofburg Vienna 5795",
+  "credit": "Hubertl",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Wrought_nails_17._century,_Hofburg_Vienna_5795.jpg",
+  "parts": [
+   {
+    "at": [
+     11.1,
+     72.2
+    ],
+    "en": "rusted nail",
+    "hi": "जंग लगी कील",
+    "te": "తుప్పు పట్టిన మేకు",
+    "ta": "துருப்பிடித்த ஆணி"
+   },
+   {
+    "at": [
+     61.7,
+     48
+    ],
+    "en": "flaky rust",
+    "hi": "पपड़ीदार जंग",
+    "te": "పొరల తుప్పు",
+    "ta": "அடுக்குத் துரு"
+   },
+   {
+    "at": [
+     21.1,
+     79.6
+    ],
+    "en": "metal nail head",
+    "hi": "धातु का सिरा",
+    "te": "మేకు లోహ తల",
+    "ta": "ஆணியின் உலோகத் தலை"
+   }
+  ]
+ },
+ "glacier_valley": {
+  "shows": "a wide U-shaped valley cut by a glacier",
+  "width": 900,
+  "height": 603,
+  "title": "U-shaped valley at the head of Leh valley, Ladakh",
+  "credit": "DanHobley",
+  "licence": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:U-shaped_valley_at_the_head_of_Leh_valley,_Ladakh.JPG",
+  "parts": [
+   {
+    "at": [
+     41.1,
+     58.1
+    ],
+    "en": "flat valley floor",
+    "hi": "समतल घाटी तल",
+    "te": "చదునైన లోయ అడుగు",
+    "ta": "தட்டையான பள்ளத்தாக்கு அடி"
+   },
+   {
+    "at": [
+     23.1,
+     47.1
+    ],
+    "en": "steep valley side",
+    "hi": "खड़ी घाटी ढलान",
+    "te": "నిటారైన లోయ వైపు",
+    "ta": "செங்குத்தான பள்ளத்தாக்கு பக்கம்"
+   },
+   {
+    "at": [
+     48.7,
+     26.7
+    ],
+    "en": "mountain peak",
+    "hi": "पर्वत शिखर",
+    "te": "పర్వత శిఖరం",
+    "ta": "மலை உச்சி"
+   }
+  ]
+ },
+ "glacier": {
+  "shows": "a glacier flowing between mountains",
+  "width": 900,
+  "height": 675,
+  "title": "Baltoro glacier from air",
+  "credit": "Guilhem Vellut",
+  "licence": "CC BY-SA 2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Baltoro_glacier_from_air.jpg",
+  "parts": [
+   {
+    "at": [
+     31.7,
+     73.7
+    ],
+    "en": "river of ice",
+    "hi": "बर्फ़ की नदी",
+    "te": "మంచు నది",
+    "ta": "பனி ஆறு"
+   },
+   {
+    "at": [
+     23.7,
+     32.7
+    ],
+    "en": "mountain peak",
+    "hi": "पहाड़ की चोटी",
+    "te": "పర్వత శిఖరం",
+    "ta": "மலை உச்சி"
+   }
+  ]
+ },
+ "river_delta": {
+  "shows": "a river delta seen from space",
+  "width": 900,
+  "height": 900,
+  "title": "Amazon River ESA387332",
+  "credit": "European Space Agency",
+  "licence": "CC BY-SA 3.0 igo",
+  "page": "https://commons.wikimedia.org/wiki/File:Amazon_River_ESA387332.jpg",
+  "parts": [
+   {
+    "at": [
+     44.7,
+     51.9
+    ],
+    "en": "main river",
+    "hi": "मुख्य नदी",
+    "te": "ప్రధాన నది",
+    "ta": "முதன்மை ஆறு"
+   },
+   {
+    "at": [
+     26.3,
+     81.4
+    ],
+    "en": "river branches",
+    "hi": "नदी शाखाएँ",
+    "te": "నది శాఖలు",
+    "ta": "ஆற்றுக் கிளைகள்"
+   },
+   {
+    "at": [
+     85,
+     23
+    ],
+    "en": "sea",
+    "hi": "समुद्र",
+    "te": "సముద్రం",
+    "ta": "கடல்"
+   },
+   {
+    "at": [
+     55,
+     56
+    ],
+    "en": "river island",
+    "hi": "नदी द्वीप",
+    "te": "నదీ ద్వీపం",
+    "ta": "ஆற்றுத் தீவு"
+   }
+  ]
+ },
+ "river_meander": {
+  "shows": "a river winding in big bends, from above",
+  "width": 900,
+  "height": 599,
+  "title": "Meandering river aerial photography",
+  "credit": "Hillebrand Steve, U.S. Fish and Wildlife",
+  "licence": "Public domain",
+  "page": "https://commons.wikimedia.org/wiki/File:Meandering_river_aerial_photography.jpg",
+  "parts": [
+   {
+    "at": [
+     40,
+     55
+    ],
+    "en": "river bend",
+    "hi": "नदी का मोड़",
+    "te": "నది మలుపు",
+    "ta": "நதி வளைவு"
+   },
+   {
+    "at": [
+     55,
+     58
+    ],
+    "en": "sand bank",
+    "hi": "रेत का किनारा",
+    "te": "ఇసుక తీరం",
+    "ta": "மணல் கரை"
+   },
+   {
+    "at": [
+     50,
+     5
+    ],
+    "en": "river plain",
+    "hi": "नदी का मैदान",
+    "te": "నది మైదానం",
+    "ta": "நதி சமவெளி"
+   }
+  ]
+ },
+ "waterfall": {
+  "shows": "a tall waterfall",
+  "width": 900,
+  "height": 600,
+  "title": "Tallest plunge waterfall in India",
+  "credit": "Sujan Bandyopadhyay",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Tallest_plunge_waterfall_in_India.jpg",
+  "parts": [
+   {
+    "at": [
+     51,
+     50.5
+    ],
+    "en": "falling water",
+    "hi": "गिरता पानी",
+    "te": "పడే నీరు",
+    "ta": "விழும் நீர்"
+   },
+   {
+    "at": [
+     39.7,
+     35.7
+    ],
+    "en": "rock cliff",
+    "hi": "चट्टान",
+    "te": "రాతి కొండ",
+    "ta": "பாறை மலை"
+   },
+   {
+    "at": [
+     39.6,
+     89.1
+    ],
+    "en": "pool at bottom",
+    "hi": "नीचे का कुंड",
+    "te": "కింద నీటి గుండం",
+    "ta": "அடியில் நீர்த்தேக்கம்"
+   }
+  ]
+ },
+ "volcano_eruption": {
+  "shows": "a volcano erupting",
+  "width": 562,
+  "height": 843,
+  "title": "Mount Anak Krakatau continuous eruption and lava fountain, 5 September 2026",
+  "credit": "Pemprov Lampung",
+  "licence": "Public domain",
+  "page": "https://commons.wikimedia.org/wiki/File:Mount_Anak_Krakatau_continuous_eruption_and_lava_fountain,_5_September_2026.jpg",
+  "parts": [
+   {
+    "at": [
+     62.2,
+     34.4
+    ],
+    "en": "glowing lava",
+    "hi": "चमकता लावा",
+    "te": "మెరిసే లావా",
+    "ta": "ஒளிரும் எரிமலைக்குழம்பு"
+   },
+   {
+    "at": [
+     83.6,
+     23.5
+    ],
+    "en": "ash cloud",
+    "hi": "राख का बादल",
+    "te": "బూడిద మేఘం",
+    "ta": "சாம்பல் மேகம்"
+   },
+   {
+    "at": [
+     66.5,
+     52.4
+    ],
+    "en": "crater",
+    "hi": "ज्वालामुखी मुख",
+    "te": "అగ్నిపర్వత ముఖం",
+    "ta": "எரிமலை வாய்"
+   }
+  ]
+ },
+ "lava_flow": {
+  "shows": "hot lava flowing over the ground",
+  "width": 500,
+  "height": 800,
+  "title": "PahoehoeLava",
+  "credit": "J.D. Griggs, USGS",
+  "licence": "Public domain",
+  "page": "https://commons.wikimedia.org/wiki/File:PahoehoeLava.jpg",
+  "parts": [
+   {
+    "at": [
+     4,
+     40
+    ],
+    "en": "glowing red lava",
+    "hi": "चमकता लाल लावा",
+    "te": "మెరిసే ఎరుపు లావా",
+    "ta": "ஒளிரும் சிவப்பு லாவா"
+   },
+   {
+    "at": [
+     55,
+     75
+    ],
+    "en": "dark cooled crust",
+    "hi": "गहरी ठंडी परत",
+    "te": "నల్లని చల్లని పొర",
+    "ta": "கருப்பு குளிர்ந்த மேலோடு"
+   }
+  ]
+ },
+ "moon_craters": {
+  "shows": "craters on the surface of the Moon",
+  "width": 900,
+  "height": 650,
+  "title": "Webb crater",
+  "credit": "NASA",
+  "licence": "Public domain",
+  "page": "https://commons.wikimedia.org/wiki/File:Webb_crater.png",
+  "parts": [
+   {
+    "at": [
+     48.3,
+     54.4
+    ],
+    "en": "large crater",
+    "hi": "बड़ा गड्ढा",
+    "te": "పెద్ద గుంత",
+    "ta": "பெரிய குழி"
+   },
+   {
+    "at": [
+     31.5,
+     55
+    ],
+    "en": "crater rim",
+    "hi": "गड्ढे का किनारा",
+    "te": "గుంత అంచు",
+    "ta": "குழி விளிம்பு"
+   },
+   {
+    "at": [
+     64.7,
+     58.8
+    ],
+    "en": "crater shadow",
+    "hi": "गड्ढे की छाया",
+    "te": "గుంత నీడ",
+    "ta": "குழி நிழல்"
+   }
+  ]
+ },
+ "full_moon": {
+  "shows": "the full Moon",
+  "width": 900,
+  "height": 855,
+  "title": "FullMoon2010",
+  "credit": "Gregory H. Revera",
+  "licence": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:FullMoon2010.jpg",
+  "parts": [
+   {
+    "at": [
+     68,
+     30
+    ],
+    "en": "dark plain",
+    "hi": "काला मैदान",
+    "te": "నల్ల మైదానం",
+    "ta": "கருப்பு சமவெளி"
+   },
+   {
+    "at": [
+     60,
+     60
+    ],
+    "en": "bright highland",
+    "hi": "चमकीला ऊँचा क्षेत्र",
+    "te": "ప్రకాశమైన ఎత్తైన ప్రాంతం",
+    "ta": "ஒளிரும் உயர்நிலம்"
+   },
+   {
+    "at": [
+     38,
+     76
+    ],
+    "en": "bright ray crater",
+    "hi": "चमकीला किरण क्रेटर",
+    "te": "ప్రకాశవంతమైన కిరణ క్రేటర్",
+    "ta": "ஒளிரும் கதிர் பள்ளம்"
+   }
+  ]
+ },
+ "solar_eclipse": {
+  "shows": "a total solar eclipse",
+  "width": 900,
+  "height": 900,
+  "title": "2024 Total Solar Eclipse (NHQ202404080102)",
+  "credit": "NASA Headquarters / NASA/Keegan Barber",
+  "licence": "Public domain",
+  "page": "https://commons.wikimedia.org/wiki/File:2024_Total_Solar_Eclipse_(NHQ202404080102).jpg",
+  "parts": [
+   {
+    "at": [
+     49.9,
+     49.6
+    ],
+    "en": "Moon's dark disc",
+    "hi": "काली चंद्र चकती",
+    "te": "చంద్రుని నల్లటి వృత్తం",
+    "ta": "நிலாவின் கருப்பு வட்டு"
+   },
+   {
+    "at": [
+     49.9,
+     25.8
+    ],
+    "en": "Sun's glowing corona",
+    "hi": "सूर्य का कोरोना",
+    "te": "సూర్యుని ప్రకాశించే కరోనా",
+    "ta": "சூரியனின் ஒளிரும் கொரோனா"
+   }
+  ]
+ },
+ "earth_from_space": {
+  "shows": "the whole Earth from space",
+  "width": 900,
+  "height": 600,
+  "title": "Earth From the Perspective of Artemis II",
+  "credit": "Reid Wiseman /NASA",
+  "licence": "Public domain",
+  "page": "https://commons.wikimedia.org/wiki/File:Earth_From_the_Perspective_of_Artemis_II.jpg",
+  "parts": [
+   {
+    "at": [
+     32.2,
+     28.9
+    ],
+    "en": "white clouds",
+    "hi": "सफ़ेद बादल",
+    "te": "తెల్ల మేఘాలు",
+    "ta": "வெள்ளை மேகங்கள்"
+   },
+   {
+    "at": [
+     55.1,
+     46.6
+    ],
+    "en": "blue ocean",
+    "hi": "नीला महासागर",
+    "te": "నీలి సముద్రం",
+    "ta": "நீல கடல்"
+   },
+   {
+    "at": [
+     33.8,
+     53.4
+    ],
+    "en": "brown land",
+    "hi": "भूरी भूमि",
+    "te": "గోధుమ భూమి",
+    "ta": "பழுப்பு நிலம்"
+   }
+  ]
+ },
+ "saturn": {
+  "shows": "Saturn with its rings",
+  "width": 900,
+  "height": 460,
+  "title": "Saturn from Cassini Orbiter (2004-10-06)",
+  "credit": "NASA/JPL/Space Science Institute",
+  "licence": "Public domain",
+  "page": "https://commons.wikimedia.org/wiki/File:Saturn_from_Cassini_Orbiter_(2004-10-06).jpg",
+  "parts": [
+   {
+    "at": [
+     81.5,
+     43.8
+    ],
+    "en": "ring",
+    "hi": "वलय",
+    "te": "వలయం",
+    "ta": "வளையம்"
+   },
+   {
+    "at": [
+     54.3,
+     57.1
+    ],
+    "en": "planet's body",
+    "hi": "ग्रह का शरीर",
+    "te": "గ్రహ శరీరం",
+    "ta": "கோள் உடல்"
+   },
+   {
+    "at": [
+     25.3,
+     50.2
+    ],
+    "en": "shadow",
+    "hi": "छाया",
+    "te": "నీడ",
+    "ta": "நிழல்"
+   }
+  ]
+ },
+ "lightning": {
+  "shows": "lightning striking the ground",
+  "width": 900,
+  "height": 506,
+  "title": "Port and lighthouse overnight storm with lightning in Port-la-Nouvelle",
+  "credit": "Maxime Raynal",
+  "licence": "CC BY 2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Port_and_lighthouse_overnight_storm_with_lightning_in_Port-la-Nouvelle.jpg",
+  "parts": [
+   {
+    "at": [
+     11,
+     45
+    ],
+    "en": "main bolt",
+    "hi": "मुख्य तड़ित",
+    "te": "ప్రధాన పిడుగు",
+    "ta": "முதன்மை மின்னல்"
+   },
+   {
+    "at": [
+     24.5,
+     46.1
+    ],
+    "en": "bolt branch",
+    "hi": "तड़ित शाखा",
+    "te": "పిడుగు శాఖ",
+    "ta": "மின்னல் கிளை"
+   },
+   {
+    "at": [
+     42,
+     16.5
+    ],
+    "en": "dark cloud",
+    "hi": "काला बादल",
+    "te": "నల్ల మేఘం",
+    "ta": "கருமேகம்"
+   }
+  ]
+ },
+ "rainbow": {
+  "shows": "a rainbow in the sky",
+  "width": 900,
+  "height": 479,
+  "title": "PikiWiki Israel 41259 Israeli Rainbow",
+  "credit": "ניר בן רש\"י",
+  "licence": "CC BY 2.5",
+  "page": "https://commons.wikimedia.org/wiki/File:PikiWiki_Israel_41259_Israeli_Rainbow.jpg",
+  "parts": [
+   {
+    "at": [
+     24.3,
+     55.8
+    ],
+    "en": "red outer edge",
+    "hi": "लाल बाहरी किनारा",
+    "te": "ఎరుపు బయటి అంచు",
+    "ta": "சிவப்பு வெளி விளிம்பு"
+   },
+   {
+    "at": [
+     49.9,
+     32.2
+    ],
+    "en": "grey cloud",
+    "hi": "धूसर बादल",
+    "te": "బూడిద రంగు మేఘం",
+    "ta": "சாம்பல் நிற மேகம்"
+   }
+  ]
+ },
+ "rain_cloud": {
+  "shows": "a tall storm cloud",
+  "width": 900,
+  "height": 505,
+  "title": "Storm cloud",
+  "credit": "Pitero 86",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Storm_cloud.jpg",
+  "parts": [
+   {
+    "at": [
+     46.5,
+     14.9
+    ],
+    "en": "flat top",
+    "hi": "चपटा शीर्ष",
+    "te": "చదునైన శిఖరం",
+    "ta": "தட்டையான உச்சி"
+   },
+   {
+    "at": [
+     41.6,
+     68.4
+    ],
+    "en": "dark base",
+    "hi": "काला आधार",
+    "te": "నల్లని ఆధారం",
+    "ta": "கருப்பு அடி"
+   },
+   {
+    "at": [
+     54.7,
+     42.1
+    ],
+    "en": "puffy side",
+    "hi": "फूला किनारा",
+    "te": "ఉబ్బిన వైపు",
+    "ta": "வீங்கிய பக்கம்"
+   }
+  ]
+ },
+ "desert_dunes": {
+  "shows": "sand dunes in a desert",
+  "width": 900,
+  "height": 600,
+  "title": "Thar Desert, India, Sand dunes",
+  "credit": "Vyacheslav Argenberg",
+  "licence": "CC BY 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Thar_Desert,_India,_Sand_dunes.jpg",
+  "parts": [
+   {
+    "at": [
+     50,
+     14.4
+    ],
+    "en": "dune crest",
+    "hi": "टिब्बे का शिखर",
+    "te": "ఇసుక దిబ్బ శిఖరం",
+    "ta": "மணல் குன்றின் உச்சி"
+   },
+   {
+    "at": [
+     50,
+     30
+    ],
+    "en": "sand ripples",
+    "hi": "रेत की लहरें",
+    "te": "ఇసుక ముడతలు",
+    "ta": "மணல் சிற்றலைகள்"
+   },
+   {
+    "at": [
+     10,
+     6
+    ],
+    "en": "shaded steep side",
+    "hi": "छाया में ढाल",
+    "te": "నీడలో నిటారు వాలు",
+    "ta": "நிழலில் செங்குத்து சரிவு"
+   }
+  ]
+ },
+ "soil_layers": {
+  "shows": "layers of soil in a cut bank",
+  "width": 675,
+  "height": 900,
+  "title": "Soil profile with silt, loam, and clay",
+  "credit": "Rivadavia.vila",
+  "licence": "CC0",
+  "page": "https://commons.wikimedia.org/wiki/File:Soil_profile_with_silt,_loam,_and_clay.jpg",
+  "parts": [
+   {
+    "at": [
+     48.3,
+     12.7
+    ],
+    "en": "dark top soil",
+    "hi": "काली ऊपरी मिट्टी",
+    "te": "నల్ల పై మట్టి",
+    "ta": "கருப்பு மேல் மண்"
+   },
+   {
+    "at": [
+     46.9,
+     33.9
+    ],
+    "en": "lighter subsoil",
+    "hi": "हल्की उपमिट्टी",
+    "te": "లేత ఉప మట్టి",
+    "ta": "இலகுவான உள்மண்"
+   },
+   {
+    "at": [
+     28,
+     11.8
+    ],
+    "en": "roots or grass",
+    "hi": "जड़ें या घास",
+    "te": "వేర్లు లేదా గడ్డి",
+    "ta": "வேர்கள் அல்லது புல்"
+   }
+  ]
+ },
+ "soil_erosion": {
+  "shows": "land cut by gullies after rain",
+  "width": 900,
+  "height": 584,
+  "title": "CSIRO ScienceImage 4571 Gully erosion near Aldinga Beach south of Adelaide South Australia 1992",
+  "credit": "John Coppi, CSIRO",
+  "licence": "CC BY 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:CSIRO_ScienceImage_4571_Gully_erosion_near_Aldinga_Beach_south_of_Adelaide_South_Australia_1992.jpg",
+  "parts": [
+   {
+    "at": [
+     35,
+     65
+    ],
+    "en": "water gully",
+    "hi": "पानी से गली",
+    "te": "నీటి గల్లీ",
+    "ta": "நீர் பள்ளம்"
+   },
+   {
+    "at": [
+     30,
+     55
+    ],
+    "en": "bare soil",
+    "hi": "नंगी मिट्टी",
+    "te": "నగ్న మట్టి",
+    "ta": "வெற்று மண்"
+   },
+   {
+    "at": [
+     90,
+     44
+    ],
+    "en": "plants hold soil",
+    "hi": "पौधे मिट्टी रोकते",
+    "te": "మొక్కలు మట్టి పట్టుకున్నాయి",
+    "ta": "செடிகள் மண்ணைப் பிடிக்கும்"
+   }
+  ]
+ },
+ "terrace_farm": {
+  "shows": "terrace farms on a hillside",
+  "width": 900,
+  "height": 600,
+  "title": "RiceTerracesVietnam",
+  "credit": "Jeff Caylor",
+  "licence": "CC BY 2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:RiceTerracesVietnam.jpg",
+  "parts": [
+   {
+    "at": [
+     76.2,
+     67.8
+    ],
+    "en": "flat step",
+    "hi": "समतल सीढ़ी",
+    "te": "సమతల మెట్టు",
+    "ta": "தட்டையான படி"
+   },
+   {
+    "at": [
+     47.2,
+     86.7
+    ],
+    "en": "green crop",
+    "hi": "हरी फसल",
+    "te": "పచ్చని పంట",
+    "ta": "பசுமைப் பயிர்"
+   }
+  ]
+ },
+ "paddy_field": {
+  "shows": "farmers planting rice in a flooded field",
+  "width": 900,
+  "height": 600,
+  "title": "Paddy Planting",
+  "credit": "Skrissh2013",
+  "licence": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Paddy_Planting.JPG",
+  "parts": [
+   {
+    "at": [
+     39,
+     82
+    ],
+    "en": "standing water",
+    "hi": "खड़ा पानी",
+    "te": "నిలిచిన నీరు",
+    "ta": "தேங்கிய நீர்"
+   },
+   {
+    "at": [
+     78,
+     63
+    ],
+    "en": "rice seedlings",
+    "hi": "धान के पौधे",
+    "te": "వరి మొక్కలు",
+    "ta": "நெல் நாற்றுகள்"
+   },
+   {
+    "at": [
+     32,
+     66
+    ],
+    "en": "person planting",
+    "hi": "रोपाई करता व्यक्ति",
+    "te": "మొక్కలు నాటే వ్యక్తి",
+    "ta": "நாற்று நடும் நபர்"
+   }
+  ]
+ },
+ "coral_reef": {
+  "shows": "a coral reef under water",
+  "width": 900,
+  "height": 675,
+  "title": "Coral Outcrop Flynn Reef",
+  "credit": "Toby Hudson",
+  "licence": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Coral_Outcrop_Flynn_Reef.jpg",
+  "parts": [
+   {
+    "at": [
+     47,
+     46
+    ],
+    "en": "coral",
+    "hi": "मूँगा",
+    "te": "పగడం",
+    "ta": "பவளம்"
+   },
+   {
+    "at": [
+     31,
+     48.5
+    ],
+    "en": "fish",
+    "hi": "मछली",
+    "te": "చేప",
+    "ta": "மீன்"
+   },
+   {
+    "at": [
+     15,
+     15
+    ],
+    "en": "blue sea water",
+    "hi": "नीला समुद्री पानी",
+    "te": "నీలి సముద్ర నీరు",
+    "ta": "நீல கடல் நீர்"
+   }
+  ]
+ }
+}

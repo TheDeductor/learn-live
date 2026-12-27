@@ -1,0 +1,75 @@
+# id | Wikipedia article | search | what the photo shows | parts to point at | words that mark a wrong picture
+rusty_nail | Rust | rusty iron nails | rusty iron nails or bolts, close up | rusted nail (reddish brown); flaky rust; metal head of the nail | cocktail
+glacier_valley | U-shaped valley | U-shaped glacial valley | a wide U-shaped valley cut by a glacier | flat valley floor; steep valley side; mountain peak | map, diagram
+glacier | Glacier | valley glacier moraine aerial | a glacier flowing between mountains | river of ice; dark line of rocks on the ice (moraine); mountain peak | map
+river_delta | River delta | river delta satellite | a river delta seen from space | main river channel; small branches of the river; sea; land or mud between the branches | diagram
+river_meander | Meander | river meander aerial | a river winding in big bends, from above | bend of the river; sandy bank inside the bend; flat land beside the river | diagram
+waterfall | Waterfall | waterfall cliff plunge pool | a tall waterfall | falling water; rock cliff; pool at the bottom | painting
+volcano_eruption | Types of volcanic eruptions | volcano eruption lava fountain | a volcano erupting | glowing lava; ash cloud or smoke; crater or cone | diagram
+lava_flow | Lava | pahoehoe lava flow | hot lava flowing over the ground | glowing red lava; dark cooled crust | lamp
+moon_craters | Lunar craters | moon crater surface | craters on the surface of the Moon | large crater; rim of the crater; dark shadow inside a crater | diagram
+full_moon | Moon | full moon | the full Moon | dark plain (mare); bright highland; bright crater with rays | painting
+solar_eclipse | Solar eclipse | total solar eclipse corona | a total solar eclipse | dark disc of the Moon; glowing corona of the Sun | diagram
+earth_from_space | Earth | earth blue marble apollo 17 | the whole Earth from space | white clouds; blue ocean; brown land | map
+saturn | Saturn | saturn cassini rings | Saturn with its rings | ring; planet's body; shadow | diagram
+lightning | Lightning | lightning strike night | lightning striking the ground | main bolt; branch of the bolt; dark cloud | painting
+rainbow | Rainbow | rainbow landscape | a rainbow in the sky | red outer edge of the bow; violet inner edge of the bow; grey sky or cloud | flag
+rain_cloud | Cumulonimbus cloud | cumulonimbus cloud | a tall storm cloud | flat or spreading top of the cloud; dark base of the cloud; puffy side | diagram
+desert_dunes | Dune | sand dunes thar desert | sand dunes in a desert | crest of the dune; ripples in the sand; steep side in shadow | painting
+soil_layers | Soil horizon | soil profile horizons | layers of soil in a cut bank | dark top soil; lighter subsoil; roots or grass at the top | diagram
+soil_erosion | Soil erosion | gully erosion field | land cut by gullies after rain | gully cut by water; bare soil; plants still holding soil | diagram
+terrace_farm | Terrace (earthworks) | rice terraces india hillside | terrace farms on a hillside | flat step of the terrace; edge wall of the terrace; green crop | painting
+paddy_field | Paddy field | paddy field transplanting india | farmers planting rice in a flooded field | standing water; rice seedlings; person planting | painting
+coral_reef | Coral reef | coral reef fish | a coral reef under water | coral; fish; blue sea water | aquarium
+mangrove | Mangrove | mangrove roots sundarbans | mangrove trees with roots above the mud | roots above the ground; muddy ground or water; green leaves | map
+rainforest | Tropical rainforest | tropical rainforest canopy | a dense rainforest | tall tree crown; thick undergrowth or lower trees; mist or sky | map
+cactus | Cactus | saguaro cactus desert | a cactus standing in dry desert ground | thick green stem; spines; dry ground | christmas
+flower_parts | Hibiscus | hibiscus flower close up | a hibiscus flower with its parts showing | petal; stamens on the long tube; stigma at the tip | painting
+bee_flower | Pollination | honey bee pollen flower | a bee on a flower carrying pollen | pollen on the bee's leg; bee's wing; flower centre or petal | drawing
+honeycomb | Honeycomb | honeycomb bees cells | bees on a honeycomb | six-sided cell; honey bee; closed (capped) cell or honey | food, cereal
+butterfly | Butterfly | butterfly on flower wings open | a butterfly on a flower | wing; antenna; body; flower | drawing
+caterpillar | Caterpillar | caterpillar eating leaf | a caterpillar eating a leaf | head; soft body with rings; eaten edge of the leaf | tractor
+frog | Frog | frog green sitting | a frog | eye; back leg; moist skin | toy
+bird_flight | Bird flight | bird flying wings spread | a bird flying with wings spread | long wing feathers; tail; body | airplane
+bird_nest | Bird nest | bird nest eggs | a nest with eggs or chicks | egg or chick; dry grass or twigs of the nest | stadium
+fish | Rohu | carp fish side view | a fish seen from the side | tail fin; gill cover; eye; scales | recipe
+spider_web | Spider web | spider orb web dew | a spider's web | centre of the web; sticky round thread; straight thread | film
+ant_colony | Ant | ants carrying leaf | ants working together | ant's head; ant's legs; food or leaf being carried | film
+elephant | Asian elephant | asian elephant india | an Asian elephant | trunk; ear; tusk or leg | statue
+tiger | Bengal tiger | bengal tiger india wild | a Bengal tiger | stripes; paw or leg; whiskers or face | statue
+onion_cells | Epidermis (botany) | onion epidermis cells microscope | onion skin cells under a microscope | cell wall; nucleus (small dark dot); inside of the cell (cytoplasm) | diagram
+blood_cells | Red blood cell | human red blood cells micrograph | blood cells under a microscope | red blood cell; hollow middle of a red cell; white blood cell | diagram
+stomata | Stoma | stomata leaf microscope | stomata on a leaf under a microscope | opening (pore); guard cell; ordinary leaf cell | diagram
+bread_mould | Bread | mouldy bread mold | mould growing on bread | green or white mould; clean part of the bread | recipe
+mushroom | Mushroom | mushroom gills forest | a mushroom in the wild | cap; stalk; ground or gills | soup
+germination | Germination | bean seed germination seedling | a seed growing into a seedling | root; shoot or stem; seed | diagram
+autumn_leaves | Autumn leaf color | autumn leaves green yellow red | leaves changing from green to yellow and red | green part; yellow or orange part; red part | painting
+leaf_veins | Leaf | leaf veins close up | a green leaf close up with its veins | middle vein; side vein; green leaf blade | metal
+salt_crystals | Halite | halite salt crystals | crystals of salt | flat face of a crystal; sharp corner or edge | lamp
+candle_flame | Candle | candle flame dark | a burning candle | bright yellow flame; dark or blue part near the wick; wick; melted wax | logo
+ice_melting | Ice | melting ice cubes water | melting ice cubes | solid ice; melted water | cream
+water_strider | Gerridae | water strider surface tension | an insect standing on water | leg on the water; dent in the water surface; body | boat
+prism_light | Dispersion (optics) | prism light spectrum | white light split by a glass prism | glass prism; coloured light; incoming white light | album
+magnet_filings | Magnetic field | iron filings bar magnet | iron filings around a magnet | end (pole) of the magnet; lines of filings; middle of the magnet | diagram
+solar_panels | Solar panel | solar panels rooftop array | solar panels in sunlight | one solar cell; panel frame; whole panel | satellite
+wind_turbine | Wind turbine | wind turbine farm india | wind turbines | blade; hub in the middle; tower | diagram
+dam | Bhakra Dam | bhakra dam | a large dam across a river | dam wall; stored water or river; hills beside the dam | map
+pulley | Pulley | pulley rope lifting | a pulley with a rope | grooved wheel; rope; hook or frame | diagram
+bicycle_gears | Bicycle gearing | bicycle chain sprocket | the chain and gears of a bicycle | chain; toothed wheel; pedal arm or axle | diagram
+great_bath | Great Bath | Great Bath Mohenjo-daro | the Great Bath at Mohenjo-daro | sunken tank; steps; brick wall | diagram
+harappa_seal | Pashupati seal | indus valley seal unicorn | an Indus Valley seal | animal or figure; signs of the Indus script; edge of the seal | stamp
+taj_mahal | Taj Mahal | taj mahal front | the Taj Mahal from the front | main dome; minaret; arched doorway; platform | painting, replica
+ashoka_pillar | Pillars of Ashoka | ashoka pillar vaishali | a pillar of Ashoka | animal at the top (capital); smooth stone shaft | coin
+sanchi_stupa | Sanchi | great stupa sanchi | the Great Stupa at Sanchi | dome; carved gateway; railing | painting
+ajanta_caves | Ajanta Caves | ajanta caves view | the Ajanta caves cut into a cliff | cave entrance or pillars; rock cliff; path | painting
+red_fort | Red Fort | red fort delhi lahori gate | the Red Fort in Delhi | red sandstone wall; gateway or tower; flag or dome | agra
+hampi | Virupaksha Temple, Hampi | virupaksha temple hampi | the Virupaksha temple at Hampi | tall gateway tower; bazaar street or courtyard; hills or rocks | painting
+konark_wheel | Konark Sun Temple | konark sun temple wheel | a stone wheel of the Konark Sun Temple | hub of the wheel; spoke; carved rim | banknote
+dandi_march | Salt March | gandhi salt march 1930 | Gandhi and others walking on the Salt March of 1930 | Gandhi with a walking stick; followers walking | statue, stamp
+parliament | Parliament House (India) | old parliament house delhi | the round Parliament House in Delhi | round row of pillars; flag or roof; lawn or entrance | model
+village_well | Water well | india village well water | people using a village well | wall of the well; rope or pulley; pot or water | oil
+stepwell | Stepwell | chand baori stepwell | a stepwell | flight of steps; water at the bottom; wall or pavilion | map
+air_pollution | Smog | smog city chimney smoke | smoke from factory chimneys | chimney; smoke; sky | logo
+plastic_waste | Plastic pollution | plastic waste beach | plastic waste on a beach | plastic bottle or bag; sand or water | diagram
+rock_layers | Sedimentary rock | sedimentary rock layers cliff | layers of sedimentary rock in a cliff | one layer; line between two layers; top of the cliff | diagram
+fossil | Ammonoidea | ammonite fossil | a fossil in rock | spiral shell; rock around it; ridge (rib) of the shell | jewellery

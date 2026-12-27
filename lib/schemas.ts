@@ -180,6 +180,10 @@ export const SCENE_SCHEMA = {
   ],
 };
 
+/** The form for a lesson taught on a real photo: only the parts found on it can be pointed at. */
+export const photoSchema = (labels: string[]) =>
+  formOf("figure", { scene: { figure: { type: "string", enum: ["pinned_photo"] } }, item: { part: { type: "string", enum: labels } }, items: [2, 6] });
+
 /** Practice questions. `why` comes before the answer, so the model reasons first. */
 export const QUIZ_SCHEMA = {
   type: "object",

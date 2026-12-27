@@ -157,6 +157,46 @@
 }
 
 /* Room for three lines, so the drawing keeps its size from step to step. */
+/* The photo is hung up first, then the teacher writes on it. */
+.canvas :global([data-pin]) {
+  pointer-events: none;
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+  animation: hang 620ms cubic-bezier(0.3, 0.9, 0.4, 1) both;
+}
+
+@keyframes hang {
+  from {
+    opacity: 0;
+    transform: translateY(-16px) rotate(-5deg);
+  }
+  60% {
+    opacity: 1;
+    transform: rotate(1.6deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .canvas :global([data-pin]) {
+    animation: none;
+  }
+}
+
+.credit {
+  flex: none;
+  max-width: 100%;
+  text-align: right;
+  overflow: hidden;
+  font: 400 12px/1.3 var(--font-ui), sans-serif;
+  color: var(--ink-soft);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.credit a {
+  color: inherit;
+}
+
 .captionBar {
   width: 100%;
   flex: none;

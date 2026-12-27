@@ -4,7 +4,7 @@ import { useEffect, useRef, useSyncExternalStore } from "react";
 import { readMark, type Dot, type Mark, type Spot } from "@/lib/point";
 import type { LangCode } from "@/lib/langs";
 import { STRINGS } from "@/lib/strings";
-import type { BoardStep, Spots } from "@/lib/types";
+import type { BoardStep, PhotoCredit, Spots } from "@/lib/types";
 import { labelsForWord } from "@/lib/voice";
 import Handwriting from "./Handwriting";
 import { wobble } from "@/lib/wobble";
@@ -12,7 +12,7 @@ import { inkify, playInk } from "./ink";
 import styles from "./Board.module.css";
 
 export type BoardDrawing =
-  | { kind: "svg"; svg: string; wide?: string; steps: BoardStep[]; spots?: Spots }
+  | { kind: "svg"; svg: string; wide?: string; steps: BoardStep[]; spots?: Spots; photo?: PhotoCredit }
   | { kind: "text"; captions: string[] };
 
 type Props = {
@@ -219,7 +219,8 @@ function fillBoard(root: SVGSVGElement) {
 export default function Board({ drawing, step, lang = "en-IN", now = null, plain = false, replay = 0, line, quiet = false, pointing }: Props) {
   const pageRef = useRef<HTMLDivElement>(null);
   const roomy = useSyncExternalStore(watchWidth, () => window.matchMedia(WIDE_BOARD).matches, () => false);
-  const wide = roomy && drawing.kind === "svg" && Boolean(drawing.wide);
+  // A photo hangs larger in the wide arrangement, on a phone too.
+  const wide = drawing.kind === "svg" && Boolean(drawing.wide) && (roomy || Boolean(drawing.photo));
 
   useEffect(() => {
     if (drawing.kind !== "svg") return;
@@ -376,6 +377,17 @@ export default function Board({ drawing, step, lang = "en-IN", now = null, plain
           dangerouslySetInnerHTML={{ __html: (wide && drawing.wide) || drawing.svg }}
         />
       </div>
+      {drawing.photo && (
+        <p className={styles.credit}>
+          {STRINGS[lang].photoBy}{" "}
+          {drawing.photo.page ? (
+            <a href={drawing.photo.page} target="_blank" rel="noreferrer">{drawing.photo.credit}</a>
+          ) : (
+            drawing.photo.credit
+          )}
+          {drawing.photo.licence && `, ${drawing.photo.licence}`}
+        </p>
+      )}
       <div
         className={current?.fix && line === undefined ? `${styles.captionBar} ${styles.captionFix}` : styles.captionBar}
         data-quiet={quiet || undefined}

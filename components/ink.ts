@@ -74,7 +74,7 @@ export function inkify(root: SVGSVGElement) {
   if (root.dataset.ink) return;
   root.dataset.ink = "true";
   for (const el of Array.from(root.querySelectorAll(SHAPES))) {
-    if (el.closest("defs, marker")) continue;
+    if (el.closest("defs, marker, [data-pin]")) continue;
     const clean = shapePath(el.tagName.toLowerCase(), (name) => el.getAttribute(name));
     if (!clean) continue;
     const d = wobble(clean);
@@ -90,7 +90,13 @@ export function inkify(root: SVGSVGElement) {
     el.replaceWith(path);
   }
   for (const el of Array.from(root.querySelectorAll<SVGElement>(SHAPES))) {
-    if (el.closest("defs, marker")) continue;
+    if (el.classList.contains("halo")) {
+      // The white edge under an arrow on a photo appears with its arrow.
+      const arrow = el.nextElementSibling;
+      if (arrow) halos.set(arrow, el);
+      continue;
+    }
+    if (el.closest("defs, marker, [data-pin]")) continue;
     const width = parseFloat(el.getAttribute("stroke-width") ?? "");
     if (el.hasAttribute("stroke") && Number.isFinite(width)) el.dataset.marker = markerKind(width);
     if (el.tagName.toLowerCase() === "path") {
@@ -99,6 +105,8 @@ export function inkify(root: SVGSVGElement) {
     }
   }
 }
+
+const halos = new WeakMap<Element, SVGElement>();
 
 /** The extra ink of each stroke, kept back until that stroke has been drawn. */
 const pressed = new WeakMap<Element, SVGGElement>();
@@ -158,6 +166,7 @@ type Item = {
 
 function clearInk(el: SVGGraphicsElement) {
   pressed.get(el)?.style.removeProperty("opacity");
+  halos.get(el)?.style.removeProperty("opacity");
   for (const name of ["opacity", "stroke-dasharray", "stroke-dashoffset", "fill-opacity", "marker-start", "marker-end", "clip-path"]) {
     el.style.removeProperty(name);
   }
@@ -221,7 +230,7 @@ function makePen(root: SVGSVGElement): SVGGElement {
 /** Draw one group. Returns a function that finishes the drawing at once. */
 export function playInk(root: SVGSVGElement, group: SVGGElement, onDone?: () => void): () => void {
   const targets = Array.from(group.querySelectorAll<SVGGraphicsElement>(`${SHAPES}, text`)).filter(
-    (el) => !el.closest("defs, marker, [data-pressed]"),
+    (el) => !el.closest("defs, marker, [data-pressed], [data-pin], .halo"),
   );
   if (!targets.length || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     onDone?.();
@@ -243,6 +252,7 @@ export function playInk(root: SVGSVGElement, group: SVGGElement, onDone?: () => 
   for (const item of items) {
     item.set(0);
     pressed.get(item.el)?.style.setProperty("opacity", "0");
+    halos.get(item.el)?.style.setProperty("opacity", "0");
   }
 
   const pen = makePen(root);

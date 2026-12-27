@@ -1,5 +1,6 @@
 import { bandForClass, bandRule, studentDepth } from "./bands";
 import { FIGURES } from "./figures";
+import type { Photo } from "./pinned";
 import { langInfo, languageRule, type LangCode } from "./langs";
 import { moveRule, startRule, SUBJECTS, subjectRule, subjectsForClass, turnRule, type SubjectId } from "./subjects";
 import { THEMES, type Theme } from "./themes";
@@ -224,6 +225,17 @@ export type DrawInput = {
   studentAnswer: string;
   theme?: Theme | null;
 };
+
+/** Added to the task when a real photo hangs on the board. */
+export const photoTask = (photo: Photo) =>
+  [
+    "",
+    `A REAL PHOTO IS PINNED TO THE BOARD. It shows: ${photo.shows}.`,
+    `- This time the layout is figure, with figure "pinned_photo". You write on the photo: each item is one part of it. The parts found on it are: ${photo.parts.map((p) => p.label).join("; ")}.`,
+    "- Use only the parts that help this lesson, at least 2. part and label are the exact words above.",
+    "- Teach from what the student can see. First tell them to look at the photo and what to notice. Point at one or two parts in a step, say what can be seen there, and then why it is so.",
+    "- The photo is one still moment. Never say that it shows something that is not in the list above. What cannot be seen, say in words.",
+  ].join("\n");
 
 export function drawUserContent(input: DrawInput): string {
   const band = bandForClass(input.classLevel);

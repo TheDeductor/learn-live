@@ -30,7 +30,9 @@ export type Verdict = "correct" | "partial" | "misconception" | "unclear";
 
 export type BoardStep = { step: number; caption: string; fix: boolean; /** What the teacher does here: puts a question, works it out, checks. */ move?: Move };
 
-export type Drawing = { svg: string; /** The same steps arranged for a wide board. */ wide?: string; steps: BoardStep[]; /** Where each named thing is, on each arrangement. */ spots?: Spots };
+export type Drawing = { svg: string; /** The same steps arranged for a wide board. */ wide?: string; steps: BoardStep[]; /** Where each named thing is, on each arrangement. */ spots?: Spots; photo?: PhotoCredit };
+/** Who took the photo on the board, and on what terms it may be shown. */
+export type PhotoCredit = { credit: string; licence: string; page: string };
 export type Spots = { tall: Spot[]; wide: Spot[] };
 
 /** The first words of a lesson, shown while the full plan is still being written. */

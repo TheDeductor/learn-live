@@ -1,13 +1,13 @@
 import { LANGS, type LangCode } from "./langs";
 import type { Mix } from "./mix";
-import type { BoardStep, LessonPlan, Spots } from "./types";
+import type { BoardStep, LessonPlan, PhotoCredit, Spots } from "./types";
 
 /** Lessons kept on this device, so a student can come back to a topic. Answers are never stored. */
 
 const KEY = "whiteboard-teacher:lessons";
 export const MAX_LESSONS = 6;
 
-export type PastDrawing = { kind: "svg"; svg: string; wide?: string; steps: BoardStep[]; spots?: Spots } | { kind: "text"; captions: string[] };
+export type PastDrawing = { kind: "svg"; svg: string; wide?: string; steps: BoardStep[]; spots?: Spots; photo?: PhotoCredit } | { kind: "text"; captions: string[] };
 
 export type PastLesson = {
   topic: string;

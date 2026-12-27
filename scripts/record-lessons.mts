@@ -13,6 +13,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { paceForClass } from "../lib/bands";
 import { linesToRecord, READY, type ReadyLesson, type ReadyNote } from "../lib/ready";
+import type { Photo } from "../lib/pinned";
 import type { LessonPlan, Opener } from "../lib/types";
 
 const args = process.argv.slice(2);
@@ -50,12 +51,19 @@ async function askFor(base: Base, plan: LessonPlan, drawing: ReadyLesson["drawin
   return [];
 }
 
+/** Only a photo from the ready library: a recorded lesson must not depend on another site. */
+async function photoFor(base: Base, { topic, subject, start_from }: LessonPlan): Promise<Photo | undefined> {
+  if (["maths", "english", "computer", "economics"].includes(subject ?? "")) return undefined;
+  const { photo } = await post<{ photo: Photo | null }>("/api/photo", { ...base, topic, subject, start_from });
+  return photo?.src.startsWith("/photos/") ? photo : undefined;
+}
+
 async function draw(base: Base, plan: LessonPlan, mistake: { id: string; desc: string } | null) {
   const drawn = await post<ReadyLesson["drawing"] & { ok: boolean }>("/api/lesson", {
-    mode: "draw", ...base, plan, verdict: mistake ? "misconception" : "unclear", misconceptionId: mistake?.id ?? null, studentAnswer: mistake?.desc ?? "?",
+    mode: "draw", ...base, plan, verdict: mistake ? "misconception" : "unclear", misconceptionId: mistake?.id ?? null, studentAnswer: mistake?.desc ?? "?", photo: await photoFor(base, plan),
   });
   if (!drawn.ok || !drawn.spots) throw new Error("no drawing");
-  const drawing: ReadyLesson["drawing"] = { kind: "svg", svg: drawn.svg, wide: drawn.wide, steps: drawn.steps, spots: drawn.spots };
+  const drawing: ReadyLesson["drawing"] = { kind: "svg", svg: drawn.svg, wide: drawn.wide, steps: drawn.steps, spots: drawn.spots, photo: drawn.photo };
   return { drawing, points: await askFor(base, plan, drawing) };
 }
 
@@ -66,7 +74,8 @@ async function makeLesson(note: ReadyNote, base: Base): Promise<Draft> {
   const asked = { ...base, subject: note.subject, input: note.topic };
   const opener = await post<Opener>("/api/opener", asked);
   const made = await post<{ plan: LessonPlan }>("/api/lesson", { mode: "plan", ...asked });
-  const plan = { ...made.plan, topic: opener.topic, ask_first: opener.ask_first };
+  const { topic, ask_first, start_from, start_answer, subject = made.plan.subject } = opener;
+  const plan = { ...made.plan, topic, ask_first, start_from, start_answer, subject };
   const first = await draw(base, plan, null);
   const quiz = await post<{ questions: ReadyLesson["quiz"] }>("/api/quiz", { ...base, plan, asked: [] });
   const recap = await say(base, plan, `The student answered the check question correctly: "${plan.check.question}". Give a two-line recap of the main idea in very simple words. Start with a kind word.`);

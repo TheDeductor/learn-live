@@ -1,4 +1,4 @@
-import { BOARDS } from "./boards";
+import { BOARDS, pinnedPhoto } from "./boards";
 import {
   arrowHead, clamp, esc, estimateTextWidth, fit, H, HEX, inside, join, lineHeight, MARGIN, n, overlap, pad, pathSvg, placeLines,
   quad, RED, sketchSvg, TALL_W, textSvg, WIDTH, YELLOW, type Align, type Box, type Line, type Placed,
@@ -79,7 +79,7 @@ export function layoutScene(scene: Scene, W = TALL_W, spots?: Spot[]): string {
   const midY = (area.y1 + area.y2) / 2;
   const areaH = area.y2 - area.y1;
 
-  const board = BOARDS[scene.layout];
+  const board = scene.photo ? pinnedPhoto : BOARDS[scene.layout];
   if (board) {
     board({ scene, items, W, wide, area, put, taken, placed, curves, setLines, drawItem, drawSketch });
   } else if (scene.layout === "flow" || scene.layout === "compare") {
@@ -376,7 +376,7 @@ export function layoutScene(scene: Scene, W = TALL_W, spots?: Spot[]): string {
     if (!spots || !p || !item.label) continue;
     const around = ([x, y]: Pt, r: number): Box => ({ x1: x - r, y1: y - r, x2: x + r, y2: y + r });
     const boxes = [p.box];
-    if (scene.layout === "labelled") boxes.push(around(p.center, 11));
+    if (scene.layout === "labelled") boxes.push(around(p.center, scene.photo ? 18 : 11));
     const line = curves.get(item.id);
     boxes.push(...(line ?? []).map((pt) => around(pt, 9)));
     // On a shape, the space between the shape and its words is not part of it.
