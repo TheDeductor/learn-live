@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { layoutScene, MAX_SCENE_TEXTS, WIDE_W } from "@/lib/layout";
 import { LAYOUTS, normalizeScene, placePath } from "@/lib/scene";
-import { FIGURES } from "@/lib/figures";
+import { figureFits, FIGURES } from "@/lib/figures";
 import { ICONS } from "@/lib/icons";
 import { iconFor } from "@/lib/pictures";
 import PICTURES from "@/lib/pictures.json";
@@ -317,5 +317,43 @@ describe("boards that are not boxes and arrows", () => {
     const forms = SCENE_SCHEMA.anyOf as unknown as { properties: { layout: { enum: string[] }; items: { items: { required: string[] } } } }[];
     expect(new Set(forms.map((f) => f.properties.layout.enum[0]))).toEqual(new Set(["figure", ...LAYOUTS]));
     expect(forms.find((f) => f.properties.layout.enum[0] === "geometry")!.properties.items.items.required).toContain("points");
+  });
+
+  it("works out a curve from its formula, with a gap at each asymptote", () => {
+    const steps = ["One.", "Two.", "Three.", "Four."].map((caption) => ({ caption, highlight: "", fix: false }));
+    const graph = (expr: string, x_range: number[], extra: object[] = []) =>
+      normalizeScene(
+        { layout: "graph", title: "t", x_label: "x", y_label: "y", x_range, items: [{ id: "c", label: "curve", step: 1, color: "blue", points: [], expr }, ...extra], links: [], steps },
+        { fixExpected: false, stepsMin: 3, stepsMax: 6 },
+      ).scene!;
+    const poles = graph("1/(x^2 - 4)", [-5, 5], [{ id: "a", label: "x = 2", step: 2, color: "orange", points: [[2, -5], [2, 5]] }]);
+    expect(poles.items[0].runs).toHaveLength(3);
+    expect(poles.items[1].points).toEqual([[70, 0], [70, 100]]);
+    expect(graph("tan(x)", [-6.283, 6.283]).items[0].runs).toHaveLength(5);
+    const line = graph("2x + 1", [0, 5], [{ id: "p", label: "(2, 5)", step: 2, color: "orange", points: [[2, 5]] }]);
+    const [px, py] = line.items[1].points[0];
+    expect(line.items[0].runs![0].some(([x, y]) => Math.abs(x - px) < 0.5 && Math.abs(y - py) < 0.5)).toBe(true);
+    for (const scene of [poles, line]) expect(validateSvg(layoutScene(scene), { fixExpected: false, maxTexts: MAX_SCENE_TEXTS }).ok).toBe(true);
+  });
+
+  it("sends back a jump that lands on the wrong number", () => {
+    const line = (label: string) =>
+      normalizeScene(
+        {
+          layout: "numberline", title: "t", range: [-10, 30], steps: ["One.", "Two.", "Three."].map((caption) => ({ caption, highlight: "", fix: false })),
+          items: [{ id: "zero", label: "0", step: 1, color: "blue", value: 0 }, { id: "nine", label: "9", step: 2, color: "blue", value: 9 }],
+          links: [{ from: "zero", to: "nine", label, step: 2, color: "blue", marker: "normal" }],
+        },
+        { fixExpected: false, stepsMin: 3, stepsMax: 6 },
+      ).errors;
+    expect(line("(-3)²")).toEqual([]);
+    expect(line("(-5)²").join()).toMatch(/is 25, but its arrow ends at 9/);
+  });
+
+  it("keeps a figure for its own topic", () => {
+    expect(figureFits("galvanic_cell", "How does a nerve impulse jump across a synapse?")).toBe(false);
+    expect(figureFits("galvanic_cell", "Nernst equation for a Daniell cell")).toBe(true);
+    expect(figureFits("synapse", "तंत्रिका आवेग कैसे आगे बढ़ता है")).toBe(true);
+    expect(figureFits("plant_cell", "anything")).toBe(true);
   });
 });

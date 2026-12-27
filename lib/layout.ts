@@ -187,19 +187,34 @@ export function layoutScene(scene: Scene, W = TALL_W, spots?: Spot[]): string {
       plot.x1 + (px / 100) * (plot.x2 - plot.x1 - 12),
       plot.y2 - (py / 100) * (plot.y2 - plot.y1 - 12),
     ];
-    const origin: Pt = [plot.x1, plot.y2];
-    const yEnd: Pt = [plot.x1, plot.y1];
-    const xEnd: Pt = [plot.x2, plot.y2];
-    put(1, pathSvg(`M ${n(origin[0])} ${n(origin[1])} L ${n(yEnd[0])} ${n(yEnd[1])}${arrowHead(yEnd, origin, 7)}`, HEX.blue, 2.6));
+    // With a formula the axes cross at zero, wherever that is. A sketch starts in the corner.
+    const { axes } = scene;
+    const zero: Pt = axes ? at(axes.cross) : [plot.x1, plot.y2];
+    const origin: Pt = [plot.x1, zero[1]];
+    const foot: Pt = [zero[0], plot.y2];
+    const yEnd: Pt = [zero[0], plot.y1];
+    const xEnd: Pt = [plot.x2, zero[1]];
+    put(1, pathSvg(`M ${n(foot[0])} ${n(foot[1])} L ${n(yEnd[0])} ${n(yEnd[1])}${arrowHead(yEnd, foot, 7)}`, HEX.blue, 2.6));
     put(1, pathSvg(`M ${n(origin[0])} ${n(origin[1])} L ${n(xEnd[0])} ${n(xEnd[1])}${arrowHead(xEnd, origin, 7)}`, HEX.blue, 2.6));
     const axis = [
-      ...(scene.y_label ? setLines(fit(scene.y_label, 150, 14, 1), 12, area.y1, "start") : []),
-      ...(scene.x_label ? setLines(fit(scene.x_label, 180, 14, 1), plot.x2 + 20, plot.y2 + 5, "end") : []),
+      ...(scene.y_label ? setLines(fit(scene.y_label, 150, 14, 1), axes ? Math.max(12, zero[0] - 30) : 12, area.y1, "start") : []),
+      ...(scene.x_label ? setLines(fit(scene.x_label, 180, 14, 1), plot.x2 + 20, xEnd[1] + (axes && xEnd[1] < plot.y2 - 30 ? 16 : 5), "end") : []),
     ];
     axis.forEach((l) => put(1, textSvg(l, HEX.grey)));
     taken.push(...axis.map((l) => l.box));
+    for (const [marks, along] of [[axes?.x ?? [], true], [axes?.y ?? [], false]] as const) {
+      for (const { at: where, name } of marks) {
+        const [x, y] = along ? [at([where, 0])[0], zero[1]] : [zero[0], at([0, where])[1]];
+        put(1, pathSvg(along ? `M ${n(x)} ${n(y - 3)} L ${n(x)} ${n(y + 3)}` : `M ${n(x - 3)} ${n(y)} L ${n(x + 3)} ${n(y)}`, HEX.blue, 1.4));
+        const mark = setLines({ lines: [name], size: 11 }, along ? x : x - 6, along ? y + 4 : y - 7, along ? "middle" : "end");
+        if (mark.some((l) => taken.some((b) => overlap(l.box, b) > 1))) continue;
+        mark.forEach((l) => put(1, textSvg(l, HEX.grey)));
+        taken.push(...mark.map((l) => l.box));
+      }
+    }
     // Points all along every curve, so labels can keep off the lines.
     const dots: Pt[] = items.flatMap((it) => {
+      if (it.runs) return it.runs.flatMap((run) => run.map(at));
       const pts = it.points.map(at);
       return pts.flatMap((p, i) => {
         const q = pts[i + 1];
@@ -207,6 +222,11 @@ export function layoutScene(scene: Scene, W = TALL_W, spots?: Spot[]): string {
         return Array.from({ length: 12 }, (_, k): Pt => [p[0] + ((q[0] - p[0]) * k) / 12, p[1] + ((q[1] - p[1]) * k) / 12]);
       });
     });
+    if (axes) {
+      for (let k = 0; k <= 60; k++) {
+        dots.push([plot.x1 + ((plot.x2 - plot.x1) * k) / 60, zero[1]], [zero[0], plot.y1 + ((plot.y2 - plot.y1) * k) / 60]);
+      }
+    }
     for (const item of items) {
       const pts = item.points.map(at);
       if (!pts.length) continue;
@@ -216,6 +236,7 @@ export function layoutScene(scene: Scene, W = TALL_W, spots?: Spot[]): string {
         const [a, b, c, e] = [pts[Math.max(0, i - 1)], pts[i], pts[i + 1], pts[Math.min(pts.length - 1, i + 2)]];
         d += ` C ${n(b[0] + (c[0] - a[0]) / 6)} ${n(b[1] + (c[1] - a[1]) / 6)} ${n(c[0] - (e[0] - b[0]) / 6)} ${n(c[1] - (e[1] - b[1]) / 6)} ${n(c[0])} ${n(c[1])}`;
       }
+      if (item.runs) d = item.runs.map((run) => run.map((q, i) => `${i ? "L" : "M"} ${at(q).map(n).join(" ")}`).join(" ")).join(" ");
       if (pts.length > 1) put(item.step, pathSvg(d, HEX[item.color], 2.6));
       else put(item.step, `<circle cx="${n(pts[0][0])}" cy="${n(pts[0][1])}" r="4" fill="${HEX[item.color]}"/>`);
       const end = pts[pts.length - 1];
@@ -232,6 +253,13 @@ export function layoutScene(scene: Scene, W = TALL_W, spots?: Spot[]): string {
         setLines(label, end[0] - 8, end[1] + 5, "end"),
         setLines(label, end[0] + 8, end[1] - tall - 16, "start"),
         setLines(label, end[0] - 6, end[1] + 16, "end"),
+        // An exact curve may have several branches, and its name can stand beside any of them.
+        ...(item.runs ?? []).flatMap((run) =>
+          [0, 0.2, 0.4, 0.6, 0.8, 1].flatMap((t) => {
+            const [x, y] = at(run[Math.round(t * (run.length - 1))]);
+            return [-tall - 4, -tall / 2, 5].flatMap((dy) => [setLines(label, x + 10, y + dy, "start"), setLines(label, x - 10, y + dy, "end")]);
+          }),
+        ),
         // A long curve can also carry its name along the way.
         ...(pts.length > 1
           ? [0.35, 0.55, 0.75].flatMap((t) => {
@@ -249,12 +277,13 @@ export function layoutScene(scene: Scene, W = TALL_W, spots?: Spot[]): string {
           dots.filter((p) => inside(p, box)).length * 60 +
           Math.max(0, box.y2 - plot.y2) * 90 +
           Math.max(0, area.y1 - box.y1) * 90 +
-          Math.max(0, plot.x1 + 5 - box.x1) * 90
+          Math.max(0, plot.x1 + 5 - box.x1) * 90 +
+          Math.max(0, box.x2 - (W - 6)) * 90
         );
       };
       const best = options.reduce((a, b) => (cost(b) < cost(a) ? b : a));
       // Two names on top of each other cannot be read, so the later one is left to the caption.
-      const names = [...placed.values()].flatMap((p) => p.label.map((l) => l.box));
+      const names = axes ? taken : [...placed.values()].flatMap((p) => p.label.map((l) => l.box));
       const clash = best.some((l) => names.some((b) => overlap(l.box, b) > 6));
       const box = clash ? { x1: end[0] - 8, y1: end[1] - 8, x2: end[0] + 8, y2: end[1] + 8 } : join(best.map((l) => l.box));
       if (!clash) {

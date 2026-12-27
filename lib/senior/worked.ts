@@ -97,9 +97,20 @@ export function withWords(w: Worked, raw: Record<string, unknown> | null): Worke
 const clean = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
 
 /** One to three answers, smallest first: "2, 3" for the roots of an equation. */
+/** The numbers in an answer, in order. A complex root such as -2 + 3i gives two: its real and its imaginary part. */
 function numbersIn(answer: string): number[] | null {
-  const values = answer.replace(/(\d),(\d{3})(?!\d)/g, "$1$2").split(/[,;]|\b(?:or|and)\b/).map((part) => safeEvalNumber(part.replace(/^\s*[a-z]\w?\s*=/i, "").trim()));
-  return values.length <= 3 && values.every((v) => v !== null) ? values.sort((a, b) => a - b) : null;
+  const values = answer.replace(/(\d),(\d{3})(?!\d)/g, "$1$2").split(/[,;]|\b(?:or|and)\b/).flatMap((part) => {
+    const one = part.replace(/^\s*[a-z]\w?\s*=/i, "").trim();
+    return /±/.test(one) ? [one.replace("±", "+"), one.replace("±", "-")] : [one];
+  });
+  const complex = values.some((v) => /(?<![a-z])i(?![a-z])/i.test(v));
+  const read = values.map((v): (number | null)[] => {
+    if (!complex) return [safeEvalNumber(v)];
+    const [real, both] = [safeEvalNumber(v, { i: 0 }), safeEvalNumber(v, { i: 1 })];
+    return [real, real === null || both === null ? null : both - real];
+  });
+  if (read.length > 6 || read.some((v) => v.includes(null))) return null;
+  return (read as number[][]).sort((a, b) => a[0] - b[0] || (a[1] ?? 0) - (b[1] ?? 0)).flat();
 }
 
 export function normalizeWorked(raw: Record<string, unknown> | null): { worked: Worked | null; errors: string[] } {
@@ -147,8 +158,13 @@ export function sameAnswer(w: Worked, other: string): boolean | null {
   if (w.kind === "integral") return checkAntiderivative(w.integrand, other).ok;
   if (w.kind !== "number") return answersAgree(w.answer, other);
   const [mine, theirs] = [numbersIn(w.answer), numbersIn(other)];
-  if (!theirs) return null;
-  return Boolean(mine && mine.length === theirs.length && mine.every((v, i) => answersAgree(String(v), String(theirs[i]))));
+  if (!theirs || !mine) return null;
+  if (mine.length !== theirs.length) {
+    // A long list may leave out a value on the way. A missing root of an equation is a mistake.
+    const [few, many] = mine.length < theirs.length ? [mine, theirs] : [theirs, mine];
+    return many.length > 2 && few.every((v) => many.some((o) => answersAgree(String(v), String(o)))) ? null : false;
+  }
+  return mine.every((v, i) => answersAgree(String(v), String(theirs[i])));
 }
 
 /** The working as a scene for lib/layout.ts. Every line comes with its own spoken step. */

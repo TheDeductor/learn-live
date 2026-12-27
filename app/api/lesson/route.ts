@@ -11,6 +11,7 @@ import { guardRequest } from "@/lib/guard";
 import { normalizeClassLevel } from "@/lib/bands";
 import { fitSubject, isSubject } from "@/lib/subjects";
 import { isLangCode, LANG_CODES, strayEnglish, type LangCode } from "@/lib/langs";
+import { figureFits } from "@/lib/figures";
 import { drawingFromScene, englishLeft, keepsEnglish, strayInDrawing } from "@/lib/drawing";
 import { readPhoto } from "@/lib/pinned";
 import { DRAW_SCHEMA, photoSchema, PLAN_SCHEMA, SCENE_SCHEMA } from "@/lib/schemas";
@@ -184,7 +185,11 @@ async function handleDraw(
       for (let attempt = 0; attempt < 2; attempt++) {
         const payload = await chatJson(messages, "board_scene", schema, 4000, 18_000, "none", deadlineAt);
         const reply = firstMessageContent(payload);
-        const result = drawingFromScene(parseJsonObject(reply), classLevel, verdict === "misconception", plan.subject, photo);
+        const scene = parseJsonObject(reply);
+        const wrongFigure = !photo && !theme && scene && !figureFits(scene.figure, `${plan.topic} ${plan.key_points.join(" ")} ${part ? `${part.question} ${part.part.title}` : ""}`);
+        const result = wrongFigure
+          ? { drawing: null, errors: [`the figure ${String(scene.figure)} shows another topic. Use another figure or another layout`] }
+          : drawingFromScene(scene, classLevel, verdict === "misconception", plan.subject, photo);
         const { drawing } = result;
         const sceneErrors: string[] = [...result.errors];
         if (drawing) {
