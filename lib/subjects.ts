@@ -19,7 +19,7 @@ export const SUBJECTS: Record<SubjectId, Subject> = {
     sheet: "squares",
     rule:
       "Teach through one small worked example with real numbers, one line of working per step, and say why each line is allowed. " +
-      "Check every calculation twice. Prefer bars for fractions, a graph for functions, a drawn shape for geometry and a flow for the steps of a method.",
+      "Check every calculation twice. Show the quantity itself: bars for fractions, geometry for shapes and areas, a number line, groups to count, a graph for functions, and lines for working out. Never put sums in boxes joined by arrows.",
   },
   world: {
     label: "World Around Us",
@@ -36,7 +36,7 @@ export const SUBJECTS: Record<SubjectId, Subject> = {
     sheet: "squares",
     rule:
       "Name the quantities with symbols and SI units, state the law, then use it once with simple numbers. " +
-      "Show directions of forces, rays or current correctly. Use a graph when one quantity depends on another.",
+      "Show directions of forces, rays or current correctly. Use geometry with arrows for forces, rays and motion, and a graph when one quantity depends on another.",
   },
   chemistry: {
     label: "Chemistry",
@@ -46,14 +46,14 @@ export const SUBJECTS: Record<SubjectId, Subject> = {
   biology: {
     label: "Biology",
     sheet: "dots",
-    rule: "Link each part to its job. Prefer a labelled figure for structures and a flow or cycle for processes. Use the textbook name of every part.",
+    rule: "Link each part to its job. Prefer a labelled figure, and show a process on the figure or in the place where it happens. Use the textbook name of every part.",
   },
   social: {
     label: "Social Science",
     sheet: "lines",
     rule:
       "Give causes and effects in time order, with the place and year only when you are sure of them. Stay neutral and factual on politics, " +
-      "religion and communities. Prefer Indian examples from the school syllabus. Never invent a quote, date or number.",
+      "religion and communities. Prefer Indian examples from the school syllabus. Never invent a quote, date or number. Prefer a timeline for history, a real place for geography and a tree for government.",
   },
   economics: {
     label: "Economics",
@@ -63,14 +63,14 @@ export const SUBJECTS: Record<SubjectId, Subject> = {
   computer: {
     label: "Computer Science",
     sheet: "squares",
-    rule: "Trace one tiny example with real values, step by step. Prefer a flow for programs and a hub or flow for how machines talk to each other.",
+    rule: "Trace one tiny example with real values, step by step. Prefer lines or a table for tracing code and numbers, and a flow only for a real sequence between machines.",
   },
   english: {
     label: "English",
     sheet: "lines",
     rule:
       "Teach the English language point. Keep every English example word and sentence in English and explain it in the reply language. " +
-      "Use two or three short example sentences, contrast right use with a common slip, and prefer a compare or flow layout.",
+      "Use two or three short example sentences, contrast right use with a common slip, and prefer lines for sentences that change, a table for forms and a tree for the parts of a sentence.",
   },
 };
 

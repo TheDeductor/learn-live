@@ -1,118 +1,14 @@
-import { placePath, type Pt, type Scene, type SceneColor, type SceneItem, type SceneMarker, type SketchPath } from "./scene";
+import { BOARDS } from "./boards";
+import {
+  arrowHead, clamp, esc, estimateTextWidth, fit, H, HEX, inside, join, lineHeight, MARGIN, n, overlap, pad, pathSvg, placeLines,
+  quad, RED, sketchSvg, TALL_W, textSvg, WIDTH, YELLOW, type Align, type Box, type Line, type Placed,
+} from "./ink";
+import type { Pt, Scene, SceneItem } from "./scene";
 import type { Spot } from "./point";
-import { estimateTextWidth as roughWidth } from "./svg";
+
+export { MAX_SCENE_TEXTS, pictureSvg, TALL_W, WIDE_W } from "./ink";
 
 /** Turns a scene into board SVG. All spacing, colours and arrows are decided here. */
-
-/** Wrapped labels use one <text> per line, so a full board holds more than raw SVG may. */
-export const MAX_SCENE_TEXTS = 30;
-
-/** Phone boards are nearly square. Laptops have a wide board, so they get their own arrangement. */
-export const TALL_W = 320;
-export const WIDE_W = 440;
-const H = 300;
-const MARGIN = 14;
-
-const HEX: Record<SceneColor, string> = {
-  blue: "#22303c",
-  green: "#2c6e4a",
-  orange: "#b45309",
-  purple: "#6b35b8",
-  grey: "#55616c",
-};
-const RED = "#b8362a";
-const YELLOW = "#ffe066";
-const WIDTH: Record<SceneMarker, number> = { fine: 1.4, normal: 2.6, thick: 4 };
-
-/** The handwriting fonts for Indian scripts run wider than the general estimate (measured in the browser). */
-const scriptWidth = (text: string) =>
-  /[\u0B80-\u0BFF\u0C00-\u0C7F]/.test(text) ? 1.5 : /[\u0900-\u097F]/.test(text) ? 1.25 : 1;
-const estimateTextWidth = (text: string, size: number) => roughWidth(text, size) * scriptWidth(text);
-
-type Box = { x1: number; y1: number; x2: number; y2: number };
-type Align = "start" | "middle" | "end";
-type Line = { text: string; x: number; y: number; size: number; box: Box };
-type Placed = { center: Pt; box: Box; label: Line[] };
-
-const n = (v: number) => String(Math.round(v * 10) / 10);
-const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), Math.max(lo, hi));
-const join = (boxes: Box[]): Box => ({
-  x1: Math.min(...boxes.map((b) => b.x1)),
-  y1: Math.min(...boxes.map((b) => b.y1)),
-  x2: Math.max(...boxes.map((b) => b.x2)),
-  y2: Math.max(...boxes.map((b) => b.y2)),
-});
-const overlap = (a: Box, b: Box) =>
-  Math.max(0, Math.min(a.x2, b.x2) - Math.max(a.x1, b.x1)) * Math.max(0, Math.min(a.y2, b.y2) - Math.max(a.y1, b.y1));
-const pad = (b: Box, p: number): Box => ({ x1: b.x1 - p, y1: b.y1 - p, x2: b.x2 + p, y2: b.y2 + p });
-const inside = ([x, y]: Pt, b: Box) => x > b.x1 && x < b.x2 && y > b.y1 && y < b.y2;
-
-function wrap(text: string, width: number, size: number): string[] {
-  const lines: string[] = [];
-  for (const word of text.split(" ")) {
-    const last = lines[lines.length - 1];
-    if (last !== undefined && estimateTextWidth(`${last} ${word}`, size) <= width) lines[lines.length - 1] = `${last} ${word}`;
-    else lines.push(word);
-  }
-  return lines;
-}
-
-/** Largest size, from `size` down to 11, that fits the width in `maxLines` lines. */
-function fit(text: string, width: number, size: number, maxLines: number): { lines: string[]; size: number } {
-  for (let s = size; s >= 11; s--) {
-    const lines = wrap(text, width, s);
-    if (lines.length <= maxLines && lines.every((l) => estimateTextWidth(l, s) <= width)) return { lines, size: s };
-  }
-  return { lines: wrap(text, width, 11).slice(0, maxLines), size: 11 };
-}
-
-const lineHeight = (size: number) => size * 1.28;
-
-function placeLines(W: number, fitted: { lines: string[]; size: number }, x: number, top: number, align: Align): Line[] {
-  const { size } = fitted;
-  return fitted.lines.map((text, i) => {
-    const width = Math.min(estimateTextWidth(text, size), W - 8);
-    const left = clamp(align === "middle" ? x - width / 2 : align === "end" ? x - width : x, 4, W - 4 - width);
-    const y = top + size + i * lineHeight(size);
-    return { text, x: left + width / 2, y, size, box: { x1: left, y1: y - size * 0.85, x2: left + width, y2: y + size * 0.25 } };
-  });
-}
-
-const textSvg = (l: Line, color: string) =>
-  `<text x="${n(l.x)}" y="${n(l.y)}" font-size="${l.size}" text-anchor="middle" fill="${color}">${esc(l.text)}</text>`;
-const pathSvg = (d: string, color: string, width: number, extra = "") =>
-  `<path d="${d}" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"${extra}/>`;
-
-function sketchSvg(sketch: SketchPath[], x: number, y: number, size: number): string[] {
-  return sketch.flatMap((p) => {
-    const d = placePath(p.d, size / 100, x, y);
-    if (!d) return [];
-    const color = p.color === "red" ? RED : HEX[p.color];
-    if (p.marker === "tint" || p.marker === "solid") {
-      return [`<path d="${d}" fill="${color}"${p.marker === "tint" ? ' fill-opacity="0.2"' : ""}/>`];
-    }
-    return [pathSvg(d, color, WIDTH[p.marker], p.fill ? ` fill="${color}" fill-opacity="0.16"` : "")];
-  });
-}
-
-/** One picture on its own, for the teacher's opening question. */
-export function pictureSvg(sketch: SketchPath[]): string {
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" fill="none"><g>${sketchSvg(sketch, 12, 12, 136).join("")}</g></svg>`;
-}
-
-/** Open arrow head drawn as part of the same stroke, so the marker draws it too. */
-function arrowHead(tip: Pt, from: Pt, size: number): string {
-  const angle = Math.atan2(tip[1] - from[1], tip[0] - from[0]);
-  const wing = (turn: number) =>
-    `${n(tip[0] - Math.cos(angle + turn) * size)} ${n(tip[1] - Math.sin(angle + turn) * size)}`;
-  return ` M ${wing(0.5)} L ${n(tip[0])} ${n(tip[1])} L ${wing(-0.5)}`;
-}
-
-const quad = (a: Pt, c: Pt, b: Pt, t: number): Pt => [
-  (1 - t) ** 2 * a[0] + 2 * (1 - t) * t * c[0] + t * t * b[0],
-  (1 - t) ** 2 * a[1] + 2 * (1 - t) * t * c[1] + t * t * b[1],
-];
 
 /** `spots`, when given, is filled with where each named thing ended up. */
 export function layoutScene(scene: Scene, W = TALL_W, spots?: Spot[]): string {
@@ -183,7 +79,10 @@ export function layoutScene(scene: Scene, W = TALL_W, spots?: Spot[]): string {
   const midY = (area.y1 + area.y2) / 2;
   const areaH = area.y2 - area.y1;
 
-  if (scene.layout === "flow" || scene.layout === "compare") {
+  const board = BOARDS[scene.layout];
+  if (board) {
+    board({ scene, items, W, wide, area, put, taken, placed, curves, setLines, drawItem, drawSketch });
+  } else if (scene.layout === "flow" || scene.layout === "compare") {
     const sketched = items.some((it) => it.sketch.length);
     const cols = scene.layout === "compare" || items.length === 2 || items.length === 4 ? 2 : items.length === 3 || sketched ? 3 : 2;
     const rows = Math.ceil(items.length / cols);
@@ -330,6 +229,18 @@ export function layoutScene(scene: Scene, W = TALL_W, spots?: Spot[]): string {
         setLines(label, pts[0][0] + 8, pts[0][1] - tall, "start"),
         setLines(label, end[0] + 4, end[1] - tall - 12, "start"),
         setLines(label, end[0] - 14, end[1] - 4, "end"),
+        setLines(label, end[0] - 8, end[1] + 5, "end"),
+        setLines(label, end[0] + 8, end[1] - tall - 16, "start"),
+        setLines(label, end[0] - 6, end[1] + 16, "end"),
+        // A long curve can also carry its name along the way.
+        ...(pts.length > 1
+          ? [0.35, 0.55, 0.75].flatMap((t) => {
+              const i = Math.min(pts.length - 2, Math.floor(t * (pts.length - 1)));
+              const f = t * (pts.length - 1) - i;
+              const [x, y] = [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * f, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * f];
+              return [setLines(label, x + 10, y - tall - 4, "start"), setLines(label, x - 10, y - tall - 4, "end")];
+            })
+          : []),
       ];
       const cost = (lines: Line[]) => {
         const box = pad(join(lines.map((l) => l.box)), 2);
@@ -342,15 +253,20 @@ export function layoutScene(scene: Scene, W = TALL_W, spots?: Spot[]): string {
         );
       };
       const best = options.reduce((a, b) => (cost(b) < cost(a) ? b : a));
-      best.forEach((l) => put(item.step, textSvg(l, HEX.blue)));
-      const box = join(best.map((l) => l.box));
-      taken.push(box);
-      placed.set(item.id, { center: end, box, label: best });
+      // Two names on top of each other cannot be read, so the later one is left to the caption.
+      const names = [...placed.values()].flatMap((p) => p.label.map((l) => l.box));
+      const clash = best.some((l) => names.some((b) => overlap(l.box, b) > 6));
+      const box = clash ? { x1: end[0] - 8, y1: end[1] - 8, x2: end[0] + 8, y2: end[1] + 8 } : join(best.map((l) => l.box));
+      if (!clash) {
+        best.forEach((l) => put(item.step, textSvg(l, HEX.blue)));
+        taken.push(box);
+      }
+      placed.set(item.id, { center: end, box, label: clash ? [] : best });
     }
   }
 
   // Links. Each arrow tries a few bends and keeps the one that crosses the least.
-  if (scene.layout !== "labelled" && scene.layout !== "bars" && scene.layout !== "graph") {
+  if (["flow", "cycle", "hub", "compare", "place"].includes(scene.layout)) {
     const arrows: { link: (typeof scene.links)[number]; start: Pt; control: Pt; end: Pt }[] = [];
     const tracks: Pt[] = [];
     for (const link of scene.links) {
@@ -362,7 +278,7 @@ export function layoutScene(scene: Scene, W = TALL_W, spots?: Spot[]): string {
       const mid: Pt = [(a.center[0] + b.center[0]) / 2, (a.center[1] + b.center[1]) / 2];
       const out = (mid[0] - midX) * normal[0] + (mid[1] - midY) * normal[1] >= 0 ? 1 : -1;
       const twoWay = scene.links.some((l) => l.from === link.to && l.to === link.from);
-      const bends = scene.layout === "cycle" ? [22 * out, 36 * out, 8 * out] : twoWay ? [16, 30] : [0, 18, -18, 40, -40, 66, -66];
+      const bends = scene.layout === "cycle" ? [22 * out, 36 * out, 8 * out] : twoWay ? [16, 30] : [0, 18, -18, 40, -40, 66, -66, 92, -92];
 
       let best: { start: Pt; control: Pt; end: Pt; cost: number } | null = null;
       for (const bend of bends) {
@@ -413,7 +329,7 @@ export function layoutScene(scene: Scene, W = TALL_W, spots?: Spot[]): string {
         ];
         const cost = (lines: Line[]) => {
           const box = join(lines.map((l) => l.box));
-          return taken.reduce((sum, t) => sum + overlap(box, t), 0) + tracks.filter((p) => inside(p, pad(box, 1))).length * 40;
+          return taken.reduce((sum, t) => sum + overlap(box, t), 0) + tracks.filter((p) => inside(p, pad(box, 1))).length * 40 + Math.max(0, box.y2 - area.y2 - 4) * 100;
         };
         const lines = options.reduce((p, q) => (cost(q) < cost(p) ? q : p));
         // A label that would sit on other words is left out: the caption still says it.
@@ -461,7 +377,11 @@ export function layoutScene(scene: Scene, W = TALL_W, spots?: Spot[]): string {
     const around = ([x, y]: Pt, r: number): Box => ({ x1: x - r, y1: y - r, x2: x + r, y2: y + r });
     const boxes = [p.box];
     if (scene.layout === "labelled") boxes.push(around(p.center, 11));
-    boxes.push(...(curves.get(item.id) ?? []).map((pt) => around(pt, 9)));
+    const line = curves.get(item.id);
+    boxes.push(...(line ?? []).map((pt) => around(pt, 9)));
+    // On a shape, the space between the shape and its words is not part of it.
+    if (line && scene.layout === "geometry") boxes.shift();
+    if (line && scene.layout === "geometry") boxes.push(...p.label.map((l) => l.box));
     spots.push({
       id: item.id,
       label: item.label,

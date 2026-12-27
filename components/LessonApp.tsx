@@ -484,7 +484,7 @@ export default function LessonApp() {
 
   const fetchTtsAudio = useCallback(
     (text: string, myRun: number): Promise<string | null> => {
-      const trimmed = spokenText(text);
+      const trimmed = spokenText(text, talk);
       if (!trimmed) return Promise.resolve(null);
       const recorded = readyRef.current?.clips[trimmed];
       if (recorded) return Promise.resolve(recorded);

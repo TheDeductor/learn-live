@@ -18,6 +18,9 @@ const PICTURE_NAMES: Record<string, string> = {
   truck: "delivery truck", lorry: "delivery truck", bike: "bicycle", boat: "sailboat", aeroplane: "airplane", plane: "airplane",
   rickshaw: "auto rickshaw", "cricket bat": "cricket game", cricket: "cricket game", "satellite dish": "satellite antenna",
   rice: "cooked rice", milk: "glass of milk", honey: "honey pot", chilli: "hot pepper", brinjal: "eggplant", capsicum: "bell pepper",
+  family: "person", city: "houses", town: "houses", village: "hut", monitor: "desktop computer", screen: "desktop computer",
+  football: "ball", dice: "cube", paper: "page facing up", vote: "ballot box with ballot", voting: "ballot box with ballot", "ballot box": "ballot box with ballot",
+  "price tag": "label", light: "flashlight", torch: "flashlight", glass: "glass of milk", plants: "potted plant", planets: "ringed planet",
   banana: "banana", grape: "grapes", peanut: "peanuts", spinach: "leafy green", mushroom: "champignon brown", stone: "rock",
   saw: "carpentry saw", scale: "balance scale", balance: "balance scale", ruler: "triangular ruler", bin: "wastebasket",
   shop: "convenience store", market: "convenience store", building: "office building", "power plant": "nuclear power plant",
@@ -44,3 +47,9 @@ export function iconFor(name: unknown): SketchPath[] | null {
   }
   return null;
 }
+
+/** Pictures a school lesson has no use for, or whose name would mislead. */
+const NOT_FOR_LESSONS = /arduino|raspberry|ibeacon|qr code|barcode|videocassette|floppy|optical|dvd|fax|pager|tokyo|japanese|statue of|mount fuji|banknote|chart increasing with yen|hamsa|nazar|phoenix|dragon|unicorn|biting lip|oncoming|open mailbox|closed mailbox|waffle|pretzel|burrito|bagel|fondue|hot dog|stuffed|bacon|curling|lacrosse|softball|rugby|american|ice hockey|guide dog|service dog|front facing|black cat|with slash|with arrow|muted|speaker (low|medium)|spouting|postal|postbox|post office|martial|maracas|banjo|saxophone|trackball|wireframes|sled|dodo|moose|skunk|badger|beluga|macaw|llama|trolleybus|suspension|tram|monorail|metro$|light rail|meat|poultry|joint pain|knee pain|backache|headache|eye pain|toilet|plunger|clapper|videocam|movie camera|film|goal net|flag in hole|shamrock|red paper|rolled up|lotion|geiger|ct scan|patient|bandage|saline|stretcher|mechanical/;
+
+/** Names the model may ask for. Without the list it can only guess what the library holds. */
+export const PICTURE_LIST = [...new Set([...Object.keys(ICONS), ...Object.keys(PICTURES).filter((k) => !NOT_FOR_LESSONS.test(k))])].sort().join(", ");

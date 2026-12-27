@@ -44,7 +44,7 @@ export async function POST(req: Request) {
     const numbered = Object.fromEntries(parts.map((p, i) => [i, p.label]));
     const payload = await chatJson(
       [
-        { role: "system", content: inStyle(pointSystemPrompt(classLevel, lang, plan.subject), lang, style) },
+        { role: "system", content: inStyle(pointSystemPrompt(classLevel, lang, plan.subject, style), lang, style) },
         { role: "user", content: JSON.stringify({ topic: plan.topic, taught: captions, key_points: plan.key_points, parts_on_board: numbered }) },
       ],
       "point_questions",
@@ -56,7 +56,7 @@ export async function POST(req: Request) {
     );
     const englishFine = style || plan.subject === "english" || plan.subject === "computer";
     const drafts = normalizePoints(parseJsonObject(firstMessageContent(payload)), parts).filter(
-      (q) => englishFine || !strayEnglish([q.question, q.why], lang).length,
+      (q) => (lang === "en-IN" || !/^\s*(show me|which part|point to)\b/i.test(q.question)) && (englishFine || !strayEnglish([q.question, q.why], lang).length),
     );
     if (!drafts.length) return Response.json({ questions: [] });
 

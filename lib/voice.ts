@@ -1,3 +1,5 @@
+import { aloud } from "./aloud";
+import type { LangCode } from "./langs";
 import type { BoardStep, LessonPlan } from "./types";
 
 export const MAX_RECORD_SECONDS = 30;
@@ -102,5 +104,5 @@ export function wordAt(text: string, ratio: number): number {
 
 export const MAX_SPOKEN_CHARS = 300;
 
-/** The text as sent to the voice. An arrow in an equation is a short pause when spoken. */
-export const spokenText = (text: string) => text.replace(/→/g, ",").trim().slice(0, MAX_SPOKEN_CHARS);
+/** The text as sent to the voice, with its maths in words. */
+export const spokenText = (text: string, lang: LangCode) => aloud(text, lang).slice(0, MAX_SPOKEN_CHARS).trim();
