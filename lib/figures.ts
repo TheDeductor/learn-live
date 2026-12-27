@@ -444,6 +444,31 @@ export const FIGURES = {
     ],
     parts: { magnet: [10, 42], north_pole: [31, 42], motion: [14, 18], field_lines: [42, 46], coil: [70, 18], near_face: [50, 29], wire: [86, 68], galvanometer: [70, 90] },
   },
+  // f is 15 units and both drawings are to scale: 1/v = 1/f + 1/u.
+  convex_lens_far: {
+    paths: [
+      p("M 1 50 L 99 50", "grey", "fine"),
+      p("M 50 18 C 57 30 57 70 50 82 C 43 70 43 30 50 18 Z", "blue", "normal", true),
+      p("M 10 50 L 10 30 M 6.5 35 L 10 30 L 13.5 35", "green", "thick"),
+      p("M 10 30 L 50 30 L 74 62 M 27 26.5 L 32 30 L 27 33.5", "orange"),
+      p("M 10 30 L 74 62 M 25 33.5 L 28 39 L 22 40", "red"),
+      p("M 74 50 L 74 62 M 70.5 57 L 74 62 L 77.5 57", "purple", "thick"),
+      p([20, 35, 65, 80].map((x) => oval(x, 50, 1.3)).join(" "), "purple", "normal", true),
+    ],
+    parts: { object: [10, 42], image: [74, 58], lens: [50, 22], focus_1: [35, 50], focus_2: [65, 50], twice_focus_1: [20, 50], twice_focus_2: [80, 50], optical_centre: [50, 50] },
+  },
+  convex_lens_near: {
+    paths: [
+      p("M 1 50 L 99 50", "grey", "fine"),
+      p("M 38 18 C 45 30 45 70 38 82 C 31 70 31 30 38 18 Z", "blue", "normal", true),
+      p("M 16 50 L 16 36 M 12.5 41 L 16 36 L 19.5 41", "green", "thick"),
+      p("M 16 36 L 38 36 L 85 80 M 25 32.5 L 30 36 L 25 39.5", "orange"),
+      p("M 16 36 L 85 80 M 59 59.5 L 61 64.5 L 55 65.5", "red"),
+      p("M 85 50 L 85 80 M 81 74.5 L 85 80 L 89 74.5", "purple", "thick"),
+      p([8, 23, 53, 68].map((x) => oval(x, 50, 1.3)).join(" "), "purple", "normal", true),
+    ],
+    parts: { object: [16, 44], image: [85, 70], lens: [38, 22], focus_1: [23, 50], focus_2: [53, 50], twice_focus_1: [8, 50], twice_focus_2: [68, 50], optical_centre: [38, 50] },
+  },
   dna_replication: {
     paths: [
       // The old double helix on the right, and its two strands coming apart at the fork.

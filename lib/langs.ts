@@ -30,7 +30,7 @@ export function languageRule(code: LangCode): string {
   );
 }
 
-const LATIN_OK = /^(?:sin|cos|tan|log|cot|sec|max|min|mol|rad|kwh|kmph)$/i;
+const LATIN_OK = /^(?:sin|cos|tan|log|cot|sec|max|min|mol|rad|uvf|mgh|kwh|kmph)$/i;
 
 /** Removes LaTeX math spans and commands so strayEnglish() never flags \frac, \sqrt, etc. */
 function stripLatex(text: string): string {

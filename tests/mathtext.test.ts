@@ -24,6 +24,9 @@ describe("written maths", () => {
     ["Na+ and Cl- and SO42-", "Na^{+} and Cl^{−} and SO_{4}^{2−}"],
     ["V = I/R", "V = [I|R]"],
     ["V0 = I0 Z", "V_{0} = I_{0} Z"],
+    ["P1V1 = P2V2", "P_{1}V_{1} = P_{2}V_{2}"],
+    ["V1/T1 = V2/T2", "[V_{1}|T_{1}] = [V_{2}|T_{2}]"],
+    ["C2H4 and Vitamin B2", "C_{2}H_{4} and Vitamin B_{2}"],
   ])("sets %s", (text, want) => expect(set(text)).toBe(want));
 
   it.each([
@@ -47,6 +50,6 @@ describe("written maths", () => {
     expect(mathSvg("x^2 < 5", 10)).toBe('x<tspan dy="-3.6" font-size="10">2</tspan><tspan dy="3.6"> &lt; 5</tspan>');
     expect(mathSvg("Leaf & sun", 14)).toBe("Leaf &amp; sun");
     const bare = (text: string) => mathSvg(text, 14).replace(/<[^>]*>/g, "");
-    expect(["T = 2π√(L/g)", "√16", "√x", "√(LC)", "f = 1/(2π√(LC))"].map(bare)).toEqual(["T = 2π√(L/g)", "√16", "√x", "√(LC)", "f = 1/(2π√(LC))"]);
+    expect(["T = 2π√(L/g)", "√16", "√x", "√(LC)", "f = 1/(2π√(LC))", "f/(u-f)", "3/4"].map(bare)).toEqual(["T = 2π√(L/g)", "√16", "√x", "√(LC)", "f = 1/(2π√(LC))", "f/(u-f)", "3/4"]);
   });
 });

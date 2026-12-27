@@ -10,7 +10,7 @@ import { apiErrorResponse, badInput, firstMessageContent, type ChatMessage } fro
 import { isSeniorModeEnabled, SENIOR_FIRST_CLASS } from "@/lib/senior/flag";
 import { partTask, readPartTask, type PartTask } from "@/lib/senior/part";
 import { GRAPH_SCHEMA, graphPrompt, isValidGraphSpec, renderGraphSpec } from "@/lib/senior/plot";
-import { normalizeWorked, sameAnswer, slipsIn, SOLVE_PROMPT, SOLVE_SCHEMA, unitOf, WORKED_SCHEMA, workedPrompt, workedScene } from "@/lib/senior/worked";
+import { normalizeWorked, sameAnswer, slipsIn, SOLVE_PROMPT, SOLVE_SCHEMA, unitOf, withWords, WORDS_SCHEMA, wordsPrompt, WORKED_SCHEMA, workedPrompt, workedScene, type Worked } from "@/lib/senior/worked";
 import { fitSubject, isSubject, type SubjectId } from "@/lib/subjects";
 import { validateSvg } from "@/lib/svg";
 import type { Drawing } from "@/lib/types";
@@ -21,6 +21,20 @@ type Job = { task: PartTask; classLevel: number; lang: LangCode; style: MixStyle
 
 const about = ({ task }: Job) => `${partTask(task)}\nkey_points:\n${task.part.points.map((p) => `- ${p}`).join("\n")}`;
 const again = (why: string[]) => ({ role: "user" as const, content: `That was not accepted: ${why.join("; ")}. Return the full corrected JSON only.` });
+
+async function inOwnWords(worked: Worked, job: Job): Promise<Drawing | null> {
+  const { title, lines } = worked;
+  const raw = await chatJson(
+    [
+      { role: "system", content: wordsPrompt(job.lang) },
+      { role: "user", content: JSON.stringify({ title, lines }) },
+    ],
+    "senior_words", WORDS_SCHEMA, 3000, 12_000, "none", job.deadlineAt,
+  ).then((p) => parseJsonObject(firstMessageContent(p)), () => null);
+  const again = withWords(worked, raw);
+  const made = again && drawingFromScene(workedScene(again), job.classLevel, false, job.subject);
+  return made?.drawing && !strayInDrawing(made.drawing, job.lang).length ? made.drawing : null;
+}
 
 /** The model picks the functions, and code works out every point of the curve. */
 async function drawGraph(job: Job): Promise<Drawing | null> {
@@ -100,9 +114,14 @@ async function drawWorked(job: Job): Promise<{ drawing: Drawing; checked: boolea
           if (!agreed) why.push(`another teacher solved the same problem and got ${typeof solved === "string" && solved ? solved.slice(0, 80) : "a different answer"}. Solve it again from the start and keep the same problem`);
         }
         why.push(...slips);
-        if (stray.length) why.push(englishLeft(stray, job.lang));
         const result = { drawing: made.drawing, checked: slips.length ? false : agreed };
-        if (!why.length) return result;
+        if (!why.length) {
+          // The maths is right, so only the words are written again.
+          const reworded = stray.length ? await inOwnWords(worked, job) : null;
+          if (reworded) return { ...result, drawing: reworded };
+          if (!stray.length) return result;
+        }
+        if (stray.length) why.push(englishLeft(stray, job.lang));
         // A working that was agreed on, with a stray English word, is better than one that was not.
         if (!spare || spare.checked === false) spare = result;
       }

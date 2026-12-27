@@ -23,10 +23,14 @@ const TELLTALE: Record<Mix["lang"], Set<string>> = {
 };
 const SCRIPT: Record<Mix["lang"], RegExp> = { "hi-IN": /\p{Script=Devanagari}/gu, "te-IN": /\p{Script=Telugu}/gu, "ta-IN": /\p{Script=Tamil}/gu };
 
+/** Units, functions, products of letters and formulas belong to every language, so they show no mixing: 30 cm, sin x, NaOH, dx. */
+const NEUTRAL = /^(?:[mckµ]?m|mm|km|kg|mg|ml|hz|khz|mhz|pa|kpa|ev|kev|mev|mol|kj|kw|kwh|kmph|cal|kcal|rad|sec|min|hr|rs|amu|atm|ohm|sin|cos|tan|cot|cosec|log|ln|lim|max|dx|dy|dt|du|dv|uv|xy|ab|mv|mgh|uvf|vs)$/i;
+const isFormula = (w: string) => /^(?:[A-Z][a-z]?)+$/.test(w) && /[A-Z].*[A-Z]/.test(w);
+
 /** How the student writes. Null for plain writing in one language, which gets a plain answer. */
 export function mixOf(text: string, lang: LangCode): Mix | null {
   const latin = text.match(/[A-Za-z]{2,}/g) ?? [];
-  const small = latin.filter((w) => w !== w.toUpperCase());
+  const small = latin.filter((w) => w !== w.toUpperCase() && !NEUTRAL.test(w) && !isFormula(w));
   const tongues = lang === "en-IN" ? (Object.keys(TELLTALE) as Mix["lang"][]) : [lang];
   const native = (code: Mix["lang"]) => text.match(SCRIPT[code])?.length ?? 0;
 

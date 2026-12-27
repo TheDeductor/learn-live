@@ -6,7 +6,7 @@ import {
   safeCompile,
   safeEvalNumber,
 } from "@/lib/senior/mathcheck";
-import { normalizeWorked, sameAnswer, slipsIn, unitOf, workedScene } from "@/lib/senior/worked";
+import { normalizeWorked, sameAnswer, slipsIn, unitOf, withWords, workedScene } from "@/lib/senior/worked";
 import { drawingFromScene } from "@/lib/drawing";
 
 describe("checking maths", () => {
@@ -89,6 +89,14 @@ describe("worked solutions", () => {
   it("compares every root of an equation, in any order", () => {
     const { worked } = normalizeWorked(sum(["a", "b", "x = 2, 3"], "2, 3"));
     expect(["3, 2", "x = 2 or x = 3", "2", "2, 4", "-2, -3"].map((other) => sameAnswer(worked!, other))).toEqual([true, true, false, false, false]);
+  });
+
+  it("takes new words, but never new numbers", () => {
+    const { worked } = normalizeWorked(sum(["v = 2*10", "similar", "20 m/s"]));
+    const lines = (last: string) => ["v = 2*10", "ஒத்த", last].map((line) => ({ line, note: "", say: "இதைப் பாருங்கள்." }));
+    expect(withWords(worked!, { title: "வேகம்", lines: lines("20 m/s") })?.lines[1].line).toBe("ஒத்த");
+    expect(withWords(worked!, { title: "வேகம்", lines: lines("30 m/s") })).toBeNull();
+    expect(withWords(worked!, null)).toBeNull();
   });
 
   it("does not read letters on the board as numbers", () => {

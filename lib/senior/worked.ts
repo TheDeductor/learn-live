@@ -44,6 +44,13 @@ export const SOLVE_SCHEMA = {
   properties: { working: string, answer: string },
 } as const;
 
+export const WORDS_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["title", "lines"],
+  properties: { title: string, lines: WORKED_SCHEMA.properties.lines },
+} as const;
+
 const PLAIN = "plain ASCII maths with + - * / ^ ( ) sqrt() sin() cos() tan() exp() ln() log10() pi, such as 1/6, 1.6*10^-19 or (x-1)*exp(x). No words, no units, no equals sign, no + C";
 
 export function workedPrompt(classLevel: number, lang: LangCode, subject: SubjectId | undefined): string {
@@ -71,6 +78,21 @@ export const SOLVE_PROMPT = [
   "- working: your short working.",
   `- answer: the final answer in ${PLAIN}. For a number, use the unit that the problem or answer_unit asks for. If the problem has several answers, write all of them with commas between them.`,
 ].join("\n");
+
+export const wordsPrompt = (lang: LangCode) =>
+  [
+    `Write the words of this worked solution in ${langInfo(lang).name}. ${languageRule(lang)}`,
+    "Return ONLY one JSON object with the same title and lines. Keep the same number of lines in the same order.",
+    "Copy every number, symbol, unit and formula exactly. Change only words. A note stays at most 34 characters.",
+  ].join("\n");
+
+const numbers = (text: string) => (text.match(/\d+(?:\.\d+)?/g) ?? []).join(" ");
+
+/** The same working with its words in another language. Null when any number on the board changed. */
+export function withWords(w: Worked, raw: Record<string, unknown> | null): Worked | null {
+  const { worked } = normalizeWorked({ ...w, title: raw?.title, lines: raw?.lines });
+  return worked && worked.lines.length === w.lines.length && worked.lines.every((l, i) => numbers(l.line) === numbers(w.lines[i].line)) ? worked : null;
+}
 
 const clean = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
 
