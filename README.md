@@ -414,6 +414,22 @@ Rough estimates from Sarvam pricing documented in [PLAN.md](PLAN.md) §9:
 - **LLM output variability**: DeepSeek drawings and 105B replies occasionally show minor phrasing or label-spacing quirks (for example, echoing `"Let us fix one idea"` on an off-topic chat message, or placing a label snugly near a shape border).
 - **Voice QA**: Native-speaker listening checks across all four languages (`hi-IN`, `te-IN`, `ta-IN`, `en-IN`) should be recorded before final submission.
 
+## Senior Mode (Classes 10–12, behind feature flag)
+
+Senior Mode sizes each Class 10–12 lesson to the student's specific question, teaches it in short checked parts, verifies worked maths solutions in code, and plots exact mathematical graphs. **Classes 1–9 and all 13 `public/ready/` lessons stay untouched.**
+
+- **Feature flag**: Set `SENIOR_MODE=1` on the server (default off). When disabled or when any senior step fails, the app falls back to the standard lesson flow.
+- **Stable rollback tag**: `stable-8a3b9fc` marks the pre-Senior-Mode build.
+- **Routes**:
+  - `GET /api/senior/status` — reports `{ enabled }` using `connection()` (never statically cached).
+  - `POST /api/senior/outline` — ranks the question (`1 | 2 | 3` + 1-line reason; hard-topic nudge map in `lib/senior/topics.ts` keeps short definitions like *"What is torque?"* and *"What is a mole?"* at Level 1), locks symbols/units (`notation`), and blind-verifies every part check question.
+  - `POST /api/senior/part` — `mode: "draw"` renders one part (exact `mathjs` plotting first for `visual: "graph"`, falling back to normal AI diagram on parse error; senior depth rules + `mathjs` / numerical derivative / blind second-solve checks for `visual: "worked"`, hiding the final answer if checks still disagree after 1 retry). `mode: "reteach"` returns one alternate explanation and one blind-verified replacement question.
+- **UI (`components/SeniorLesson.tsx`)**: progress bar, `Shorter` / `More detail`, locked notation chips, prefetching **drawing only** for the next part (TTS runs strictly for the active line to protect daily voice caps), voice + typed answers, and a non-looping check flow that flags twice-missed parts under **Revise**.
+- **Exact plotter (`lib/senior/plot.ts`)**: safe AST-validated `mathjs` parser (no `eval`/`Function`), Liang–Barsky geometric clipping (compatible with `validateSvg()` without `<clipPath>`), true `(0, 0)` origin cross-hair, pole/asymptote splitting with dashed asymptotes (e.g. `1/x`), shading under 1 curve or between 2 curves (e.g. `y = x^2` and `y = x`), and `class="exact"` to skip `inkify()` wobble on plotted curves.
+- **14-question benchmark fixture**: `tests/fixtures/senior-questions.json` (offline checks in `tests/senior-benchmark.test.ts`). Before flipping `SENIOR_MODE=1` on in production, run all 14 live against a running server with Sarvam credits and record level, content, board readability, check questions, time to first step, and cost.
+
+---
+
 ## Credits
 
 Photos: every photo names its photographer, licence and source. For the ready ones, see [lib/photoLibrary.json](lib/photoLibrary.json). They were made smaller, and are cropped on the board.
