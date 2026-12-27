@@ -252,7 +252,7 @@ export const isMove = (value: unknown): value is Move => (MOVES as readonly unkn
 export function startRule(subject: SubjectId | null | undefined, classLevel: number): string[] {
   const list = subject ? [subject] : subjectsForClass(classLevel);
   return [
-    "- start_from: the one concrete thing the whole lesson is taught through, chosen as a good teacher of the subject does. If the student gave a homework question, it is that very question. Otherwise:",
+    "- start_from: the one concrete thing the whole lesson is taught through, chosen as a good teacher of the subject does. If the student's message holds a sum, an equation or a problem with its own numbers, it is that very one with the same numbers: a doubt about -3^2 is never taught with -5^2. Otherwise:",
     ...list.map((s) => `  ${SUBJECTS[s].label}: ${SUBJECTS[s].method.start}.`),
     "  At most 2 short sentences, complete in itself, with every number needed. It must be true and possible in real life. It does not give the answer.",
     "- ask_first: what the teacher says first. It tells start_from in a friendly way, then asks one question about it that a student can try before being taught:",

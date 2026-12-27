@@ -24,7 +24,7 @@ const SYMBOLS: Record<string, string> = {
 export function fromLatex(source: string): string {
   // 19e-6, as a computer writes it.
   const text = source.replace(/(\d)\s?[eE]([-−+])0?(\d{1,2})(?![\w.])/g, (_, n: string, sign: string, power: string) => `${n} × 10^${sign === "+" ? "" : "-"}${power}`);
-  if (!/\\[a-zA-Z(\[]|\$[^$]+\$/.test(text)) return text;
+  if (!/\\[a-zA-Z(\[]|\$[^$]+\$/.test(text)) return text.replace(/(?<=[\p{L}\d)²³])\s*\*\s*(?=[\p{L}\d(√-])/gu, " × ");
   let s = text.replace(/\$\$?([^$]*[\\^_=][^$]*)\$\$?/g, "$1").replace(/\\[()[\]]/g, "").replace(/\\(?:left|right|displaystyle|,|;|!)(?![a-zA-Z])/g, "");
   s = s.replace(/\\(?:text|mathrm|mathbf|mathit)\s*\{([^{}]*)\}/g, "$1");
   const group = (inner: string) => (/^[\w.²³πθ]+$/.test(inner.trim()) ? inner.trim() : `(${inner.trim()})`);
@@ -61,8 +61,16 @@ const RE = {
   electron: at(String.raw`e[-−](?=[\s.,;)]|$)`),
   variable: at(String.raw`([a-zA-Z])(\d)(?![\p{L}\p{M}\d/])`),
   product: at(String.raw`(?=[A-Z\d]*[VTRL]\d)(?:[A-Z][0-4]){2,}(?![\p{L}\p{M}\d])`),
+  /** Cl^-, Mn^2+ and e^-, also with another plus right after them. */
+  ion: at(String.raw`\^(\d?[+\-−])(?=[+\-−\s.,;:)\]]|$)`),
+  bracketIon: at(String.raw`\](\d?[+\-−])(?=[\s.,;:)]|$)`),
+  /** The d orbitals: dxy, dz2, dx2-y2, and the count of electrons in them, d5. */
+  orbital: at(String.raw`d(?:_?(x2[-−]y2|x\^2[-−]y\^2|z\^?2|xy|yz|zx|xz)|([4-9]|10))(?![\p{L}\p{M}\d/^])`),
   lower: at(String.raw`_(?:\(([^()]*)\)|([A-Za-z0-9]{1,4}))`),
-  power: at(String.raw`\^(?:([-−]?[A-Za-z0-9]{1,4}))`),
+  /** e^-x^2: the last power belongs to the x. */
+  power: at(String.raw`\^([-−]?[A-Za-z0-9]{1,4}(?:(?<=\^[-−]?\d?[a-z])\^[23](?!\d))?)`),
+  /** The two parts of a velocity or a force. ax and bx stay as they are: they are products. */
+  component: at(String.raw`([uvF])_?([xy])(?![\p{L}\p{M}\d^²³])`),
   simple: at(String.raw`(${TERM})/(${TERM})(?![\p{L}\p{M}\d/²³(])`),
 };
 /** km/h, m/s: a unit is written in one line. */
@@ -147,16 +155,36 @@ export function mathParts(source: string, depth = 0): MathPart[] {
         continue;
       }
     }
+    const ion = c === "^" && /(?:[A-Z][a-z]?\d*|[\])]|(?<![a-zA-Z])e)$/.test(s.slice(0, i)) ? test(RE.ion, i) : null;
+    if (ion) {
+      push("sup", ion[1].replace("-", "−"));
+      i = RE.ion.lastIndex;
+      continue;
+    }
+    const outside = c === "]" ? test(RE.bracketIon, i) : null;
+    if (outside) {
+      push("text", "]");
+      push("sup", outside[1].replace("-", "−"));
+      i = RE.bracketIon.lastIndex;
+      continue;
+    }
     if (c === "^" && i) {
       const end = s[i + 1] === "(" ? closing(s, i + 1) : -1;
       const m = end < 0 ? test(RE.power, i) : null;
+      // x^2y is x² times y, but e^2x and 3^2x are a power of 2x.
+      const own = m && /[a-df-zA-Z)]/.test(s[i - 1]) ? /^\^[-−]?\d+(?=[a-mo-z]$)/.exec(m[0])?.[0] : undefined;
+      if (own) {
+        push("sup", own.slice(1).replace("-", "−"));
+        i += own.length;
+        continue;
+      }
       if (end > 0 || m) {
-        push("sup", (m ? m[1] : s.slice(i + 2, end)).replace(/-/g, "−"));
+        push("sup", (m ? m[1] : s.slice(i + 2, end)).replace(/\^2(?!\d)/g, "²").replace(/\^3(?!\d)/g, "³").replace(/-/g, "−"));
         i = m ? RE.power.lastIndex : end + 1;
         continue;
       }
     }
-    if (c === "_" && i && /[\p{L}]/u.test(s[i - 1])) {
+    if (c === "_" && i && /[\p{L}∫∑\])|]/u.test(s[i - 1])) {
       const m = test(RE.lower, i);
       if (m) {
         push("sub", m[1] ?? m[2]);
@@ -165,11 +193,31 @@ export function mathParts(source: string, depth = 0): MathPart[] {
       }
     }
     if (fresh) {
+      const d = c === "d" ? test(RE.orbital, i) : null;
+      if (d) {
+        push("text", "d");
+        push(d[1] ? "sub" : "sup", d[2] ?? d[1].replace(/\^?2/g, "²").replace("-", "−"));
+        i = RE.orbital.lastIndex;
+        continue;
+      }
+      if (/^t_?2g(?![\p{L}\d])/u.test(s.slice(i)) || /^eg(?=\s?(?:[\^:=(,)]|$|orbital|level|set))/.test(s.slice(i))) {
+        push("text", c);
+        push("sub", c === "t" ? "2g" : "g");
+        i += c === "t" ? (s[i + 1] === "_" ? 4 : 3) : 2;
+        continue;
+      }
       const e = test(RE.electron, i) ?? (/\d/.test(c) && s[i + 1] === "e" ? test(RE.electron, i + 1) : null);
       if (e) {
         push("text", s.slice(i, e.index + 1));
         push("sup", "−");
         i = RE.electron.lastIndex;
+        continue;
+      }
+      const part = test(RE.component, i);
+      if (part) {
+        push("text", part[1]);
+        push("sub", part[2]);
+        i = RE.component.lastIndex;
         continue;
       }
       const m = test(RE.chem, i);

@@ -1,5 +1,7 @@
 import { isMove, type Move } from "./subjects";
 import { figureFor } from "./figures";
+import { plotScene, type Axes } from "./formula";
+import { safeEvalNumber } from "./senior/mathcheck";
 import { iconFor } from "./pictures";
 import { MAX_CAPTION_CHARS } from "./svg";
 import type { Photo } from "./pinned";
@@ -42,6 +44,8 @@ export type SceneItem = {
   filled: number;
   /** graph and geometry: points, 0 to 100, y going up. */
   points: Pt[];
+  /** graph: a curve with a formula, worked out by code. It has a gap where the function has one. */
+  runs?: Pt[][];
   shape: (typeof SHAPES)[number];
   /** place: how far across, 0 to 100, and how high. */
   x: number;
@@ -73,6 +77,8 @@ export type Scene = {
   title: string;
   x_label: string;
   y_label: string;
+  /** graph: where the axes cross and their numbers, when a curve has a formula. */
+  axes?: Axes;
   backdrop: (typeof BACKDROPS)[number];
   /** numberline: both ends. */
   range: Pt;
@@ -320,7 +326,8 @@ export function normalizeScene(
       }
     }
   }
-  if (layout === "graph") {
+  const formula = layout === "graph" ? plotScene(items, list(raw.items).map((r) => ({ id: idOf(r.id), expr: r.expr })), raw.x_range) : null;
+  if (layout === "graph" && !formula) {
     // Real units, such as 3 seconds and 9 metres, are stretched to fill the axes. Zero stays at the corner.
     for (const axis of [0, 1] as const) {
       const all = items.flatMap((it) => it.points.map((p) => p[axis]));
@@ -329,7 +336,7 @@ export function normalizeScene(
       for (const it of items) it.points = it.points.map((p) => { const q: Pt = [...p]; q[axis] = high > low ? ((q[axis] - low) / (high - low)) * 90 : 50; return q; });
     }
   }
-  if (layout === "graph" && !items.some((it) => it.points.length > 1)) {
+  if (layout === "graph" && !formula && !items.some((it) => it.points.length > 1)) {
     errors.push('graph: at least one item needs 2 or more "points"');
   }
 
@@ -390,6 +397,15 @@ export function normalizeScene(
     });
   }
 
+  // A jump from 0 marked (-5)^2 must land on 25.
+  if (layout === "numberline") {
+    for (const l of links) {
+      const [from, to] = [l.from, l.to].map((id) => items.find((it) => it.id === id)!.value);
+      const made = from === 0 && /[²³^]/.test(l.label) ? safeEvalNumber(l.label.replace(/²/g, "^2").replace(/³/g, "^3")) : null;
+      if (made !== null && Math.abs(made - (to ?? 0)) > 1e-6) errors.push(`numberline: "${l.label}" is ${made}, but its arrow ends at ${to}. Use the same numbers everywhere`);
+    }
+  }
+
   // The same thing drawn twice ("Body cells" at both ends of a loop) is one thing the arrows come back to.
   if (layout === "flow" || layout === "cycle" || layout === "hub") {
     const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
@@ -439,6 +455,7 @@ export function normalizeScene(
       x_label: text(raw.x_label, 36),
       y_label: text(raw.y_label, 36),
       backdrop: loose ? "space" : pick(raw.backdrop, BACKDROPS, "land"),
+      ...(formula && { axes: formula }),
       range,
       items,
       links,

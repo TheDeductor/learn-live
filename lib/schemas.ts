@@ -123,7 +123,7 @@ const points = { type: "array", items: point, minItems: 1, maxItems: 12 } as con
 const FORMS: Record<LayoutKind, Form> = {
   labelled: { item: { at: point }, maybe: { sketch, note: string }, items: [2, 9] },
   geometry: { item: { shape: { type: "string", enum: [...SHAPES] }, points }, maybe: { icon: string }, items: [1, 9] },
-  graph: { scene: { x_label: string, y_label: string }, item: { points }, items: [1, 5] },
+  graph: { scene: { x_label: string, y_label: string, x_range: point }, item: { points: { ...points, minItems: 0 } }, maybe: { expr: string }, items: [1, 5] },
   numberline: { scene: { range: point }, item: { value: { type: "number" } }, maybe: { icon: string }, links: true, items: [1, 6] },
   bars: { item: { parts: integer, filled: integer }, items: [1, 4] },
   groups: { item: { count: integer, across: integer, filled: integer }, maybe: { icon: string, note: string }, items: [1, 3] },

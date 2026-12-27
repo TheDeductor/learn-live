@@ -11,6 +11,7 @@ import { guardRequest } from "@/lib/guard";
 import { normalizeClassLevel } from "@/lib/bands";
 import { fitSubject, isSubject } from "@/lib/subjects";
 import { isLangCode, LANG_CODES, strayEnglish, type LangCode } from "@/lib/langs";
+import { bestFigure, figureFits, figureSuits } from "@/lib/figures";
 import { drawingFromScene, englishLeft, keepsEnglish, strayInDrawing } from "@/lib/drawing";
 import { readPhoto } from "@/lib/pinned";
 import { DRAW_SCHEMA, photoSchema, PLAN_SCHEMA, SCENE_SCHEMA } from "@/lib/schemas";
@@ -101,9 +102,14 @@ async function handlePlan(
     let payload: Awaited<ReturnType<typeof chatJson>>;
     try {
       // Indian scripts take several times the tokens of English, so the limit is generous.
-      payload = await chatJson(messages, "lesson_plan", PLAN_SCHEMA, 3500, 20_000, cut ? "none" : "low", deadlineAt);
+      payload = await chatJson(messages, "lesson_plan", PLAN_SCHEMA, 3500, cut ? 30_000 : 22_000, cut ? "none" : "low", deadlineAt, attempt);
     } catch (err) {
       if (spare) break;
+      // Thinking about a hard topic in an Indian script can take too long. The second try writes at once.
+      if (attempt === 0 && err instanceof SarvamError && err.code !== "MISSING_KEY" && err.code !== "NO_CREDITS") {
+        cut = err.code === "TIMEOUT";
+        continue;
+      }
       throw err;
     }
     const raw = parseJsonObject(firstMessageContent(payload));
@@ -164,6 +170,9 @@ async function handleDraw(
   const part = theme ? null : readPartTask(body.part);
   const task = drawUserContent({ plan, classLevel, lang, verdict, misconceptionId, studentAnswer, theme }) + (part ? partTask(part) : "");
 
+  const figure = theme ? null : bestFigure(part ? part.part.title : plan.topic);
+  const figureHint = figure ? `\n\nThe figure ${figure} shows this topic best, so draw with it. Tell teach_through in the captions.` : "";
+
   const errors: string[] = [];
   let previousSvg = "";
   let fallbackCaptions: string[] = [];
@@ -177,14 +186,22 @@ async function handleDraw(
     try {
       const messages: ChatMessage[] = [
         { role: "system", content: inStyle(sceneSystemPrompt(classLevel, lang, plan.subject), lang, style) },
-        { role: "user", content: photo ? task + photoTask(photo) : task },
+        { role: "user", content: photo ? task + photoTask(photo) : task + figureHint },
       ];
+      // Slow is not the same as wrong: after a timeout there is no time for the slower way below.
       const schema = photo ? photoSchema(photo.parts.map((p) => p.label)) : SCENE_SCHEMA;
       // A scene with a mistake goes back once with the reason. Scenes are quick, and better than raw SVG.
       for (let attempt = 0; attempt < 2; attempt++) {
         const payload = await chatJson(messages, "board_scene", schema, 4000, 18_000, "none", deadlineAt);
         const reply = firstMessageContent(payload);
-        const result = drawingFromScene(parseJsonObject(reply), classLevel, verdict === "misconception", plan.subject, photo);
+        const scene = parseJsonObject(reply);
+        const wrongFigure = !photo && !theme && scene && !(
+          figureFits(scene.figure, `${plan.topic} ${plan.key_points.join(" ")} ${part ? `${part.question} ${part.part.title}` : ""}`) &&
+          figureSuits(scene.figure, part ? part.part.title : plan.topic)
+        );
+        const result = wrongFigure
+          ? { drawing: null, errors: [`the figure ${String(scene.figure)} shows another topic. Use another figure or another layout`] }
+          : drawingFromScene(scene, classLevel, verdict === "misconception", plan.subject, photo);
         const { drawing } = result;
         const sceneErrors: string[] = [...result.errors];
         if (drawing) {
@@ -205,6 +222,7 @@ async function handleDraw(
       if (spare) return spare;
       if (!(err instanceof SarvamError) || (err.code !== "TIMEOUT" && err.code !== "UPSTREAM")) throw err;
       console.warn(`[draw] scene call failed: ${err.code}`);
+      if (err.code === "TIMEOUT") return Response.json({ ok: false, fallback: true, captions: plan.key_points.slice(0, 6).map(capCaptionForTts) });
     }
   }
 

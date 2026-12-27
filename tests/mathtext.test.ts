@@ -7,6 +7,19 @@ const show = (parts: MathPart[]): string =>
 const set = (text: string) => show(mathParts(text));
 
 describe("written maths", () => {
+  it("writes charges, orbitals and limits as in a textbook", () => {
+    const kinds = (text: string) => mathParts(text).flatMap((x) => (x.kind === "sup" || x.kind === "sub" ? [`${x.kind}:${"text" in x ? x.text : ""}`] : []));
+    expect(kinds("MnO4^-+Cl^- → Mn^2++Cl2")).toEqual(["sub:4", "sup:−", "sup:−", "sup:2+", "sub:2"]);
+    expect(kinds("[Fe(CN)6]3-")).toEqual(["sub:6", "sup:3−"]);
+    expect(kinds("d5 and dz2")).toEqual(["sup:5", "sub:z²"]);
+    expect(kinds("x^2+3 and x^2 + 3")).toEqual(["sup:2", "sup:2"]);
+    expect(kinds("e^-x^2 and e^(-x^2) and x^2")).toEqual(["sup:−x²", "sup:−x²", "sup:2"]);
+    expect(kinds("ux = u cos θ, Fy")).toEqual(["sub:x", "sub:y"]);
+    expect(kinds("ax + b, uv, x^2y, e^2x")).toEqual(["sup:2", "sup:2x"]);
+    expect(kinds("∫_a^b u dv")).toEqual(["sub:a", "sup:b"]);
+    expect(fromLatex("2*350 + 2*(3)")).toBe("2 × 350 + 2 × (3)");
+  });
+
   it.each([
     ["1/2 + 1/4 = 3/4", "[1|2] + [1|4] = [3|4]"],
     ["m = (8 - 2)/(4 - 1) = 6/3 = 2", "m = [8 - 2|4 - 1] = [6|3] = 2"],
