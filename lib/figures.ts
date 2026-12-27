@@ -801,7 +801,7 @@ export const FIGURE_NAMES = Object.keys(FIGURES) as FigureName[];
 const BEST: [RegExp, FigureName][] = [
   [/\bmoon\b.*\b(?:phases?|shapes?|crescent)\b|\bphases? of the moon\b|चंद्रमा की कला|चाँद का आकार|நிலவின் (?:கலை|வடிவ|பிறை)|చంద్ర(?:కళ|ుని ఆకార)/i, "moon_phases"],
   // "The rainy season" is not a lesson about why there are seasons.
-  [/\bseasons\b|\bsummer and winter\b|\bseason\b.*\bchange|\bchange of season|ऋतुएँ|ऋतुएं|ऋतुओं|ऋतु परिवर्तन|பருவ ?காலங்கள்|பருவ ?கால மாற்ற|ఋతువులు|రుతువులు/i, "seasons"],
+  [/\bseasons\b|\bsummer and winter\b|\bseason\b.*\bchange|\bchange of season|ऋतुएँ|ऋतुएं|ऋतुओं|ऋतु परिवर्तन|मौसम (?:क्यों |कैसे )?बदल|(?:सर्दी|जाड़ा|जाड़े).*गर्मी.*(?:क्यों|कैसे|कारण)|गर्मी.*(?:सर्दी|जाड़ा|जाड़े).*(?:क्यों|कैसे|कारण)|(?:सर्दी|गर्मी)[- ](?:और )?(?:सर्दी|गर्मी) का कारण|కాలాలు (?:ఎందుకు|ఎలా)|(?:వేసవి|ఎండాకాలం).*(?:చలికాలం|శీతాకాలం)|(?:చలికాలం|శీతాకాలం).*(?:వేసవి|ఎండాకాలం)|கோடை.*குளிர்கால|குளிர்கால.*கோடை|பருவ ?காலங்கள்|பருவ ?கால மாற்ற|ఋతువులు|రుతువులు/i, "seasons"],
   [/^(?!.*(?:meiosis|अर्धसूत्री)).*(?:\bmitosis\b|समसूत्री|மைட்டாசிஸ்|సమవిభజన)/i, "mitosis_stages"],
   [/^(?!.*(?:mitosis|समसूत्री)).*(?:\bmeiosis\b|अर्धसूत्री|மியோசிஸ்|ஒடுக்கற்|క్షయకరణ)/i, "meiosis_stages"],
   [/\bsynap(?:se|tic)\b|सिनैप्|सिनेप्|சினாப்|సినాప్/i, "synapse"],

@@ -1,3 +1,4 @@
+import { hedged } from "@/lib/model";
 import { guardRequest, spendOne } from "@/lib/guard";
 import { isLangCode, LANG_CODES, type LangCode } from "@/lib/langs";
 import {
@@ -91,7 +92,9 @@ export async function POST(req: Request) {
     const overspent = spendOne("voice");
     if (overspent) return overspent;
 
-    const payload = await sarvamJson<TtsResponse>("/text-to-speech", {
+    const deadlineAt = Date.now() + 27_000;
+    // A silent teacher is worse than a second call: one that hangs is asked for again.
+    const payload = await hedged(() => sarvamJson<TtsResponse>("/text-to-speech", {
       json: {
         text,
         language_code: lang,
@@ -101,8 +104,8 @@ export async function POST(req: Request) {
       },
       timeoutMs: 12_500,
       retries: 1,
-      deadlineAt: Date.now() + 27_000,
-    });
+      deadlineAt,
+    }), 6_000);
 
     const first = Array.isArray(payload.audios) ? payload.audios[0] : undefined;
     if (typeof first !== "string" || !first.trim()) {

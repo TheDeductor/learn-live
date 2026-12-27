@@ -1,6 +1,6 @@
 import { bandRule, studentDepth } from "@/lib/bands";
 import { langInfo, languageRule, type LangCode } from "@/lib/langs";
-import { fitSubject, isSubject, SUBJECT_IDS, SUBJECTS, subjectsForClass, type SubjectId } from "@/lib/subjects";
+import { fitSubject, isSubject, SAME_FACTS, SUBJECT_IDS, SUBJECTS, subjectsForClass, type SubjectId } from "@/lib/subjects";
 import { nudgeLevel, type DetailMode, type SeniorLevel } from "./topics";
 
 /** drawing: the usual board. graph: an exact plot. worked: a sum or proof, line by line. */
@@ -147,6 +147,7 @@ export function outlineSystemPrompt(classLevel: number, lang: LangCode, subject:
     "- If the question is a problem to solve, one part with visual worked solves that very problem with its own numbers. If it asks for an example problem, choose simple numbers and write them in the points.",
     "- At most one part is worked, unless the question holds two problems.",
     `- Together the parts give ${subject && MUST_HAVE[subject] ? MUST_HAVE[subject] : `what a full answer needs. ${Object.entries(MUST_HAVE).map(([s, what]) => `${s}: ${what}.`).join(" ")}`}`,
+    SAME_FACTS,
     "",
     "NOTATION",
     "- notation: the symbols the parts use, at most 8, each with its meaning and its SI unit. Leave unit out for a pure number. Leave the list empty when there are none.",

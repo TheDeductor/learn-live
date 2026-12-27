@@ -2,7 +2,7 @@ import { bandForClass, bandRule, studentDepth } from "./bands";
 import { FIGURES } from "./figures";
 import type { Photo } from "./pinned";
 import { langInfo, languageRule, type LangCode } from "./langs";
-import { moveRule, startRule, SUBJECTS, subjectRule, subjectsForClass, turnRule, type SubjectId } from "./subjects";
+import { moveRule, SAME_FACTS, startRule, SUBJECTS, subjectRule, subjectsForClass, turnRule, type SubjectId } from "./subjects";
 import { THEMES, type Theme } from "./themes";
 import { PICTURE_LIST } from "./pictures";
 import type { MixStyle } from "./mix";
@@ -38,6 +38,7 @@ export function planSystemPrompt(classLevel: number, lang: LangCode, chosen: Sub
     "- Simple must still be true. Never explain a word with a false everyday stand-in: water vapour is water as a gas we cannot see, not smoke or steam from a fire.",
     "- key_points: 2 to 5 correct ideas the student must understand. Short sentences.",
     ...startRule(chosen, classLevel),
+    SAME_FACTS,
     "  If school_topic is false, ask_first is a kind one-line reply that you can only help with school topics, and start_from and start_answer are \"-\".",
     "- If the student gives a homework sum or question, teach how to solve that very one: key_points work through it in order with its own numbers and end with the right answer. The check question is a similar one with other numbers.",
     "- key_points say the general ideas, true for every example, not only for start_from, unless the student gave a homework question.",
@@ -294,6 +295,7 @@ export function chatSystemPrompt(classLevel: number, lang: LangCode, plan?: Less
     "- Reply in at most 2 short sentences (never 3 or more). Warm, simple words for this class.",
     "- Answer the question directly and correctly. If the drawing or the key points do not cover it, use what you know from the school syllabus.",
     "- Do not quiz the student, do not offer answer options, and do not add a new question, unless you are told to ask one.",
+    SAME_FACTS,
     "- Never say a thing twice. Speak to one student with respect: no pet names such as little one, dear or friends.",
     '- If the student holds a wrong idea, never say "Wrong". Kindly say what is right.',
     "- If you are not sure, say so.",
@@ -327,6 +329,7 @@ export function quizSystemPrompt(classLevel: number, lang: LangCode, subject?: S
     "Write 4 multiple-choice questions on the topic, from easy to hard:",
     `1. use: ${turnRule(subject)}, very easy, with the first step already given in the question. 2. use: ${turnRule(subject)}, a little harder, with no help. 3. mistake: a question that a student who believes one of the common mistakes would get wrong. 4. use: the hardest, where the student must first see which idea to use.`,
     "Rules:",
+    SAME_FACTS,
     "- Exactly one option is right, and it is clearly right. The others are clearly wrong for a student who knows the topic, but tempting for one who does not.",
     `- ${classLevel <= 5 ? "3 options" : "4 options"}, of similar length. Never use \"all of the above\", \"none of these\", or \"both A and B\". Never mention option letters.`,
     "- Do not repeat the question in already_asked, and do not give away an answer in another question.",
@@ -353,6 +356,7 @@ export function openerSystemPrompt(classLevel: number, lang: LangCode, chosen: S
     "- school_topic: true if this is a school subject you can teach, else false.",
     `- subject: the subject of the doubt. This class studies: ${subjectsForClass(classLevel).join(", ")}. Use one of these.`,
     ...startRule(chosen, classLevel),
+    SAME_FACTS,
     `- The student can follow: ${studentDepth(classLevel)}`,
     "- picture: 1 to 4 plain English names of real things to draw for this topic, best first, 1 or 2 words each: leaf, heart, battery. Always in English.",
     "- No emoji, no markdown.",
