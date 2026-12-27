@@ -2371,7 +2371,7 @@ export default function LessonApp() {
   } else {
     // collect and notice: the teacher's own words are the main thing on the board.
     surface = (
-      <div className={styles.written} aria-live="polite" data-long={(teacherLine ?? "").length > 85 || undefined}>
+      <div className={styles.written} aria-live="polite" data-long={(teacherLine ?? "").length > 150 ? "very" : (teacherLine ?? "").length > 85 || undefined}>
         {(plan ?? opening) && <p className={styles.writtenTopic}><MathText text={(plan ?? opening)?.topic ?? ""} /></p>}
         {opening?.picture && probeCount === 0 && phase === "collect" && <Sketch svg={opening.picture} className={styles.openerPicture} />}
         <p className={styles.writtenMain}>

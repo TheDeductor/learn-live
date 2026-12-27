@@ -2137,3 +2137,31 @@
 .panel:focus {
   outline: none;
 }
+
+/* Laptops are wide but not tall: the picture sits beside the topic, and the whole question fits under it. */
+@media (min-width: 901px) and (max-height: 860px) {
+  .written:has(.openerPicture) {
+    flex-flow: row wrap;
+    align-content: center;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+  }
+
+  .written:has(.openerPicture) .writtenTopic {
+    flex: 1;
+  }
+
+  .written .openerPicture {
+    flex: 0 0 120px;
+    height: 120px;
+    margin: 0;
+  }
+
+  .written:has(.openerPicture) .writtenMain {
+    flex-basis: 100%;
+  }
+
+  .written[data-long="very"] .writtenMain {
+    font-size: 25px;
+  }
+}
