@@ -25,7 +25,7 @@ const PICTURE_NAMES: Record<string, string> = {
   saw: "carpentry saw", scale: "balance scale", balance: "balance scale", ruler: "triangular ruler", bin: "wastebasket",
   shop: "convenience store", market: "convenience store", building: "office building", "power plant": "nuclear power plant",
   money: "money bag", plug: "electric plug", fuel: "fuel pump", petrol: "fuel pump", pollution: "exhaust gases factory",
-  leaf: "leaf fluttering in wind", pond: "water wave", wave: "water wave", "polar ice": "iceberg", tap: "bucket",
+  leaf: "leaf fluttering in wind", wave: "water wave", "polar ice": "iceberg", tap: "bucket",
 };
 
 /** Imported line art (see scripts/build-pictures.mts). */
