@@ -99,6 +99,12 @@ function boardMarkup(board: SVGSVGElement, hand: string, top: number): { markup:
     if (!el.hasAttribute("data-overlay")) {
       if (!look.fill.startsWith("url")) el.setAttribute("fill", look.fill);
       if (!look.stroke.startsWith("url")) el.setAttribute("stroke", look.stroke);
+      // Labels have a white edge that must lie under the letters, not over them.
+      if (el.tagName === "text" || el.tagName === "tspan") {
+        el.setAttribute("paint-order", "stroke");
+        el.setAttribute("stroke-width", look.strokeWidth);
+        el.setAttribute("stroke-linejoin", "round");
+      }
     }
   });
   copy.querySelectorAll('[data-overlay], [data-pen], [data-marker="highlighter"]').forEach((el) => el.remove());
