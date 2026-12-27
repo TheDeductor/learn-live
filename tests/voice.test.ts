@@ -1,3 +1,4 @@
+import { shareAt } from "@/lib/mouth";
 import { describe, expect, it } from "vitest";
 import {
   audioFilenameForMime,
@@ -72,6 +73,9 @@ describe("lib/voice helpers", () => {
     expect(wordAt("Plants make food.", 0.5)).toBe(1);
     expect(wordAt("Plants make food.", 1)).toBe(2);
     expect(wordAt("", 0.5)).toBe(-1);
+    // "=" is said as "equals", so x is still far away at the middle.
+    expect(wordAt("y = 2 x", 0.4)).toBe(1);
+    expect(shareAt([0, 1, 1, 0, 0, 1, 1].map((open) => ({ open, wide: 0 })), 5 / 50)).toBe(0.5);
   });
 
   it("formats WAV base64 data URLs", () => {

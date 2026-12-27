@@ -110,8 +110,8 @@ async function drawWorked(job: Job): Promise<{ drawing: Drawing; checked: boolea
             ],
             "senior_solve", SOLVE_SCHEMA, 3000, 18_000, "none", job.deadlineAt,
           ).then((p) => parseJsonObject(firstMessageContent(p))?.answer, () => null);
-          agreed = typeof solved === "string" && solved.trim() ? sameAnswer(worked, solved) : false;
-          if (!agreed) why.push(`another teacher solved the same problem and got ${typeof solved === "string" && solved ? solved.slice(0, 80) : "a different answer"}. Solve it again from the start and keep the same problem`);
+          agreed = typeof solved === "string" && solved.trim() ? sameAnswer(worked, solved) : null;
+          if (agreed === false) why.push(`another teacher solved the same problem and got ${String(solved).slice(0, 80)}. Solve it again from the start and keep the same problem`);
         }
         why.push(...slips);
         const result = { drawing: made.drawing, checked: slips.length ? false : agreed };

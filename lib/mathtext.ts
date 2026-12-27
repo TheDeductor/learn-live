@@ -66,7 +66,7 @@ const RE = {
   simple: at(String.raw`(${TERM})/(${TERM})(?![\p{L}\p{M}\d/²³(])`),
 };
 /** km/h, m/s: a unit is written in one line. */
-const UNIT = /^(?:km|m|cm|mm|g|kg|J|N|C|W|V|Rs|mol|rad|L|ml|and|he|n|w)\/(?:h|hr|s|m|kg|g|K|L|min|mol|cm|C|s²|m²|m³|cm³|or|she|a|o)$/;
+export const UNIT = /^(?:km|m|cm|mm|g|kg|J|N|C|W|V|Rs|mol|rad|L|ml|and|he|n|w)\/(?:h|hr|s|m|kg|g|K|L|min|mol|cm|C|s²|m²|m³|cm³|or|she|a|o)$/;
 
 /** Reads one written term with an optional bracket: (4 - 1), 2a, √(b² - 4ac). */
 function termAt(s: string, i: number): { text: string; end: number; bracket: boolean } | null {

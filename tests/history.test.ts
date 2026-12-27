@@ -46,5 +46,12 @@ describe("labelsForWord", () => {
   it("ignores little words and places outside the caption", () => {
     expect(labelsForWord("the and to", 0, ["the end"])).toEqual([]);
     expect(labelsForWord("one", 9, labels)).toEqual([]);
+    // In a working, only the line of this step lights up. A name from an earlier step still does.
+    const lines = ["a = 20", "leaf", "S = 20 × 4", "area = 80"];
+    const fresh = [false, false, true, false];
+    expect(labelsForWord("So 20 leaf area", 1, lines, fresh)).toEqual([2]);
+    expect(labelsForWord("So 20 leaf area", 2, lines, fresh)).toEqual([1]);
+    expect(labelsForWord("So 20 leaf area", 3, lines, fresh)).toEqual([]);
+    expect(labelsForWord("So 80 it is", 1, lines, fresh)).toEqual([]);
   });
 });

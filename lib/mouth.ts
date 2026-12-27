@@ -52,6 +52,18 @@ export function speakWith(audio: HTMLAudioElement) {
   })();
 }
 
+/** How much of the clip's speech has been heard, 0 to 1, without its pauses. Null until the clip has been read. */
+export function spokenShare(audio: HTMLAudioElement): number | null {
+  const frames = clips.get(audio.src);
+  return frames ? shareAt(frames, audio.currentTime) : null;
+}
+
+export function shareAt(frames: MouthShape[], seconds: number): number | null {
+  const all = frames.filter((f) => f.open > 0).length;
+  if (!all) return null;
+  return frames.slice(0, Math.floor(seconds * FRAMES_PER_SECOND)).filter((f) => f.open > 0).length / all;
+}
+
 /** The mouth right now. Null when nothing is being said. */
 export function mouthNow(): MouthShape | null {
   if (!speaking || speaking.paused || speaking.ended) return null;

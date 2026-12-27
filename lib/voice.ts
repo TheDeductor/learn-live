@@ -1,4 +1,4 @@
-import { aloud } from "./aloud";
+import { aloud, spokenLength } from "./aloud";
 import { fromLatex } from "./mathtext";
 import type { LangCode } from "./langs";
 import type { BoardStep, LessonPlan } from "./types";
@@ -80,20 +80,29 @@ function sameWord(a: string, b: string): boolean {
   return long.startsWith(short) && long.length - short.length <= 2;
 }
 
-/** Which labels hold the word being spoken. Little words such as "to" match nothing. */
-export function labelsForWord(caption: string, at: number, labels: string[]): number[] {
-  const word = bare(caption.split(/\s+/).filter(Boolean)[at] ?? "");
+/**
+ * Which labels hold the word being spoken. Little words such as "to" match nothing.
+ * `fresh` says which labels belong to this step. They come first: an earlier label lights up only for a real word,
+ * never for a number or a letter that many lines share, and never when it is a line of working.
+ */
+export function labelsForWord(caption: string, at: number, labels: string[], fresh: boolean[] = labels.map(() => true)): number[] {
+  const word = bare(fromLatex(caption).split(/\s+/).filter(Boolean)[at] ?? "");
   if (!word || LITTLE.has(word)) return [];
-  return labels.flatMap((label, i) => (label.split(/\s+/).some((w) => sameWord(bare(w), word)) ? [i] : []));
+  const found = labels.flatMap((label, i) => (label.split(/\s+/).some((w) => sameWord(bare(w), word)) ? [i] : []));
+  const now = found.filter((i) => fresh[i]);
+  return now.length || !/^[\p{L}\p{M}]{3,}$/u.test(word) ? now : found.filter((i) => !/[=≈→]/.test(labels[i])).slice(-1);
 }
 
 const LITTLE = new Set(["the", "and", "for", "are", "its", "this", "that", "with", "from", "into", "और", "है।", "है"]);
 
-/** Index of the word being spoken when a clip is `ratio` (0 to 1) of the way through. */
-export function wordAt(text: string, ratio: number): number {
-  const words = text.split(/\s+/).filter(Boolean);
-  // Longer words take longer to say, and a sentence end adds a short pause.
-  const weights = words.map((w) => w.length + 1 + (/[.!?।,]$/.test(w) ? 3 : 0));
+/**
+ * Index of the word being spoken when a clip is `ratio` (0 to 1) of the way through.
+ * `voiced`: the ratio counts only the time with sound, so pauses are already left out.
+ */
+export function wordAt(text: string, ratio: number, lang: LangCode = "en-IN", voiced = false): number {
+  const words = fromLatex(text).split(/\s+/).filter(Boolean);
+  // A word lasts as long as its syllables. A sentence end adds a short pause.
+  const weights = words.map((w, i) => spokenLength(w, lang) + 0.3 + (!voiced && i < words.length - 1 && /[.!?।,]$/.test(w) ? 1.5 : 0));
   const target = Math.min(Math.max(ratio, 0), 1) * weights.reduce((a, b) => a + b, 0);
   let sum = 0;
   for (let i = 0; i < words.length; i++) {
