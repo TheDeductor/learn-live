@@ -2,7 +2,7 @@
 
 A classroom-whiteboard web app for Indian school students (Class 1–12) built with Next.js App Router and six Sarvam AI products. A student types, speaks, or uploads a textbook page with a doubt; the teacher asks what the student already knows, diagnoses the student's mental model for misconceptions, draws a step-by-step SVG whiteboard explanation with optional narration, and closes with a multiple-choice check question and two-line recap.
 
-**Live app:** https://learn-live-one.vercel.app. See [DEMO.md](DEMO.md) for a 3 minute walkthrough.
+**Live app:** https://learn-live-one.vercel.app. See [DEMO.md](DEMO.md) for a 3 minute walkthrough, and `/how-it-works` in the app for one page on the problem and the products.
 
 Built for the **Sarvam Year-End Hackathon** (*Learn a New Skill* track). See [DESIGN.md](DESIGN.md) for the visual system and [PLAN.md](PLAN.md) for the hackathon plan.
 
@@ -45,7 +45,10 @@ Built for the **Sarvam Year-End Hackathon** (*Learn a New Skill* track). See [DE
    - Wrong answer: shows **"Not quite."** without revealing the explanation (`why`), letting the student revisit the board (jumping straight to the red fix step when present) and retry.
    - Correct answer: shows **"Yes, that's right!"**, reveals `why`, and requests a 2-line recap from **Sarvam 105B**.
 11. **Now you teach me** (`/api/teachback`): the student explains the idea back. The teacher says which key points came through, what to add, and corrects a wrong idea.
-12. The **Sarvam AI used in this lesson** strip at the foot of the page lights up each of the six Sarvam products only after a real reply is received (a degraded Prism fallback does **not** light the Prism tag).
+12. More ways to practise: **draw it from memory** and slide between both drawings (`components/SketchPad.tsx`, nothing leaves the device), a **3-mark exam answer** marked point by point for Classes 9 to 12 (`/api/exam`), and the same idea **told through cricket, cooking or a train** (`lib/themes.ts`).
+13. **Notes** become one picture with the drawing, the steps and what changed in the student's thinking, to share, save or print (`lib/notePage.ts`).
+14. A student who writes **Hinglish, Tanglish or Tenglish** gets the lesson the same way (`lib/mix.ts`).
+15. The **Sarvam AI used in this lesson** strip at the foot of the page lights up each of the six Sarvam products only after a real reply is received (a degraded Prism fallback does **not** light the Prism tag).
 
 ---
 
@@ -132,7 +135,7 @@ flowchart TD
 
 ## API Routes Reference
 
-All routes apply `guardRequest()` (`20 req/min` per IP+bucket, `90` for speech, `Origin` check on `POST`) and return errors as `{ error: { code, message } }`. Error codes: `BAD_INPUT` (400), `FORBIDDEN` (403), `NOT_FOUND` (404), `NO_CREDITS` (402), `RATE_LIMIT` (429), `MISSING_KEY` (500), `UPSTREAM` (502), `TIMEOUT` (504).
+All routes apply `guardRequest()` (`60 req/min` per IP+bucket, `400` for speech because a classroom shares one address, `Origin` check on `POST`, and a daily total for paid calls) and return errors as `{ error: { code, message } }`. Error codes: `BAD_INPUT` (400), `FORBIDDEN` (403), `NOT_FOUND` (404), `NO_CREDITS` (402), `RATE_LIMIT` (429), `MISSING_KEY` (500), `UPSTREAM` (502), `TIMEOUT` (504).
 
 | Route | Method | `maxDuration` | Upstream Budget | Request | Response |
 |---|---|---|---|---|---|
@@ -143,9 +146,10 @@ All routes apply `guardRequest()` (`20 req/min` per IP+bucket, `90` for speech, 
 | `/api/opener` | `POST` | `20s` | `9s`, no second round: the plan has its own question | `{ classLevel, lang, subject?, input }` | `{ topic, school_topic, ask_first, picture }` |
 | `/api/point` | `POST` | `45s` | `deadlineAt +40s`; write + blind answer | `{ classLevel, lang, plan, parts: [{ id, label }], captions }` | `{ questions: [{ question, why, answer }] }` (0 to 2; `answer` is a part id) |
 | `/api/teachback` | `POST` | `45s` | `deadlineAt +42s`; up to 2 rounds | `{ classLevel, lang, plan, explanation }` (`1–2000` chars) | `{ points: [{ text, covered }], wrong_idea, reply }` |
+| `/api/exam` | `POST` | `45s` | `deadlineAt +42s`; up to 2 rounds | `{ mode: "ask", classLevel (9 to 12), lang, plan }` or `{ mode: "mark", ..., exam, answer }` (`1–2500` chars) | `{ question, points[3], model }` or `{ points: [{ text, got, note }], wrong_idea, tip }` |
 | `/api/speech/stt` | `POST` | `30s` | `deadlineAt +27s`; `retries: 1`, `timeoutMs: 12.5s` | `multipart/form-data`: `audio` (or `file`, max `10 MB`), optional `lang` (`auto` or supported code), `durationSeconds` (`<= 30`), `keyterms` (JSON array, repeated, or comma-separated) | `{ transcript, languageCode }` |
 | `/api/speech/tts` | `POST` | `30s` | `deadlineAt +27s`; `retries: 1`, `timeoutMs: 12.5s` | `{ text, lang, speaker?, pace? }` (`text <= 300` chars after whitespace collapse; `speaker` must be one of the 4 verified personas; `pace` `0.5–2`) | `{ audioBase64, mime: "audio/wav", cached }` |
-| `/api/document` | `POST` | `30s` | `retries: 0`, `timeoutMs: 25s` (no retry on billable job creation) | `multipart/form-data`: `file` (PDF/JPG/PNG/TIFF/WebP, max `10 MB`, magic-byte verified), optional `lang` (supported code or `indic`), `contentType` (`printed` / `handwritten` / `mixed`) | `{ jobId, status: "pending" }` |
+| `/api/document` | `POST` | `30s` | `retries: 0`, `timeoutMs: 25s` (no retry on billable job creation) | `multipart/form-data`: `file` (PDF/JPG/PNG/TIFF/WebP, max `4 MB`, magic-byte verified), optional `lang` (supported code or `indic`), `contentType` (`printed` / `handwritten` / `mixed`) | `{ jobId, status: "pending" }` |
 | `/api/document` | `GET` | `30s` | `deadlineAt +27s`; status `retries: 1, 6s`; results `retries: 1, 7s` | `?jobId=<id>` (`^[A-Za-z0-9_-]{6,80}$`) | `{ jobId, status: "pending" }` / `{ jobId, status: "failed", message }` / `{ jobId, status: "completed", text, pageCount, truncated }` (`text <= 3000` chars) |
 
 Note: `POST /api/document` requests `output_format: "md"` on parse, and `GET /api/document` reads `/doc-ai/v1/job/{jobId}/results` JSON directly (sorting blocks by `reading_order` and prefixing `# ` on heading/title `layout_tag` blocks) without downloading or unzipping an archive.
@@ -318,11 +322,18 @@ vitest.config.mts          # Vitest configuration (Node env, @/* alias)
 
 ## Ready Lessons (demo backup)
 
-Six lessons are recorded with their drawings, questions and voice: two in Hindi, two in English, one each in Telugu and Tamil. Open them from **Ready lessons** on the first screen.
+Thirteen lessons are recorded with their drawings, questions and voice: three or four in each language, with maths in all of them. Open them from **Ready lessons** on the first screen.
 
-- They need no AI service. Judging the student's own words is still tried live, for up to 12 seconds, and a wrong idea gets a live drawing. If either is slow or fails, the recorded lesson carries on.
+- They need no AI service. The student picks the idea closest to theirs, and each common wrong idea has its own recorded drawing with a red correction step. A typed or spoken answer is still judged live.
+- `npx tsx scripts/record-lessons.mts <server> [ids]` adds only what is missing. `--new` records a lesson again from the start. Read the result before committing it: the model does make mistakes.
 - If a live lesson fails to start and the same doubt has been recorded, the recording opens by itself.
 - Asking the teacher, talking freely and "Now you teach me" always need the live services.
+
+---
+
+## On a phone, and without internet
+
+The app can be put on the home screen (`app/manifest.ts`, **Settings** in the header). `public/sw.js` keeps the page and any lesson that was opened. Once installed, all ready lessons in the student's language are kept too. New lessons need internet.
 
 ---
 
@@ -332,8 +343,9 @@ Six lessons are recorded with their drawings, questions and voice: two in Hindi,
 - **No accounts or data storage**: No database, no login, no name/age/photo collection. Uploaded pages and voice clips are processed strictly in memory and discarded after the request finishes.
 - **Session-only client state**: Non-audio lesson state is stored in browser `sessionStorage` and cleared on **New lesson** or **Try another topic**.
 - **Consent gate**: Voice recording requires checking the parent/guardian consent checkbox, shown on the first tap of the microphone, before the microphone opens. With **Talk freely** on, the microphone stays open, but sound leaves the device only when someone is heard talking.
-- **Upload hardening**: `/api/document` validates extension/MIME type, `10 MB` cap, and actual file magic bytes (`%PDF-`, JPEG, PNG, TIFF, WebP) before calling Sarvam, and uses `retries: 0` on job creation.
-- **Abuse guards**: All routes enforce per-IP in-memory rate limiting (`20 req/min` per route bucket, `90` for speech, HTTP `429`), and all `POST` routes reject cross-origin `Origin` headers (HTTP `403`).
+- **Upload hardening**: `/api/document` validates extension/MIME type, `4 MB` cap (the host refuses more than 4.5 MB; photos are made smaller in the browser first, `lib/photo.ts`), and actual file magic bytes (`%PDF-`, JPEG, PNG, TIFF, WebP) before calling Sarvam, and uses `retries: 0` on job creation.
+- **Abuse guards**: All routes enforce per-IP in-memory rate limiting (`60 req/min` per route bucket, `400` for speech, HTTP `429`), and all `POST` routes reject cross-origin `Origin` headers (HTTP `403`).
+- **Daily total**: all visitors together get `DAILY_AI_CALLS` (default `2500`) model calls and `DAILY_VOICE_CLIPS` (default `4000`) new voice clips a day, then a `DAY_LIMIT` reply that points to the ready lessons. The count lives in memory, so on Vercel it is per server instance: a brake, not an exact bill cap.
 - **Credit preservation**: Teacher voice defaults to **On** and has a switch in the header; Bulbul TTS normalizes whitespace and caches WAV responses (`100` entries server-side, `50` entries client-side); captions are kept short (`<= 180` chars on SVG, `<= 300` chars on TTS).
 
 ---

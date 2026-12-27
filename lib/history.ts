@@ -1,4 +1,5 @@
 import { LANGS, type LangCode } from "./langs";
+import type { Mix } from "./mix";
 import type { BoardStep, LessonPlan, Spots } from "./types";
 
 /** Lessons kept on this device, so a student can come back to a topic. Answers are never stored. */
@@ -12,6 +13,8 @@ export type PastLesson = {
   topic: string;
   classLevel: number;
   lang: LangCode;
+  /** Set when the student mixed languages. */
+  mix?: Mix;
   plan: LessonPlan;
   drawing: PastDrawing;
   recap: string | null;

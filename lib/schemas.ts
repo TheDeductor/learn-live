@@ -228,3 +228,35 @@ export const TEACHBACK_SCHEMA = {
     reply: { type: "string" },
   },
 } as const;
+
+export const EXAM_ASK_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["question", "points", "model"],
+  properties: {
+    question: { type: "string" },
+    points: { type: "array", minItems: 3, maxItems: 3, items: { type: "string" } },
+    model: { type: "string" },
+  },
+} as const;
+
+export const EXAM_MARK_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["points", "wrong_idea", "tip"],
+  properties: {
+    points: {
+      type: "array",
+      minItems: 3,
+      maxItems: 3,
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["student_words", "got", "note"],
+        properties: { student_words: { type: "string" }, got: { type: "boolean" }, note: { type: "string" } },
+      },
+    },
+    wrong_idea: { type: "string" },
+    tip: { type: "string" },
+  },
+} as const;

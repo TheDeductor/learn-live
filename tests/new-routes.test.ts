@@ -21,7 +21,7 @@ describe.each([["opener", opener], ["point", point], ["teachback", teachback]] a
   it("limits how often it can be called", async () => {
     mockFetch([]);
     const codes = [];
-    for (let i = 0; i < 22; i++) codes.push((await POST(post(base))).status);
+    for (let i = 0; i < 62; i++) codes.push((await POST(post(base))).status);
     expect(codes.at(-1)).toBe(429);
   });
 });

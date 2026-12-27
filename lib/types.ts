@@ -32,4 +32,8 @@ export type Spots = { tall: Spot[]; wide: Spot[] };
 /** The first words of a lesson, shown while the full plan is still being written. */
 export type Opener = { topic: string; school_topic: boolean; ask_first: string; /** A small drawing, or null. */ picture: string | null };
 
+/** A 3-mark question, with what each mark is for. */
+export type ExamQuestion = { question: string; points: string[]; model: string };
+export type ExamResult = { points: { text: string; got: boolean; note: string }[]; wrong_idea: string; tip: string };
+
 export type Teachback = { points: { text: string; covered: boolean }[]; wrong_idea: string; reply: string };

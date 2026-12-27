@@ -1,4 +1,4 @@
-export const DOC_MAX_BYTES = 10 * 1024 * 1024;
+export const DOC_MAX_BYTES = 4 * 1024 * 1024;
 export const DOC_MAX_CHARS = 3000;
 export const DOC_POLL_INTERVAL_MS = 3000;
 export const DOC_POLL_TIMEOUT_MS = 90_000;

@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { askInstall, installWay, watchInstall } from "@/lib/install";
+import type { ViewPrefs } from "@/lib/view";
 import type { Strings } from "@/lib/strings";
 import styles from "./SoundMenu.module.css";
 
@@ -10,7 +12,17 @@ export const DEFAULT_PREFS: SoundPrefs = { voice: true, slow: false, auto: false
 
 const ROWS: (keyof SoundPrefs)[] = ["voice", "slow", "auto", "effects"];
 
-export default function SoundMenu({ t, prefs, onChange }: { t: Strings; prefs: SoundPrefs; onChange: (next: SoundPrefs) => void }) {
+type Props = {
+  t: Strings;
+  prefs: SoundPrefs;
+  onChange: (next: SoundPrefs) => void;
+  view: ViewPrefs;
+  onView: (next: ViewPrefs) => void;
+};
+
+export default function SoundMenu({ t, prefs, onChange, view, onView }: Props) {
+  const install = useSyncExternalStore(watchInstall, installWay, () => null);
+  const [steps, setSteps] = useState(false);
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -40,7 +52,7 @@ export default function SoundMenu({ t, prefs, onChange }: { t: Strings; prefs: S
         type="button"
         className={prefs.voice ? `${styles.button} ${styles.on}` : styles.button}
         aria-expanded={open}
-        aria-label={`${t.sound}. ${prefs.voice ? t.voiceIsOn : t.voiceIsOff}`}
+        aria-label={`${t.settings}. ${t.sound}: ${prefs.voice ? t.voiceIsOn : t.voiceIsOff}`}
         onClick={() => setOpen(!open)}
       >
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -53,10 +65,11 @@ export default function SoundMenu({ t, prefs, onChange }: { t: Strings; prefs: S
             strokeLinecap="round"
           />
         </svg>
-        <span className={styles.word}>{t.sound}</span>
+        <span className={styles.word}>{t.settings}</span>
       </button>
       {open && (
-        <div className={styles.menu} role="group" aria-label={t.soundSettings}>
+        <div className={styles.menu} role="group" aria-label={t.settings}>
+          <h2 className={styles.head}>{t.sound}</h2>
           {ROWS.map((key) => (
             <label key={key} className={styles.row}>
               <span>
@@ -72,6 +85,24 @@ export default function SoundMenu({ t, prefs, onChange }: { t: Strings; prefs: S
               />
             </label>
           ))}
+          <h2 className={styles.head}>{t.readingRows}</h2>
+          {(["large", "contrast"] as const).map((key) => (
+            <label key={key} className={styles.row}>
+              <span>
+                <strong>{t.viewRows[key][0]}</strong>
+                <span className={styles.hint}>{t.viewRows[key][1]}</span>
+              </span>
+              <input type="checkbox" role="switch" checked={view[key]} onChange={(e) => onView({ ...view, [key]: e.target.checked })} />
+            </label>
+          ))}
+          {install && (
+            <>
+              <button type="button" className={styles.install} onClick={() => (install === "ask" ? void askInstall() : setSteps(true))}>
+                {t.installApp}
+              </button>
+              {steps && <p className={styles.hint} role="status">{t.installHow}</p>}
+            </>
+          )}
         </div>
       )}
     </div>

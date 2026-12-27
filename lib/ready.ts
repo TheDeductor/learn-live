@@ -20,6 +20,10 @@ export type ReadyLesson = {
   drawing: Extract<PastDrawing, { kind: "svg" }>;
   points: PointQuestion[];
   quiz: CheckQuestion[];
+  /** What a student who already understands would say. */
+  rightIdea: string;
+  /** For each wrong idea in the plan, the drawing that corrects it. */
+  fixes: Record<string, { drawing: ReadyLesson["drawing"]; points: PointQuestion[] }>;
   recap: string;
   /** Spoken text to the file that says it. */
   clips: Record<string, string>;
@@ -30,10 +34,17 @@ export type ReadyNote = { id: string; lang: LangCode; classLevel: number; subjec
 export const READY: ReadyNote[] = [
   { id: "hi-photosynthesis", lang: "hi-IN", classLevel: 7, subject: "science", art: "leaf", topic: "प्रकाश संश्लेषण कैसे होता है?" },
   { id: "hi-rain", lang: "hi-IN", classLevel: 4, subject: "world", art: "rain", topic: "बारिश कैसे होती है?" },
+  { id: "hi-fractions", lang: "hi-IN", classLevel: 5, subject: "maths", art: "fraction", topic: "1/2 + 1/4 कितना होता है?" },
   { id: "en-bulb", lang: "en-IN", classLevel: 7, subject: "science", art: "bulb", topic: "How does a bulb light up?" },
+  { id: "en-slope", lang: "en-IN", classLevel: 10, subject: "maths", art: "slope", topic: "What does the slope of a line tell us?" },
   { id: "en-heart", lang: "en-IN", classLevel: 9, subject: "biology", art: "heart", topic: "Why does blood pass through the heart twice?" },
+  { id: "en-fractions", lang: "en-IN", classLevel: 5, subject: "maths", art: "fraction", topic: "What is 1/2 + 1/4?" },
   { id: "te-rain", lang: "te-IN", classLevel: 4, subject: "world", art: "rain", topic: "వర్షం ఎలా పడుతుంది?" },
+  { id: "te-fractions", lang: "te-IN", classLevel: 5, subject: "maths", art: "fraction", topic: "1/2 + 1/4 ఎంత?" },
+  { id: "te-photosynthesis", lang: "te-IN", classLevel: 7, subject: "science", art: "leaf", topic: "కిరణజన్య సంయోగక్రియ ఎలా జరుగుతుంది?" },
   { id: "ta-photosynthesis", lang: "ta-IN", classLevel: 7, subject: "science", art: "leaf", topic: "ஒளிச்சேர்க்கை எப்படி நடக்கிறது?" },
+  { id: "ta-fractions", lang: "ta-IN", classLevel: 5, subject: "maths", art: "fraction", topic: "1/2 + 1/4 எவ்வளவு?" },
+  { id: "ta-rain", lang: "ta-IN", classLevel: 4, subject: "world", art: "rain", topic: "மழை எப்படி பெய்கிறது?" },
 ];
 
 export const readyFor = (topic: string, lang: LangCode) => READY.find((r) => r.lang === lang && r.topic === topic.trim());
@@ -45,6 +56,17 @@ export function questionAloud(q: CheckQuestion | undefined, classLevel: number):
   return classLevel <= 5 && full.length <= 300 ? full : q.question;
 }
 
+export type Idea = { text: string; mistake: string | null };
+
+/** Ideas a student can pick instead of writing: the common wrong ones, with the right one among them. */
+export function ideasOf(l: Pick<ReadyLesson, "plan" | "rightIdea" | "fixes" | "topic">): Idea[] {
+  const wrong: Idea[] = l.plan.common_misconceptions.filter((m) => l.fixes?.[m.id]).map((m) => ({ text: m.desc, mistake: m.id }));
+  if (!wrong.length || !l.rightIdea) return [];
+  // Not always in the same place, but the same for each lesson.
+  wrong.splice(l.topic.length % (wrong.length + 1), 0, { text: l.rightIdea, mistake: null });
+  return wrong;
+}
+
 /** What the teacher says about a mark on the board. */
 export const missLine = (lang: LangCode, label: string) => STRINGS[lang].showMiss(label);
 export const toldLine = (lang: LangCode, why: string) => `${STRINGS[lang].showTold} ${why}`;
@@ -52,12 +74,14 @@ export const toldLine = (lang: LangCode, why: string) => `${STRINGS[lang].showTo
 /** Every line the teacher can say in a recorded lesson. */
 export function linesToRecord(l: Omit<ReadyLesson, "clips">): string[] {
   const t = STRINGS[l.lang];
-  const spots: Spot[] = l.drawing.spots?.tall ?? [];
+  const boards = [l, ...Object.values(l.fixes ?? {})];
   const lines = [
     l.plan.ask_first,
-    ...l.drawing.steps.map((s) => s.caption),
-    ...l.points.flatMap((p) => [p.question, p.why, toldLine(l.lang, p.why)]),
-    ...(l.points.length ? [...spots.map((s) => missLine(l.lang, s.label)), t.showNothing, t.showMany] : []),
+    ...boards.flatMap(({ drawing, points }) => [
+      ...drawing.steps.map((s) => s.caption),
+      ...points.flatMap((p) => [p.question, p.why, toldLine(l.lang, p.why)]),
+      ...(points.length ? [...(drawing.spots?.tall ?? []).map((s: Spot) => missLine(l.lang, s.label)), t.showNothing, t.showMany] : []),
+    ]),
     questionAloud(l.plan.check, l.classLevel),
     l.plan.check.why,
     t.tryAgainAloud,

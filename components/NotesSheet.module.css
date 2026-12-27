@@ -1,0 +1,92 @@
+.sheet {
+  width: min(680px, calc(100vw - 24px));
+  max-width: none;
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid var(--ink);
+  border-radius: 18px 12px 20px 13px / 13px 19px 12px 18px;
+  background: var(--wall);
+  color: var(--ink);
+  box-shadow: 0 5px 0 var(--ink);
+}
+
+.sheet::backdrop {
+  background: rgb(28 39 51 / 0.55);
+}
+
+.inside {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-height: calc(100dvh - 28px);
+  padding: var(--space-4) var(--space-5) var(--space-5);
+}
+
+.inside h2 {
+  margin: 0;
+  font-size: var(--t-xl);
+}
+
+.preview {
+  flex: 1;
+  min-height: 160px;
+  overflow-y: auto;
+  border-radius: 4px;
+}
+
+.preview img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.actions a {
+  text-decoration: none;
+}
+
+.paper {
+  display: none;
+}
+
+@media (max-width: 560px) {
+  .inside {
+    padding: var(--space-3);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sheet[open] {
+    animation: pinned 260ms var(--ease);
+  }
+
+  @keyframes pinned {
+    from {
+      transform: translateY(18px) rotate(-0.8deg);
+      opacity: 0;
+    }
+  }
+}
+
+/* With a picture ready, paper shows only that. */
+@media print {
+  :global(body:has(> [data-paper]) > :not([data-paper])) {
+    display: none !important;
+  }
+
+  .paper {
+    display: block;
+    width: 100%;
+    max-height: 100vh;
+    object-fit: contain;
+    object-position: top;
+  }
+}

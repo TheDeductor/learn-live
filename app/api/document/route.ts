@@ -36,7 +36,7 @@ export async function POST(req: Request) {
       return badInput("Uploaded file is empty.");
     }
     if (file.size > DOC_MAX_BYTES) {
-      return badInput("File is too large (max 10 MB).");
+      return badInput("File is too large (max 4 MB).");
     }
     if (!isAllowedDocumentFile(file)) {
       return badInput("Unsupported file type. Upload a PDF, JPG, PNG, TIFF, or WebP page.");
@@ -98,7 +98,7 @@ export async function POST(req: Request) {
 }
 
 export async function GET(req: Request) {
-  const blocked = guardRequest(req, "document-get");
+  const blocked = guardRequest(req, "document-get", { free: true, max: 300 });
   if (blocked) return blocked;
 
   try {

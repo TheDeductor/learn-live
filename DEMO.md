@@ -14,7 +14,7 @@ Live app: https://learn-live-one.vercel.app
 |---|---|---|
 | 0:00 | First screen | "Students often know the wrong thing, and a video cannot notice that. This teacher asks first, finds the wrong idea, and fixes it on a whiteboard." |
 | 0:15 | **Ready lessons**, then "How does a bulb light up?" | "It starts by asking what I already think." |
-| 0:25 | Type: *The bulb uses up the current, so nothing goes back to the cell.* Send | "This is a very common mistake. Sarvam Prism works out which wrong idea I have." |
+| 0:25 | Type: *The bulb uses up the current, so nothing goes back to the cell.* Send. If the internet is slow, tap the same idea in the list instead: it is recorded. | "This is a very common mistake. Sarvam Prism works out which wrong idea I have." |
 | 0:35 | Let step 1 play, turn on **Talk freely**, press Next | "The drawing is made for my mistake. Red is the step that fixes it." |
 | 0:55 | Interrupt out loud: *Can the bulb glow with only one wire?* | Stay quiet while the teacher answers. "I just spoke. It stopped, answered, and went back to the step." |
 | 1:25 | Next, to the red step | Let the teacher speak. |
@@ -23,12 +23,20 @@ Live app: https://learn-live-one.vercel.app
 | 2:15 | **Now you teach me**: explain it in two sentences | "The best test is teaching it back. It tells me what I left out." |
 | 2:45 | **New lesson**, then tap हिंदी, తెలుగు, தமிழ் | "All of it works in four languages, for Class 1 to 12, using six Sarvam products." |
 
+## If there is time, or someone asks
+- **Notes picture:** after the check question, "Save or share my notes".
+- **Same idea through cricket:** tap Cricket on the result screen (about 5 to 15 seconds).
+- **Exam practice:** Class 9 and above, "Write a 3-mark answer".
+- **Mixed language:** type *Bijli kaise banti hai?*
+- **The teacher's clothes:** change the subject or class on the first screen.
+
 ## If something goes wrong
-- **Slow or no internet AI:** the ready lesson carries on by itself after 12 seconds. Skip "Talk freely" and "Now you teach me".
+- **Slow or no internet AI:** tap an idea from the list, and the whole lesson plays from recordings. Skip "Talk freely" and "Now you teach me".
 - **The microphone does not work:** press "Ask about this step" and type.
 - **The app does not open:** play the backup video.
 
 ## Likely questions
-- **Is the drawing a stored picture?** The model describes a scene; our code places it, checks it and draws it. Ready lessons are recorded, but fixing a wrong idea is drawn live.
+- **Is the drawing a stored picture?** The model describes a scene; our code places it, checks it and draws it. Ready lessons are recorded, with a drawing for each common wrong idea. Every other lesson is drawn live.
 - **What if the AI is wrong?** Quiz and "show me" questions are answered a second time without seeing the marked answer, and dropped if the two disagree. Facts can still be wrong sometimes.
+- **Where is each Sarvam product used?** Open **How it works** at the foot of the page.
 - **What do you store?** No accounts and no database. Past lessons stay on the student's own device.

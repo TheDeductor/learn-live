@@ -1,6 +1,7 @@
 import { normalizeClassLevel } from "@/lib/bands";
 import { guardRequest } from "@/lib/guard";
 import { isLangCode, LANG_CODES } from "@/lib/langs";
+import { inStyle, styleFrom } from "@/lib/mix";
 import { chatJson } from "@/lib/model";
 import { mixOptions, normalizePlan, normalizeQuiz, parseJsonObject } from "@/lib/plan";
 import { QUIZ_SOLVE_PROMPT, quizSystemPrompt } from "@/lib/prompts";
@@ -62,7 +63,7 @@ export async function POST(req: Request) {
     for (let attempt = 0; attempt < 2; attempt++) {
       const payload = await chatJson(
         [
-          { role: "system", content: quizSystemPrompt(classLevel, b.lang, plan.subject) },
+          { role: "system", content: inStyle(quizSystemPrompt(classLevel, b.lang, plan.subject), b.lang, styleFrom(b.style, b.lang)) },
           {
             role: "user",
             content: JSON.stringify({

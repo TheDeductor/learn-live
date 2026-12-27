@@ -2,6 +2,7 @@ import { readLessonBody } from "@/lib/body";
 import { guardRequest } from "@/lib/guard";
 import { strayEnglish } from "@/lib/langs";
 import { pictureSvg } from "@/lib/layout";
+import { inStyle, styleFrom } from "@/lib/mix";
 import { chatJson } from "@/lib/model";
 import { iconFor } from "@/lib/pictures";
 import { parseJsonObject } from "@/lib/plan";
@@ -25,11 +26,12 @@ export async function POST(req: Request) {
     const { b, classLevel, lang } = read;
     const input = typeof b.input === "string" ? b.input.trim() : "";
     if (input.length < 2 || input.length > 4000) return badInput("Topic must be 2 to 4000 characters.");
+    const style = styleFrom(b.style, lang);
     const subject = isSubject(b.subject) ? fitSubject(b.subject, classLevel) : null;
 
     const payload = await chatJson(
       [
-        { role: "system", content: openerSystemPrompt(classLevel, lang, subject) },
+        { role: "system", content: inStyle(openerSystemPrompt(classLevel, lang, subject), lang, style) },
         { role: "user", content: input },
       ],
       "lesson_opener",
@@ -42,7 +44,7 @@ export async function POST(req: Request) {
     const raw = parseJsonObject(firstMessageContent(payload));
     const topic = line(raw?.topic, 160);
     const ask_first = line(raw?.ask_first, 300);
-    const englishFine = subject === "english" || subject === "computer";
+    const englishFine = style || subject === "english" || subject === "computer";
     if (!raw || !topic || !ask_first || (!englishFine && strayEnglish([topic, ask_first], lang).length)) {
       // The full plan is on its way and brings its own question.
       throw new SarvamError("UPSTREAM", "No opening question this time.", { status: 502 });
