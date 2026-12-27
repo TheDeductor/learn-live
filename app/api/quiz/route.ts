@@ -82,7 +82,7 @@ export async function POST(req: Request) {
         deadlineAt,
       );
       // Mixed before the blind solve, so a habit of picking one position cannot make both agree.
-      const questions = normalizeQuiz(parseJsonObject(firstMessageContent(payload))).map((q) => mixOptions(q));
+      const questions = normalizeQuiz(parseJsonObject(firstMessageContent(payload)), [plan.check.question, ...asked]).map((q) => mixOptions(q));
       if (questions.length < MIN_QUESTIONS) continue;
       const checked = await agreed(questions, deadlineAt);
       if (checked.length >= MIN_QUESTIONS) return Response.json({ questions: checked.slice(0, QUIZ_LENGTH) });

@@ -1,16 +1,18 @@
 "use client";
 
 import { useEffect, useRef, useSyncExternalStore } from "react";
+import { readMark, type Dot, type Mark, type Spot } from "@/lib/point";
 import type { LangCode } from "@/lib/langs";
 import { STRINGS } from "@/lib/strings";
-import type { BoardStep } from "@/lib/types";
+import type { BoardStep, Spots } from "@/lib/types";
 import { labelsForWord } from "@/lib/voice";
 import Handwriting from "./Handwriting";
+import { wobble } from "@/lib/wobble";
 import { inkify, playInk } from "./ink";
 import styles from "./Board.module.css";
 
 export type BoardDrawing =
-  | { kind: "svg"; svg: string; wide?: string; steps: BoardStep[] }
+  | { kind: "svg"; svg: string; wide?: string; steps: BoardStep[]; spots?: Spots }
   | { kind: "text"; captions: string[] };
 
 type Props = {
@@ -23,7 +25,94 @@ type Props = {
   plain?: boolean;
   /** Change this to draw the current step again. */
   replay?: number;
+  /** Written under the drawing in place of the step's caption. */
+  line?: string;
+  /** The words are beside the board now, so a small screen gives their room to the drawing. */
+  quiet?: boolean;
+  /** Set while the student marks the board. */
+  pointing?: Pointing;
 };
+
+export type Pointing = {
+  /** A new question gets a clean board. */
+  round: string;
+  /** False once the question is settled. */
+  open: boolean;
+  /** Part the teacher rings, when the student has not found it. */
+  ring: string | null;
+  onMark: (mark: Mark) => void;
+};
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+function overlay(root: SVGSVGElement, name: string, className: string): SVGGElement {
+  root.querySelector(`:scope > [data-overlay="${name}"]`)?.remove();
+  const g = document.createElementNS(SVG_NS, "g");
+  g.setAttribute("data-overlay", name);
+  g.setAttribute("class", className);
+  root.append(g);
+  return g;
+}
+
+/** Lets the student draw on the board. Each new stroke replaces the last one. */
+function studentPen(root: SVGSVGElement, surface: HTMLElement, spots: Spot[], onMark: (mark: Mark) => void) {
+  let dots: Dot[] = [];
+  let path: SVGPathElement | null = null;
+  let pointer = -1;
+
+  const at = (e: PointerEvent): Dot | null => {
+    const matrix = root.getScreenCTM();
+    if (!matrix) return null;
+    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(matrix.inverse());
+    return [p.x, p.y];
+  };
+  const down = (e: PointerEvent) => {
+    if (pointer !== -1 || e.button !== 0) return;
+    const dot = at(e);
+    if (!dot) return;
+    e.preventDefault();
+    pointer = e.pointerId;
+    surface.setPointerCapture(pointer);
+    dots = [dot];
+    path = document.createElementNS(SVG_NS, "path");
+    overlay(root, "student", styles.studentInk).append(path);
+    path.setAttribute("d", `M ${dot[0]} ${dot[1]} l 0.01 0`);
+  };
+  const move = (e: PointerEvent) => {
+    if (e.pointerId !== pointer || !path) return;
+    for (const one of e.getCoalescedEvents?.().length ? e.getCoalescedEvents() : [e]) {
+      const dot = at(one);
+      const last = dots[dots.length - 1];
+      if (dot && Math.hypot(dot[0] - last[0], dot[1] - last[1]) > 1.2) dots.push(dot);
+    }
+    // Curves through the middle of each pair of dots, so a quick stroke is still round.
+    const n = (v: number) => v.toFixed(1);
+    path.setAttribute(
+      "d",
+      dots.reduce((d, p, i) => {
+        if (!i) return `M ${n(p[0])} ${n(p[1])}`;
+        const q = dots[i - 1];
+        return `${d} Q ${n(q[0])} ${n(q[1])} ${n((p[0] + q[0]) / 2)} ${n((p[1] + q[1]) / 2)}`;
+      }, "") + (dots.length === 1 ? " l 0.01 0" : ""),
+    );
+  };
+  const up = (e: PointerEvent) => {
+    if (e.pointerId !== pointer) return;
+    pointer = -1;
+    if (e.type === "pointercancel") path?.remove();
+    else onMark(readMark(dots, spots));
+  };
+  surface.addEventListener("pointerdown", down);
+  surface.addEventListener("pointermove", move);
+  surface.addEventListener("pointerup", up);
+  surface.addEventListener("pointercancel", up);
+  return () => {
+    surface.removeEventListener("pointerdown", down);
+    surface.removeEventListener("pointermove", move);
+    surface.removeEventListener("pointerup", up);
+    surface.removeEventListener("pointercancel", up);
+  };
+}
 
 const WIDE_BOARD = "(min-width: 901px)";
 function watchWidth(changed: () => void) {
@@ -127,7 +216,7 @@ function fillBoard(root: SVGSVGElement) {
  * collides with a later visible step is automatically hidden so layers never
  * stack into unreadable overlap.
  */
-export default function Board({ drawing, step, lang = "en-IN", now = null, plain = false, replay = 0 }: Props) {
+export default function Board({ drawing, step, lang = "en-IN", now = null, plain = false, replay = 0, line, quiet = false, pointing }: Props) {
   const pageRef = useRef<HTMLDivElement>(null);
   const roomy = useSyncExternalStore(watchWidth, () => window.matchMedia(WIDE_BOARD).matches, () => false);
   const wide = roomy && drawing.kind === "svg" && Boolean(drawing.wide);
@@ -220,6 +309,45 @@ export default function Board({ drawing, step, lang = "en-IN", now = null, plain
     };
   }, [drawing, step, now, wide]);
 
+  const spots = drawing.kind === "svg" ? drawing.spots?.[wide ? "wide" : "tall"] : undefined;
+  const { round, open = false, ring = null, onMark } = pointing ?? {};
+  const onMarkRef = useRef(onMark);
+  useEffect(() => {
+    onMarkRef.current = onMark;
+  });
+
+  useEffect(() => {
+    const surface = pageRef.current?.parentElement;
+    const root = pageRef.current?.querySelector("svg");
+    if (!surface || !root || !spots || !open) return;
+    return studentPen(root, surface, spots, (mark) => onMarkRef.current?.(mark));
+  }, [spots, open, round]);
+
+  // The student's marks leave the board with their question.
+  useEffect(() => {
+    const page = pageRef.current;
+    return () => page?.querySelectorAll("[data-overlay]").forEach((el) => el.remove());
+  }, [round, wide]);
+
+  useEffect(() => {
+    const root = pageRef.current?.querySelector("svg");
+    const box = spots?.find((s) => s.id === ring)?.boxes[0];
+    if (!root || !box) return;
+    root.querySelector(':scope > [data-overlay="student"]')?.remove();
+    const g = overlay(root, "teacher", styles.teacherInk);
+    const [cx, cy, rx, ry] = [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2, (box[2] - box[0]) / 2 + 7, (box[3] - box[1]) / 2 + 6];
+    // Once round and a little further, as a hand does.
+    const turn = Array.from({ length: 27 }, (_, i) => {
+      const a = -2.2 + (i / 24) * Math.PI * 2;
+      const grow = 1 + i * 0.002;
+      return `${i ? "L" : "M"} ${(cx + Math.cos(a) * rx * grow).toFixed(1)} ${(cy + Math.sin(a) * ry * grow).toFixed(1)}`;
+    });
+    const path = document.createElementNS(SVG_NS, "path");
+    path.setAttribute("d", wobble(turn.join(" ")));
+    g.append(path);
+    return playInk(root, g);
+  }, [spots, ring]);
+
   if (drawing.kind === "text") {
     const total = drawing.captions.length;
     const caption = drawing.captions[Math.min(Math.max(step, 1), total) - 1] ?? "";
@@ -237,10 +365,11 @@ export default function Board({ drawing, step, lang = "en-IN", now = null, plain
 
   const total = drawing.steps.length;
   const current = drawing.steps[Math.min(Math.max(step, 1), total) - 1];
+  const words = line ?? current?.caption ?? "";
 
   return (
     <div className={styles.wrap}>
-      <div className={styles.surface}>
+      <div className={open ? `${styles.surface} ${styles.surfaceOpen}` : styles.surface}>
         <div
           ref={pageRef}
           className={plain ? `${styles.canvas} ${styles.plain}` : styles.canvas}
@@ -248,10 +377,11 @@ export default function Board({ drawing, step, lang = "en-IN", now = null, plain
         />
       </div>
       <div
-        className={current?.fix ? `${styles.captionBar} ${styles.captionFix}` : styles.captionBar}
+        className={current?.fix && line === undefined ? `${styles.captionBar} ${styles.captionFix}` : styles.captionBar}
+        data-quiet={quiet || undefined}
         aria-live="polite"
       >
-        <p className={styles.caption}><Handwriting text={current?.caption ?? ""} now={now} /></p>
+        <p className={styles.caption}><Handwriting text={words} now={now} /></p>
       </div>
     </div>
   );

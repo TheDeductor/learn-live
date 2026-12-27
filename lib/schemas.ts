@@ -171,5 +171,60 @@ export const QUIZ_SOLVE_SCHEMA = {
   type: "object",
   additionalProperties: false,
   required: ["answers"],
-  properties: { answers: { type: "array", items: { type: "integer", minimum: -1, maximum: 3 }, minItems: 1, maxItems: 4 } },
+  properties: { answers: { type: "array", items: { type: "integer", minimum: -1, maximum: 8 }, minItems: 1, maxItems: 4 } },
+} as const;
+
+/** The first words of a lesson, while the full plan is still being written. */
+export const OPENER_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["topic", "school_topic", "ask_first", "picture"],
+  properties: {
+    topic: { type: "string" },
+    school_topic: { type: "boolean" },
+    ask_first: { type: "string" },
+    picture: { type: "array", items: { type: "string" }, minItems: 1, maxItems: 4 },
+  },
+} as const;
+
+/** "Show me on the board" questions. `why` comes first, so the model reasons before it picks. */
+export const POINT_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["questions"],
+  properties: {
+    questions: {
+      type: "array",
+      minItems: 2,
+      maxItems: 3,
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["question", "why", "part"],
+        properties: { question: { type: "string" }, why: { type: "string" }, part: { type: "integer", minimum: 0, maximum: 8 } },
+      },
+    },
+  },
+} as const;
+
+/** How well the student explained the idea back. One entry per key point, in order. */
+export const TEACHBACK_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["points", "wrong_idea", "reply"],
+  properties: {
+    points: {
+      type: "array",
+      minItems: 1,
+      maxItems: 5,
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["student_words", "covered"],
+        properties: { student_words: { type: "string" }, covered: { type: "boolean" } },
+      },
+    },
+    wrong_idea: { type: "string" },
+    reply: { type: "string" },
+  },
 } as const;

@@ -17,6 +17,7 @@ Built for the **Sarvam Year-End Hackathon** (*Learn a New Skill* track). See [DE
 - [Project Structure](#project-structure)
 - [Getting Started](#getting-started)
 - [Scripts & Testing](#scripts--testing)
+- [Ready Lessons (demo backup)](#ready-lessons-demo-backup)
 - [Security, Privacy & Cost Controls](#security-privacy--cost-controls)
 - [Deployment (Vercel)](#deployment-vercel)
 - [Estimated Cost per Lesson](#estimated-cost-per-lesson)
@@ -28,7 +29,7 @@ Built for the **Sarvam Year-End Hackathon** (*Learn a New Skill* track). See [DE
 
 1. Student picks **Class 1–12** (default `7`) and **Language** (`hi-IN` default, `te-IN`, `ta-IN`, `en-IN`).
 2. Student enters a topic or doubt by typing, speaking (**Saaras v4**), pasting text, or uploading a PDF/photo textbook page (**Document AI**).
-3. **DeepSeek V4.1 Flash 1214** creates a fast structured lesson plan and asks *"What do you already know?"* (or kindly refuses non-school topics).
+3. A small, quick call (`/api/opener`) puts the topic, a picture and the teacher's first question on the board in about 2 seconds. Meanwhile **DeepSeek V4.1 Flash 1214** writes the full lesson plan (or kindly refuses non-school topics). An answer sent early waits for the plan.
 4. Student explains their current idea by text or voice (editable transcript before sending).
 5. **Sarvam Prism** judges the explanation as `correct`, `partial`, `misconception`, or `unclear` using calibrated probability thresholds.
    - If `unclear`, **Sarvam 105B** asks **1** short probing question before teaching gently without inventing a mistake.
@@ -36,10 +37,13 @@ Built for the **Sarvam Year-End Hackathon** (*Learn a New Skill* track). See [DE
 6. **DeepSeek V4.1 Flash 1214** describes the drawing as a scene (things, links, steps) and our layout code places it on the board. If the scene is unusable, the model draws raw SVG instead (1 automatic retry), then text captions.
 7. The `<Board>` player steps through the drawing; **Bulbul v4-flash** speaks the question, every step, the check and the recap, and the spoken word is highlighted. The Voice switch turns it off.
 8. The student can **ask the teacher** about any step, then learn the same topic **simpler or deeper** (3 classes down or up), and **print the notes**.
-9. A check question tests understanding, and a **practice quiz** (`/api/quiz`) follows. The model solves every quiz question a second time without seeing the marked answer; questions where the two disagree are dropped.
+   With **Talk freely** on, they just speak: the teacher stops, answers aloud and goes back to the step (`lib/gate.ts`, `components/useHandsFree.ts`).
+9. **Show me on the board** (`/api/point`): the student rings, taps or draws an arrow to a part of the drawing. Our code knows where each part is, so no AI judges the mark (`lib/point.ts`). After two misses the teacher rings it. Each question must pass a second, blind answer.
+10. A check question tests understanding, and a **practice quiz** (`/api/quiz`) follows. The model solves every quiz question a second time without seeing the marked answer; questions where the two disagree are dropped.
    - Wrong answer: shows **"Not quite."** without revealing the explanation (`why`), letting the student revisit the board (jumping straight to the red fix step when present) and retry.
    - Correct answer: shows **"Yes, that's right!"**, reveals `why`, and requests a 2-line recap from **Sarvam 105B**.
-10. The **Sarvam AI used in this lesson** strip at the foot of the page lights up each of the six Sarvam products only after a real reply is received (a degraded Prism fallback does **not** light the Prism tag).
+11. **Now you teach me** (`/api/teachback`): the student explains the idea back. The teacher says which key points came through, what to add, and corrects a wrong idea.
+12. The **Sarvam AI used in this lesson** strip at the foot of the page lights up each of the six Sarvam products only after a real reply is received (a degraded Prism fallback does **not** light the Prism tag).
 
 ---
 
@@ -87,7 +91,7 @@ All upstream calls run **server-side only** via `https://api.sarvam.ai` using th
 | `ta-IN` | தமிழ் | Tamil | `Kavivanar` | `meenakshi_ta_narration` |
 | `en-IN` | English | Latin | `Kalam` | `aparna_en_edtech` |
 
-UI chrome stays in simple classroom English; teacher plans, board captions, chat replies, and localized drawing-fallback headings follow the selected language.
+The whole app follows the chosen language: its own words (`lib/strings.ts`), errors, dates, and everything the AI writes.
 
 ---
 
@@ -106,12 +110,15 @@ flowchart TD
   Drawing -->|"valid SVG or text fallback"| Board["board: Step player + optional Bulbul TTS"]
   Drawing -->|"upstream error"| DrawFailed["drawFailed: Draw again"]
   DrawFailed --> Drawing
-  Board -->|"Last step -> Check question"| Check["check: MCQ"]
+  Board -->|"Last step"| Show["show: ring a part on the board"]
+  Show --> Check["check: MCQ"]
+  Board -->|"no pointing questions"| Check
   Check -->|"wrong"| WrongDone["done: Not quite (why hidden, review or retry)"]
   WrongDone --> Board
   WrongDone --> Check
   Check -->|"correct"| RightDone["done: Yes + why + POST /api/chat (105B recap)"]
   Notice -->|"Change topic (keeps topic & page)"| Start
+  RightDone -->|"Now you teach me"| Teach["teach: POST /api/teachback"]
   RightDone -->|"Try another topic"| Start
 ```
 
@@ -131,6 +138,9 @@ All routes apply `guardRequest()` (`20 req/min` per IP+bucket, `90` for speech, 
 | `/api/judge` | `POST` | `60s` | `deadlineAt +56s`; `retries: 2`, `timeoutMs: 17s` | `{ classLevel, lang, plan, studentAnswer }` (`1–2000` chars) | `{ verdict, misconceptionId, confidence, probabilities, degraded? }` (returns `unclear` + `degraded: true` on Prism outage; still surfaces `MISSING_KEY` / `NO_CREDITS`) |
 | `/api/chat` | `POST` | `30s` | `deadlineAt +27s`; `retries: 1`, `timeoutMs: 12.5s` | `{ classLevel, lang, plan?, messages }` (`1–8` `user`/`assistant` msgs, max `2000` each / `4000` total) | `{ reply }` |
 | `/api/quiz` | `POST` | `60s` | `deadlineAt +54s`; up to 2 rounds of write + blind solve | `{ classLevel, lang, plan, asked? }` | `{ questions }` (2 or 3) |
+| `/api/opener` | `POST` | `20s` | `9s`, no second round: the plan has its own question | `{ classLevel, lang, subject?, input }` | `{ topic, school_topic, ask_first, picture }` |
+| `/api/point` | `POST` | `45s` | `deadlineAt +40s`; write + blind answer | `{ classLevel, lang, plan, parts: [{ id, label }], captions }` | `{ questions: [{ question, why, answer }] }` (0 to 2; `answer` is a part id) |
+| `/api/teachback` | `POST` | `45s` | `deadlineAt +42s`; up to 2 rounds | `{ classLevel, lang, plan, explanation }` (`1–2000` chars) | `{ points: [{ text, covered }], wrong_idea, reply }` |
 | `/api/speech/stt` | `POST` | `30s` | `deadlineAt +27s`; `retries: 1`, `timeoutMs: 12.5s` | `multipart/form-data`: `audio` (or `file`, max `10 MB`), optional `lang` (`auto` or supported code), `durationSeconds` (`<= 30`), `keyterms` (JSON array, repeated, or comma-separated) | `{ transcript, languageCode }` |
 | `/api/speech/tts` | `POST` | `30s` | `deadlineAt +27s`; `retries: 1`, `timeoutMs: 12.5s` | `{ text, lang, speaker?, pace? }` (`text <= 300` chars after whitespace collapse; `speaker` must be one of the 4 verified personas; `pace` `0.5–2`) | `{ audioBase64, mime: "audio/wav", cached }` |
 | `/api/document` | `POST` | `30s` | `retries: 0`, `timeoutMs: 25s` (no retry on billable job creation) | `multipart/form-data`: `file` (PDF/JPG/PNG/TIFF/WebP, max `10 MB`, magic-byte verified), optional `lang` (supported code or `indic`), `contentType` (`printed` / `handwritten` / `mixed`) | `{ jobId, status: "pending" }` |
@@ -184,6 +194,9 @@ app/
     document/route.ts      # Document AI upload (POST) & polling (GET)
     judge/route.ts         # Sarvam Prism verdict endpoint
     lesson/route.ts        # DeepSeek plan & SVG draw endpoint
+    opener/route.ts        # Quick first question and picture
+    point/route.ts         # "Show me on the board" questions
+    teachback/route.ts     # Checks the student's own explanation
     speech/
       stt/route.ts         # Saaras v4 transcription endpoint
       tts/route.ts         # Bulbul v4-flash synthesis & cache endpoint
@@ -221,7 +234,13 @@ lib/
   sounds.ts                # Short classroom sounds, made in the browser
   history.ts               # Past lessons kept on this device
   examples.ts              # Starter doubts per class band and language
+  point.ts                 # Reads a ring, tap or arrow on the board
+  gate.ts                  # Hears when the student starts and stops talking
+  ready.ts                 # Lessons recorded in advance
+  body.ts                  # Shared request checks
+public/ready/              # The recorded lessons and their voice clips
 scripts/
+  record-lessons.mts       # Records the ready lessons
   smoke.mjs                # Live smoke test across all 6 Sarvam products
 tests/
   bands.test.ts
@@ -287,10 +306,21 @@ vitest.config.mts          # Vitest configuration (Node env, @/* alias)
 | `npm run start` | Serves the production build |
 | `npm run lint` | Runs ESLint (`eslint-config-next`) |
 | `npm run typecheck` | Runs `tsc --noEmit` |
-| `npm test` | Runs Vitest unit tests (`tests/**/*.test.ts`, 122 tests across 12 files) |
+| `npm test` | Runs Vitest unit tests (`tests/**/*.test.ts`) |
 | `npm run test:watch` | Runs Vitest in watch mode |
+| `npx tsx scripts/record-lessons.mts [server] [ids]` | Records the ready lessons again (needs the app running and `ffmpeg`; uses billable calls). Read them before committing, then restart `npm run start` |
 | `npm run smoke` | Live smoke test against all 6 Sarvam products (uses small billable calls) |
 | `npm run smoke -- deepseek prism` | Run selected smoke checks (`docai`, `deepseek`, `sarvam105b`, `saaras`, `bulbul`, `prism`) |
+
+---
+
+## Ready Lessons (demo backup)
+
+Six lessons are recorded with their drawings, questions and voice: two in Hindi, two in English, one each in Telugu and Tamil. Open them from **Ready lessons** on the first screen.
+
+- They need no AI service. Judging the student's own words is still tried live, for up to 12 seconds, and a wrong idea gets a live drawing. If either is slow or fails, the recorded lesson carries on.
+- If a live lesson fails to start and the same doubt has been recorded, the recording opens by itself.
+- Asking the teacher, talking freely and "Now you teach me" always need the live services.
 
 ---
 
@@ -299,7 +329,7 @@ vitest.config.mts          # Vitest configuration (Node env, @/* alias)
 - **Key isolation**: `SARVAM_API_KEY` is read exclusively in `lib/sarvam.ts` (and `scripts/smoke.mjs`). Never bundled into `.next/static`.
 - **No accounts or data storage**: No database, no login, no name/age/photo collection. Uploaded pages and voice clips are processed strictly in memory and discarded after the request finishes.
 - **Session-only client state**: Non-audio lesson state is stored in browser `sessionStorage` and cleared on **New lesson** or **Try another topic**.
-- **Consent gate**: Voice recording requires checking the parent/guardian consent checkbox, shown on the first tap of the microphone, before the microphone opens.
+- **Consent gate**: Voice recording requires checking the parent/guardian consent checkbox, shown on the first tap of the microphone, before the microphone opens. With **Talk freely** on, the microphone stays open, but sound leaves the device only when someone is heard talking.
 - **Upload hardening**: `/api/document` validates extension/MIME type, `10 MB` cap, and actual file magic bytes (`%PDF-`, JPEG, PNG, TIFF, WebP) before calling Sarvam, and uses `retries: 0` on job creation.
 - **Abuse guards**: All routes enforce per-IP in-memory rate limiting (`20 req/min` per route bucket, `90` for speech, HTTP `429`), and all `POST` routes reject cross-origin `Origin` headers (HTTP `403`).
 - **Credit preservation**: Teacher voice defaults to **On** and has a switch in the header; Bulbul TTS normalizes whitespace and caches WAV responses (`100` entries server-side, `50` entries client-side); captions are kept short (`<= 180` chars on SVG, `<= 300` chars on TTS).
@@ -338,7 +368,7 @@ Rough estimates from Sarvam pricing documented in [PLAN.md](PLAN.md) §9:
 - **Serverless memory scope**: Rate limiting (`lib/guard.ts`) and server TTS caching (`lib/speech.ts`) are in-memory per Node process. On multi-instance serverless deployments, each instance maintains its own counts and cache.
 - **Single probe turn**: The current flow runs **1** probing question on `unclear` verdicts before teaching gently (if 105B fails, it falls straight through to gentle teaching).
 - **Compressed audio duration check**: `/api/speech/stt` parses RIFF/WAVE headers directly server-side; compressed formats (WebM, MP3, OGG, M4A) rely on the client-reported `durationSeconds` and the `10 MB` upload cap.
-- **Planned / out-of-scope items**: Tap-to-ask on SVG parts, a spoken doubt drawer, DOCX upload parsing, and page highlight overlays from Document AI bounding boxes are not implemented in v1.
+- **Planned / out-of-scope items**: DOCX upload parsing, and page highlight overlays from Document AI bounding boxes are not implemented in v1.
 - **LLM output variability**: DeepSeek drawings and 105B replies occasionally show minor phrasing or label-spacing quirks (for example, echoing `"Let us fix one idea"` on an off-topic chat message, or placing a label snugly near a shape border).
 - **Voice QA**: Native-speaker listening checks across all four languages (`hi-IN`, `te-IN`, `ta-IN`, `en-IN`) should be recorded before final submission.
 

@@ -99,3 +99,8 @@ export function wordAt(text: string, ratio: number): number {
   }
   return words.length - 1;
 }
+
+export const MAX_SPOKEN_CHARS = 300;
+
+/** The text as sent to the voice. An arrow in an equation is a short pause when spoken. */
+export const spokenText = (text: string) => text.replace(/→/g, ",").trim().slice(0, MAX_SPOKEN_CHARS);

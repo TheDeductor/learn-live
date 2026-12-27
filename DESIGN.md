@@ -100,9 +100,21 @@ and a clock that shows the real time. The teacher stands on a low cupboard with 
 hang beside the board on screens of 1660px and wider. Keep the wall behind the side panel calm.
 
 ## One steady frame
-From 901px wide and 600px tall, the page fills the window and does not scroll. The board and the panel keep the same
+From 600px tall, on any width, the page fills the window and does not scroll. The board and the panel keep the same
 two columns in every phase, and the header (76px, 64px on short screens) and tray (86px) have fixed heights, so the board
 never changes size. Longer writing scrolls inside the board or the panel. Do not add anything that grows the frame.
+
+Up to 900px wide the frame stacks: header, board and tray (60% of the rest, 62% on phones), then the student's side, which
+scrolls. The cupboard is left out. On phones the board shows the caption only while the steps play; in every other phase the
+words are in the panel, so the drawing gets the room. A phone on its side scrolls the whole page.
+
+## The student's marks
+The student draws in purple, the teacher rings the right part in green. A new stroke replaces the last one. A miss names what
+was ringed and asks again; it never says only "wrong". "Choose by name instead" does the same without drawing.
+
+## Talking freely
+One switch with a dot: empty is off, green is on, red with a halo means "I hear you". The teacher stops at once when the
+student speaks, and goes back to the same step after the answer.
 
 The tray is a metal ledge: pens and eraser lie on top, buttons sit on its front. The products are on a paper label on the
 cupboard, with drawers only at its sides.

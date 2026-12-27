@@ -116,6 +116,27 @@
   stroke-linejoin: round;
 }
 
+/* The student's marker, and the ring the teacher adds. */
+.surfaceOpen {
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+}
+.surfaceOpen .canvas :global(svg) * {
+  pointer-events: none;
+}
+.studentInk path,
+.teacherInk path {
+  fill: none;
+  stroke: var(--purple);
+  stroke-width: 3.4px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.teacherInk path {
+  stroke: var(--green);
+}
+
 .textPage {
   width: 100%;
   max-width: 34rem;
@@ -156,19 +177,6 @@
   overflow-wrap: anywhere;
 }
 
-@media (min-width: 901px) and (min-height: 600px) {
-  .surface {
-    flex: 1;
-    height: auto;
-    min-height: 0;
-  }
-
-  .surface .canvas {
-    position: absolute;
-    inset: 0;
-  }
-}
-
 @media (max-width: 900px) {
   .surface {
     height: auto;
@@ -178,5 +186,32 @@
 
   .captionBar {
     font-size: var(--t-lg);
+  }
+}
+
+/* The board has one size, and the drawing takes what the words leave. */
+@media (min-height: 600px) {
+  .surface {
+    flex: 1;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    aspect-ratio: auto;
+  }
+
+  .surface .canvas {
+    position: absolute;
+    inset: 0;
+  }
+}
+
+@media (max-width: 560px) and (min-height: 600px) {
+  .captionBar {
+    font-size: 17px;
+    line-height: 1.35;
+  }
+
+  .captionBar[data-quiet] {
+    display: none;
   }
 }

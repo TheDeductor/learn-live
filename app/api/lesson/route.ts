@@ -17,7 +17,7 @@ import { mixOptions, normalizePlan, parseJsonObject } from "@/lib/plan";
 import { drawSystemPrompt, drawUserContent, planSystemPrompt, sceneSystemPrompt } from "@/lib/prompts";
 import { TTS_MAX_CHARS } from "@/lib/speech";
 import { validateSvg } from "@/lib/svg";
-import type { Drawing, LessonPlan, Verdict } from "@/lib/types";
+import type { Drawing, LessonPlan, Spots, Verdict } from "@/lib/types";
 
 export const maxDuration = 60;
 
@@ -37,10 +37,11 @@ function drawingFromScene(
   const { scene, errors } = normalizeScene(raw, { fixExpected, stepsMin: band.stepsMin, stepsMax: band.stepsMax });
   if (!scene) return { drawing: null, errors };
   // The layout output still goes through the same safety checks as model SVG.
-  const check = validateSvg(layoutScene(scene), { fixExpected, maxTexts: MAX_SCENE_TEXTS });
+  const spots: Spots = { tall: [], wide: [] };
+  const check = validateSvg(layoutScene(scene, undefined, spots.tall), { fixExpected, maxTexts: MAX_SCENE_TEXTS });
   if (!check.ok) return { drawing: null, errors: check.errors };
-  const wide = validateSvg(layoutScene(scene, WIDE_W), { fixExpected, maxTexts: MAX_SCENE_TEXTS, width: WIDE_W });
-  return { drawing: { ...check.drawing, wide: wide.ok ? wide.drawing.svg : undefined }, errors: [] };
+  const wide = validateSvg(layoutScene(scene, WIDE_W, spots.wide), { fixExpected, maxTexts: MAX_SCENE_TEXTS, width: WIDE_W });
+  return { drawing: { ...check.drawing, wide: wide.ok ? wide.drawing.svg : undefined, spots }, errors: [] };
 }
 
 function capCaptionForTts(text: string): string {
@@ -198,7 +199,7 @@ async function handleDraw(
         const { drawing } = result;
         const sceneErrors: string[] = [...result.errors];
         if (drawing) {
-          const done = Response.json({ ok: true, fallback: false, svg: drawing.svg, wide: drawing.wide, steps: drawing.steps });
+          const done = Response.json({ ok: true, fallback: false, svg: drawing.svg, wide: drawing.wide, steps: drawing.steps, spots: drawing.spots });
           const words = [...drawing.svg.matchAll(/>([^<>]+)</g)].map((m) => m[1]);
           const stray = keepsEnglish(plan.subject) ? [] : strayEnglish([...words, ...drawing.steps.map((s) => s.caption)], lang);
           if (!stray.length || attempt > 0) return done;

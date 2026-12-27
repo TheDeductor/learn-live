@@ -6,7 +6,7 @@
 }
 
 /* Writing that is longer than the board scrolls inside it. */
-@media (min-width: 901px) and (min-height: 600px) {
+@media (min-height: 600px) {
   .page {
     min-height: 0;
     margin: -12px -12px 0;

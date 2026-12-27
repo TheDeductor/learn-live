@@ -1,4 +1,5 @@
-import { placePath, type Pt, type Scene, type SceneColor, type SceneItem, type SceneMarker } from "./scene";
+import { placePath, type Pt, type Scene, type SceneColor, type SceneItem, type SceneMarker, type SketchPath } from "./scene";
+import type { Spot } from "./point";
 import { estimateTextWidth as roughWidth } from "./svg";
 
 /** Turns a scene into board SVG. All spacing, colours and arrows are decided here. */
@@ -83,6 +84,23 @@ const textSvg = (l: Line, color: string) =>
 const pathSvg = (d: string, color: string, width: number, extra = "") =>
   `<path d="${d}" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"${extra}/>`;
 
+function sketchSvg(sketch: SketchPath[], x: number, y: number, size: number): string[] {
+  return sketch.flatMap((p) => {
+    const d = placePath(p.d, size / 100, x, y);
+    if (!d) return [];
+    const color = p.color === "red" ? RED : HEX[p.color];
+    if (p.marker === "tint" || p.marker === "solid") {
+      return [`<path d="${d}" fill="${color}"${p.marker === "tint" ? ' fill-opacity="0.2"' : ""}/>`];
+    }
+    return [pathSvg(d, color, WIDTH[p.marker], p.fill ? ` fill="${color}" fill-opacity="0.16"` : "")];
+  });
+}
+
+/** One picture on its own, for the teacher's opening question. */
+export function pictureSvg(sketch: SketchPath[]): string {
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" fill="none"><g>${sketchSvg(sketch, 12, 12, 136).join("")}</g></svg>`;
+}
+
 /** Open arrow head drawn as part of the same stroke, so the marker draws it too. */
 function arrowHead(tip: Pt, from: Pt, size: number): string {
   const angle = Math.atan2(tip[1] - from[1], tip[0] - from[0]);
@@ -96,7 +114,8 @@ const quad = (a: Pt, c: Pt, b: Pt, t: number): Pt => [
   (1 - t) ** 2 * a[1] + 2 * (1 - t) * t * c[1] + t * t * b[1],
 ];
 
-export function layoutScene(scene: Scene, W = TALL_W): string {
+/** `spots`, when given, is filled with where each named thing ended up. */
+export function layoutScene(scene: Scene, W = TALL_W, spots?: Spot[]): string {
   const wide = W > TALL_W;
   const setLines = (fitted: { lines: string[]; size: number }, x: number, top: number, align: Align) =>
     placeLines(W, fitted, x, top, align);
@@ -116,18 +135,10 @@ export function layoutScene(scene: Scene, W = TALL_W): string {
   const area: Box = { x1: MARGIN, y1: top, x2: W - MARGIN, y2: bottom };
 
   const placed = new Map<string, Placed>();
+  const curves = new Map<string, Pt[]>();
 
   const drawSketch = (item: SceneItem, x: number, y: number, size: number) => {
-    for (const p of item.sketch) {
-      const d = placePath(p.d, size / 100, x, y);
-      if (!d) continue;
-      const color = p.color === "red" ? RED : HEX[p.color];
-      if (p.marker === "tint" || p.marker === "solid") {
-        put(item.step, `<path d="${d}" fill="${color}"${p.marker === "tint" ? ' fill-opacity="0.2"' : ""}/>`);
-        continue;
-      }
-      put(item.step, pathSvg(d, color, WIDTH[p.marker], p.fill ? ` fill="${color}" fill-opacity="0.16"` : ""));
-    }
+    for (const line of sketchSvg(item.sketch, x, y, size)) put(item.step, line);
   };
 
   /** A sketch with its words under it, centred in a cell. */
@@ -300,6 +311,7 @@ export function layoutScene(scene: Scene, W = TALL_W): string {
     for (const item of items) {
       const pts = item.points.map(at);
       if (!pts.length) continue;
+      curves.set(item.id, pts);
       let d = `M ${n(pts[0][0])} ${n(pts[0][1])}`;
       for (let i = 0; i < pts.length - 1; i++) {
         const [a, b, c, e] = [pts[Math.max(0, i - 1)], pts[i], pts[i + 1], pts[Math.min(pts.length - 1, i + 2)]];
@@ -442,6 +454,20 @@ export function layoutScene(scene: Scene, W = TALL_W): string {
       put(i + 1, pathSvg(`M ${n(l.box.x1 - 2)} ${n(y + 1)} L ${n(l.box.x2 + 2)} ${n(y - 1)}`, YELLOW, 14));
     }
   });
+
+  for (const item of items) {
+    const p = placed.get(item.id);
+    if (!spots || !p || !item.label) continue;
+    const around = ([x, y]: Pt, r: number): Box => ({ x1: x - r, y1: y - r, x2: x + r, y2: y + r });
+    const boxes = [p.box];
+    if (scene.layout === "labelled") boxes.push(around(p.center, 11));
+    boxes.push(...(curves.get(item.id) ?? []).map((pt) => around(pt, 9)));
+    spots.push({
+      id: item.id,
+      label: item.label,
+      boxes: boxes.map((b) => [Math.round(b.x1), Math.round(b.y1), Math.round(b.x2), Math.round(b.y2)]),
+    });
+  }
 
   const body = scene.steps
     .map(

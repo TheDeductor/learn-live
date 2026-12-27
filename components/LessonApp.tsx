@@ -11,6 +11,7 @@ import WipeBoard from "./WipeBoard";
 import { bandForClass, paceForClass } from "@/lib/bands";
 import MicButton from "./MicButton";
 import BoardHead from "./BoardHead";
+import Sketch from "./Sketch";
 import StickyNote from "./StickyNote";
 import Teacher, { type TeacherMood } from "./Teacher";
 import {
@@ -22,17 +23,21 @@ import { examplesFor, EXAMPLES_SHOWN } from "@/lib/examples";
 import { addLesson, loadLessons, saveLessons, type PastLesson } from "@/lib/history";
 import { LANGS, type LangCode } from "@/lib/langs";
 import { speakWith } from "@/lib/mouth";
+import type { Mark, PointQuestion } from "@/lib/point";
+import { missLine, questionAloud, READY, readyFor, toldLine, type ReadyLesson } from "@/lib/ready";
 import { errorKeyFor, STRINGS, type ErrorKey } from "@/lib/strings";
 import { playSound, setSounds } from "@/lib/sounds";
 import { fitSubject, isSubject, SUBJECTS, subjectsForClass, type SubjectId } from "@/lib/subjects";
-import type { LessonPlan, Verdict, CheckQuestion } from "@/lib/types";
+import type { LessonPlan, Opener, Spots, Teachback, Verdict, CheckQuestion } from "@/lib/types";
 import {
   base64ToAudioUrl,
   extractKeytermsFromPlan,
+  spokenText,
   stepCaptionAt,
   stepFallbackMs,
   wordAt,
 } from "@/lib/voice";
+import { useHandsFree } from "./useHandsFree";
 import styles from "./LessonApp.module.css";
 
 const SESSION_KEY = "whiteboard-teacher:session:v1";
@@ -40,7 +45,11 @@ const SOUND_KEY = "whiteboard-teacher:sound";
 const STUDENT_KEY = "whiteboard-teacher:student";
 const SLOW_RATE = 0.8;
 const TTS_CLIENT_CACHE_MAX = 50;
-const TTS_MAX_CHARS = 300;
+/** With a recorded lesson at hand, live answers get this long before the saved one is used. */
+const LIVE_LIMIT_MS = 12_000;
+const MAX_MISSES = 2;
+/** After a spoken answer, a moment for one more question before the lesson goes on. */
+const RESUME_MS = 1400;
 const NEXT_STEP_PAUSE_MS = 700;
 const COMBINED_INPUT_MAX = 4000;
 
@@ -75,8 +84,10 @@ type Phase =
   | "drawing"
   | "drawFailed"
   | "board"
+  | "show"
   | "check"
   | "done"
+  | "teach"
   | "quiz";
 
 const STAGE_OF: Record<Phase, number> = {
@@ -88,17 +99,22 @@ const STAGE_OF: Record<Phase, number> = {
   drawing: 2,
   drawFailed: 2,
   board: 2,
+  show: 2,
   check: 3,
   done: 3,
+  teach: 3,
   quiz: 3,
 };
 
-type Doubt = { q: string; a: string };
+type Doubt = { q: string; a: string; /** Already said aloud. */ heard?: boolean };
+
+type Showing = { at: number; misses: number; state: "ask" | "right" | "told"; said: string | null };
+const FIRST_SHOWING: Showing = { at: 0, misses: 0, state: "ask", said: null };
 
 type Quiz = { questions: CheckQuestion[]; at: number; picks: number[] };
 
 type DrawResponse =
-  | { ok: true; fallback: false; svg: string; wide?: string; steps: { step: number; caption: string; fix: boolean }[] }
+  | { ok: true; fallback: false; svg: string; wide?: string; steps: { step: number; caption: string; fix: boolean }[]; spots?: Spots }
   | { ok: false; fallback: true; captions: string[] };
 
 type JudgeResponse = {
@@ -132,12 +148,14 @@ type SavedLessonState = {
   pageText: string | null;
   docPageCount: number;
   docTruncated: boolean;
+  readyId: string | null;
 };
 
 function settlePhase(phase: Phase, hasPlan: boolean): Phase {
   if (phase === "planning") return "start";
-  if (phase === "judging" || phase === "drawing") return hasPlan ? "collect" : "start";
-  if (phase === "quiz") return "done";
+  if (phase === "judging" || phase === "drawing" || phase === "collect") return hasPlan ? "collect" : "start";
+  if (phase === "quiz" || phase === "teach") return "done";
+  if (phase === "show") return "check";
   return phase;
 }
 
@@ -147,13 +165,6 @@ function savePref(key: string, value: unknown) {
   } catch {
     // The choice then lasts only for this visit.
   }
-}
-
-/** Young readers hear the choices too, when they fit in one clip. */
-function questionAloud(q: CheckQuestion | undefined, classLevel: number): string {
-  if (!q) return "";
-  const full = `${q.question} ${q.options.join(". ")}.`;
-  return classLevel <= 5 && full.length <= TTS_MAX_CHARS ? full : q.question;
 }
 
 function clearSavedLesson() {
@@ -192,6 +203,20 @@ async function postJson<T>(url: string, body: unknown): Promise<T> {
     throw new ShownError(errorKeyFor((data as { error?: { code?: string } } | null)?.error?.code));
   }
   return data as T;
+}
+
+/** Gives up waiting after a while, so a saved answer can be used instead. */
+function within<T>(work: Promise<T>, ms: number): Promise<T> {
+  return new Promise((done, fail) => {
+    const timer = window.setTimeout(() => fail(new ShownError("slow")), ms);
+    work.then(done, fail).finally(() => window.clearTimeout(timer));
+  });
+}
+
+async function loadReady(id: string): Promise<ReadyLesson> {
+  const res = await fetch(`/ready/${id}.json`).catch(() => null);
+  if (!res?.ok) throw new ShownError("network");
+  return (await res.json()) as ReadyLesson;
 }
 
 function keyOf(err: unknown, otherwise: ErrorKey = "generic"): ErrorKey {
@@ -320,7 +345,7 @@ export default function LessonApp() {
   const prefsRef = useRef(prefs);
   const [listening, setListening] = useState(false);
   const [lessons, setLessons] = useState<PastLesson[]>([]);
-  const [notesView, setNotesView] = useState<"ideas" | "lessons">("ideas");
+  const [notesView, setNotesView] = useState<"ideas" | "lessons" | "ready">("ideas");
   const [notesPage, setNotesPage] = useState(0);
   const [wordNow, setWordNow] = useState<number | null>(null);
   const [whySaid, setWhySaid] = useState(false);
@@ -347,6 +372,23 @@ export default function LessonApp() {
   const ttsCacheRef = useRef<Map<string, string>>(new Map());
   const ttsInFlightRef = useRef<Map<string, Promise<string | null>>>(new Map());
   const runId = useRef(0);
+  /** The opening question, shown while the full plan is still being written. */
+  const [opening, setOpening] = useState<Opener | null>(null);
+  const planRef = useRef<Promise<LessonPlan> | null>(null);
+  /** The recorded lesson being played, if any. */
+  const [readyId, setReadyId] = useState<string | null>(null);
+  const readyRef = useRef<ReadyLesson | null>(null);
+  const [points, setPoints] = useState<PointQuestion[]>([]);
+  const [showing, setShowing] = useState<Showing>(FIRST_SHOWING);
+  const shownRef = useRef(false);
+  const [byName, setByName] = useState(false);
+  const [lecture, setLecture] = useState("");
+  const [teachback, setTeachback] = useState<Teachback | null>(null);
+  const [marking, setMarking] = useState(false);
+  const [handsOn, setHandsOn] = useState(false);
+  /** The open question was asked by voice, so the lesson goes on by itself after the answer. */
+  const voiceTurnRef = useRef(false);
+  const resumeTimerRef = useRef<number | null>(null);
   const sessionReadyRef = useRef(false);
 
   const light = useCallback((key: ProductKey) => {
@@ -395,9 +437,10 @@ export default function LessonApp() {
 
   const fetchTtsAudio = useCallback(
     (text: string, myRun: number): Promise<string | null> => {
-      // An arrow in an equation is a short pause when spoken.
-      const trimmed = text.replace(/→/g, ",").trim().slice(0, TTS_MAX_CHARS);
+      const trimmed = spokenText(text);
       if (!trimmed) return Promise.resolve(null);
+      const recorded = readyRef.current?.clips[trimmed];
+      if (recorded) return Promise.resolve(recorded);
       const pace = paceForClass(classLevel);
       const cacheKey = `${lang}|${pace}|${trimmed}`;
       const cached = ttsCacheRef.current.get(cacheKey);
@@ -499,6 +542,11 @@ export default function LessonApp() {
           if (typeof s.step === "number" && s.step >= 1) setStep(s.step);
           setOutcome(s.outcome === "correct" || s.outcome === "wrong" ? s.outcome : null);
           setRecap(typeof s.recap === "string" ? s.recap : null);
+          if (typeof s.readyId === "string") {
+            const id = s.readyId;
+            setReadyId(id);
+            void loadReady(id).then((l) => (readyRef.current = l), () => setReadyId(null));
+          }
           if (s.lit && typeof s.lit === "object") setLit({ ...EMPTY_LIT, ...s.lit });
           setPageText(typeof s.pageText === "string" ? s.pageText : null);
           setDocPageCount(typeof s.docPageCount === "number" ? s.docPageCount : 0);
@@ -544,6 +592,7 @@ export default function LessonApp() {
       pageText,
       docPageCount,
       docTruncated,
+      readyId,
     };
     try {
       window.sessionStorage.setItem(SESSION_KEY, JSON.stringify(payload));
@@ -571,11 +620,16 @@ export default function LessonApp() {
     pageText,
     docPageCount,
     docTruncated,
+    readyId,
   ]);
 
   const closeAsk = useCallback(() => {
     setAskOpen(false);
     setDoubt("");
+    setDoubts((all) => all.map((d) => (d.heard ? d : { ...d, heard: true })));
+    voiceTurnRef.current = false;
+    if (resumeTimerRef.current !== null) window.clearTimeout(resumeTimerRef.current);
+    resumeTimerRef.current = null;
   }, []);
 
   /** Clears what belongs to one lesson: the conversation, the quiz and the wrong tries. */
@@ -588,6 +642,17 @@ export default function LessonApp() {
     setQuizLoading(false);
     askedRef.current = [];
     quizReadyRef.current = null;
+    setOpening(null);
+    planRef.current = null;
+    readyRef.current = null;
+    setReadyId(null);
+    setPoints([]);
+    setShowing(FIRST_SHOWING);
+    shownRef.current = false;
+    setByName(false);
+    setLecture("");
+    setTeachback(null);
+    setMarking(false);
   }, [closeAsk]);
 
   const resetLesson = useCallback(
@@ -726,7 +791,13 @@ export default function LessonApp() {
   let spokenLine = "";
   const quizNow = quiz?.questions[quiz.at];
   const quizPick = quiz?.picks[quiz.at];
-  if (askOpen) spokenLine = doubts[doubts.length - 1]?.a ?? "";
+  const pointNow = points[showing.at];
+  const lastDoubt = doubts[doubts.length - 1];
+  if (askOpen) spokenLine = lastDoubt && !lastDoubt.heard ? lastDoubt.a : "";
+  else if (phase === "show" && pointNow)
+    spokenLine =
+      showing.state === "right" ? pointNow.why : showing.state === "told" ? toldLine(lang, pointNow.why) : (showing.said ?? pointNow.question);
+  else if (phase === "teach") spokenLine = marking ? "" : (teachback?.reply ?? t.teachPrompt);
   else if (phase === "quiz") spokenLine = (quizPick === undefined ? questionAloud(quizNow, classLevel) : quizNow?.why) ?? "";
   else if (phase === "collect" || phase === "notice") spokenLine = teacherLine ?? "";
   else if (phase === "check") spokenLine = questionAloud(plan?.check, classLevel);
@@ -763,6 +834,7 @@ export default function LessonApp() {
         setWordNow(null);
         // The recap follows the reason, never on top of it.
         setWhySaid(true);
+        if (voiceTurnRef.current) resumeTimerRef.current = window.setTimeout(closeAsk, RESUME_MS);
       };
       audio.onerror = () => {
         if (!cancelled) setAudioState("fallback");
@@ -778,7 +850,7 @@ export default function LessonApp() {
       cancelled = true;
       stopStepPlayback();
     };
-  }, [phase, spokenLine, voiceOn, replayNonce, fetchTtsAudio, followWords, stopStepPlayback]);
+  }, [phase, spokenLine, voiceOn, replayNonce, fetchTtsAudio, followWords, stopStepPlayback, closeAsk]);
 
   // Arrow keys move through the drawing.
   useEffect(() => {
@@ -869,6 +941,7 @@ export default function LessonApp() {
     setLit({ ...EMPTY_LIT });
     setStep(1);
     setPhase("board");
+    preparePoints(l.plan, l.drawing);
   }
 
   function forgetLessons() {
@@ -878,7 +951,11 @@ export default function LessonApp() {
     setNotesPage(0);
   }
 
-  function appendTranscript(target: "topic" | "answer" | "doubt", text: string) {
+  function appendTranscript(target: "topic" | "answer" | "doubt" | "lecture", text: string) {
+    if (target === "lecture") {
+      setLecture((prev) => (prev.trim() ? `${prev.trim()} ${text}` : text));
+      return;
+    }
     if (target === "doubt") {
       setDoubt((prev) => (prev.trim() ? `${prev.trim()} ${text}` : text));
       return;
@@ -1054,19 +1131,87 @@ export default function LessonApp() {
     setAnswer("");
     setStep(1);
 
-    try {
-      const res = await postJson<{ plan: LessonPlan }>("/api/lesson", {
-        mode: "plan",
-        classLevel: level ?? myClass,
-        subject: mySubject,
-        lang,
-        input: combinedInput,
+    const asked = { classLevel: level ?? myClass, subject: mySubject, lang, input: combinedInput };
+    let first: Opener | null = null;
+    let planned = false;
+    const askPlan = () => postJson<{ plan: LessonPlan }>("/api/lesson", { mode: "plan", ...asked });
+    const whole = askPlan()
+      // The student is already answering, so a failed plan gets one more try.
+      .catch((err) => {
+        if (first && runId.current === myRun) return askPlan();
+        throw err;
+      })
+      .then(({ plan: made }): LessonPlan => {
+        planned = true;
+        return first ? { ...made, topic: first.topic, ask_first: first.ask_first } : made;
       });
+    planRef.current = whole;
+
+    // The opening question takes about two seconds. The full plan can take fifteen.
+    postJson<Opener>("/api/opener", asked).then(
+      (opener) => {
+        if (runId.current !== myRun || planned || !opener.school_topic) return;
+        first = opener;
+        light("deepseek");
+        setOpening(opener);
+        setTeacherLine(opener.ask_first);
+        setPhase("collect");
+      },
+      () => {
+        // The plan brings its own question.
+      },
+    );
+
+    try {
+      const made = await whole;
       if (runId.current !== myRun) return;
       light("deepseek");
-      setPlan(res.plan);
-      setTeacherLine(res.plan.ask_first);
-      setPhase(res.plan.school_topic ? "collect" : "notice");
+      setPlan(made);
+      if (!made.school_topic || !first) {
+        setTeacherLine(made.ask_first);
+        setPhase(made.school_topic ? "collect" : "notice");
+      }
+    } catch (err) {
+      if (runId.current !== myRun) return;
+      const saved = level === null ? readyFor(text, lang) : undefined;
+      if (saved) return void openReady(saved.id);
+      setError(keyOf(err));
+      setPhase("start");
+    }
+  }
+
+  /** Plays a recorded lesson. Only the reply to the student's own words is live. */
+  async function openReady(id: string) {
+    const note = READY.find((n) => n.id === id);
+    if (!note) return;
+    const myRun = ++runId.current;
+    stopStepPlayback();
+    stopDocPolling();
+    clearPractice();
+    setError(null);
+    setDocError(null);
+    setPageText(null);
+    try {
+      const l = await loadReady(id);
+      if (runId.current !== myRun) return;
+      readyRef.current = l;
+      setReadyId(id);
+      setLevelNow(l.classLevel === myClass ? null : l.classLevel);
+      setTopic(l.topic);
+      setPlan(l.plan);
+      setOpening({ topic: l.plan.topic, ask_first: l.plan.ask_first, school_topic: true, picture: l.picture });
+      setTeacherLine(l.plan.ask_first);
+      setAnswer("");
+      setAnswersSoFar([]);
+      setProbeCount(0);
+      setVerdict(null);
+      setMisconceptionId(null);
+      setDrawing(null);
+      setOutcome(null);
+      setRecap(null);
+      setLit({ ...EMPTY_LIT });
+      setStep(1);
+      setPhase("collect");
     } catch (err) {
       if (runId.current !== myRun) return;
       setError(keyOf(err));
@@ -1074,9 +1219,38 @@ export default function LessonApp() {
     }
   }
 
-  async function runDraw(v: Verdict, misId: string | null, spoken: string[]) {
-    if (!plan) return;
+  /** Written while the student watches the drawing. With none, the lesson goes straight to the check. */
+  function preparePoints(p: LessonPlan, d: BoardDrawing, saved?: PointQuestion[]) {
     const myRun = runId.current;
+    setShowing(FIRST_SHOWING);
+    shownRef.current = false;
+    setPoints(saved ?? []);
+    if (saved || d.kind !== "svg" || (d.spots?.tall.length ?? 0) < 2) return;
+    postJson<{ questions: PointQuestion[] }>("/api/point", {
+      classLevel,
+      lang,
+      plan: p,
+      parts: d.spots!.tall.map(({ id, label }) => ({ id, label })),
+      captions: d.steps.map((s) => s.caption),
+    }).then(
+      (res) => {
+        // Too late once the student has moved on.
+        if (runId.current === myRun && !shownRef.current) setPoints(res.questions);
+      },
+      () => {
+        // An extra. The lesson is complete without it.
+      },
+    );
+  }
+
+  async function runDraw(p: LessonPlan, v: Verdict, misId: string | null, spoken: string[]) {
+    const myRun = runId.current;
+    const saved = readyRef.current;
+    const show = (d: BoardDrawing, asks?: PointQuestion[]) => {
+      setDrawing(d);
+      setPhase("board");
+      preparePoints(p, d, asks);
+    };
     setError(null);
     setPhase("drawing");
     setDrawing(null);
@@ -1084,35 +1258,49 @@ export default function LessonApp() {
     setOutcome(null);
     setRecap(null);
 
+    // A recorded lesson has its drawing ready. Only a wrong idea needs one made for it.
+    if (saved && v !== "misconception") return show(saved.drawing, saved.points);
+
     try {
-      const res = await postJson<DrawResponse>("/api/lesson", {
+      const drawn = postJson<DrawResponse>("/api/lesson", {
         mode: "draw",
         classLevel,
         lang,
-        plan,
+        plan: p,
         verdict: v,
         misconceptionId: misId,
         studentAnswer: spoken.join(" ").slice(0, 2000),
       });
+      const res = await (saved ? within(drawn, LIVE_LIMIT_MS) : drawn);
       if (runId.current !== myRun) return;
+      if (saved && !res.ok) throw new ShownError("generic");
       light("deepseek");
-      setDrawing(
+      show(
         res.ok
-          ? { kind: "svg", svg: res.svg, wide: res.wide, steps: res.steps }
+          ? { kind: "svg", svg: res.svg, wide: res.wide, steps: res.steps, spots: res.spots }
           : { kind: "text", captions: res.captions },
       );
-      setPhase("board");
     } catch (err) {
       if (runId.current !== myRun) return;
+      if (saved) {
+        // The saved drawing does not name the mistake, so the screen must not promise a red step.
+        setVerdict("unclear");
+        setMisconceptionId(null);
+        return show(saved.drawing, saved.points);
+      }
       setError(keyOf(err));
       setPhase("drawFailed");
     }
   }
 
-  async function sendAnswer(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    if (!plan) return;
-    const text = answer.trim();
+  /** The plan, waiting for it if the student was quicker. Null when it failed: startLesson then says so. */
+  async function planReady(): Promise<LessonPlan | null> {
+    const p = plan ?? (await planRef.current?.catch(() => null)) ?? null;
+    return p?.school_topic ? p : null;
+  }
+
+  async function sendAnswer(said: string) {
+    const text = said.trim();
     if (!text) {
       setError("needAnswer");
       return;
@@ -1125,22 +1313,29 @@ export default function LessonApp() {
     setAnswer("");
     setPhase("judging");
 
+    const p = await planReady();
+    if (!p || runId.current !== myRun) return;
+    const saved = readyRef.current;
+
     try {
-      const judgement = await postJson<JudgeResponse>("/api/judge", {
+      const judged = postJson<JudgeResponse>("/api/judge", {
         classLevel,
         lang,
-        plan,
+        plan: p,
         studentAnswer: combinedAnswer,
       });
+      const judgement: JudgeResponse = saved
+        ? await within(judged, LIVE_LIMIT_MS).catch(() => ({ verdict: "unclear", misconceptionId: null, confidence: 0, degraded: true }))
+        : await judged;
       if (runId.current !== myRun) return;
       if (!judgement.degraded) light("prism");
 
-      if (judgement.verdict === "unclear" && probeCount < 1) {
+      if (judgement.verdict === "unclear" && probeCount < 1 && !saved) {
         try {
           const probe = await postJson<ChatResponse>("/api/chat", {
             classLevel,
             lang,
-            plan,
+            plan: p,
             messages: [
               {
                 role: "user",
@@ -1159,17 +1354,17 @@ export default function LessonApp() {
           // 105B is down: teach gently, without naming any mistake.
           setVerdict("unclear");
           setMisconceptionId(null);
-          await runDraw("unclear", null, allAnswers);
+          await runDraw(p, "unclear", null, allAnswers);
           return;
         }
       }
 
       if (judgement.verdict === "misconception") {
-        const mis = plan.common_misconceptions.find((m) => m.id === judgement.misconceptionId) ?? null;
+        const mis = p.common_misconceptions.find((m) => m.id === judgement.misconceptionId) ?? null;
         if (mis) {
           setVerdict("misconception");
           setMisconceptionId(mis.id);
-          await runDraw("misconception", mis.id, allAnswers);
+          await runDraw(p, "misconception", mis.id, allAnswers);
           return;
         }
         // No matching mistake in the plan: teach gently, do not accuse.
@@ -1178,7 +1373,7 @@ export default function LessonApp() {
       const safe: Verdict = judgement.verdict === "misconception" ? "unclear" : judgement.verdict;
       setVerdict(safe);
       setMisconceptionId(null);
-      await runDraw(safe, null, allAnswers);
+      await runDraw(p, safe, null, allAnswers);
     } catch (err) {
       if (runId.current !== myRun) return;
       setError(keyOf(err));
@@ -1188,7 +1383,6 @@ export default function LessonApp() {
   }
 
   async function skipToTeach() {
-    if (!plan) return;
     const typed = answer.trim();
     const spoken = typed
       ? [...answersSoFar, typed]
@@ -1199,7 +1393,10 @@ export default function LessonApp() {
     setAnswer("");
     setVerdict("unclear");
     setMisconceptionId(null);
-    await runDraw("unclear", null, spoken);
+    setPhase("drawing");
+    const myRun = runId.current;
+    const p = await planReady();
+    if (p && runId.current === myRun) await runDraw(p, "unclear", null, spoken);
   }
 
   function prevStep() {
@@ -1209,7 +1406,7 @@ export default function LessonApp() {
   function nextStep() {
     if (phase !== "board") return;
     if (step < totalSteps) setStep(step + 1);
-    else goCheck();
+    else goShow();
   }
 
   function submitDoubt(e: FormEvent<HTMLFormElement>) {
@@ -1291,7 +1488,75 @@ export default function LessonApp() {
     setQuiz((q) => (q ? { ...q, at: q.at + 1 } : q));
   }
 
+  /** The student shows parts on the board, once, before the check question. */
+  function goShow() {
+    if (!points.length || shownRef.current) return goCheck();
+    closeAsk();
+    setError(null);
+    setByName(false);
+    setPhase("show");
+  }
+
+  function takeMark(mark: Mark) {
+    if (phase !== "show" || showing.state !== "ask" || !pointNow) return;
+    if (!mark.hit) {
+      playSound("again");
+      setShowing((s) => ({ ...s, said: mark.why === "many" ? t.showMany : t.showNothing }));
+      return;
+    }
+    const wanted = drawing?.kind === "svg" ? drawing.spots?.tall.find((s) => s.id === pointNow.answer)?.label : undefined;
+    if (mark.hit.id === pointNow.answer || mark.hit.label === wanted) {
+      playSound("right");
+      setShowing((s) => ({ ...s, state: "right", said: null }));
+      return;
+    }
+    playSound("again");
+    const label = mark.hit.label;
+    setShowing((s) =>
+      s.misses + 1 >= MAX_MISSES
+        ? { ...s, misses: s.misses + 1, state: "told", said: null }
+        : { ...s, misses: s.misses + 1, said: missLine(lang, label) },
+    );
+  }
+
+  function nextPoint() {
+    if (showing.at + 1 < points.length) setShowing({ ...FIRST_SHOWING, at: showing.at + 1 });
+    else goCheck();
+  }
+
+  function startTeaching() {
+    closeAsk();
+    setError(null);
+    setTeachback(null);
+    setLecture("");
+    setPhase("teach");
+  }
+
+  async function sendLecture(said: string) {
+    const text = said.trim();
+    if (!plan || marking) return;
+    if (!text) {
+      setError("needTeach");
+      return;
+    }
+    const myRun = runId.current;
+    setError(null);
+    setMarking(true);
+    try {
+      const res = await postJson<Teachback>("/api/teachback", { classLevel, lang, plan, explanation: text.slice(0, 2000) });
+      if (runId.current !== myRun) return;
+      light("deepseek");
+      setTeachback(res);
+      if (res.points.some((x) => x.covered) && !res.wrong_idea) playSound("finish");
+    } catch (err) {
+      if (runId.current === myRun) setError(keyOf(err));
+    } finally {
+      if (runId.current === myRun) setMarking(false);
+    }
+  }
+
   function goCheck() {
+    shownRef.current = true;
     closeAsk();
     setError(null);
     setOutcome(null);
@@ -1321,9 +1586,11 @@ export default function LessonApp() {
 
     setOutcome("correct");
     setWhySaid(false);
-    quizReadyRef.current = fetchQuiz().catch(() => null);
-    setRecap(null);
+    const saved = readyRef.current;
+    quizReadyRef.current = saved && !askedRef.current.length ? Promise.resolve({ questions: saved.quiz }) : fetchQuiz().catch(() => null);
+    setRecap(saved?.recap ?? null);
     setPhase("done");
+    if (saved) return keepLesson({ recap: saved.recap });
 
     try {
       const res = await postJson<ChatResponse>("/api/chat", {
@@ -1346,15 +1613,79 @@ export default function LessonApp() {
     }
   }
 
+  // ---------- hands-free talking ----------
+
+  const canAsk = plan !== null && (phase === "board" || (phase === "done" && outcome === "correct"));
+  const handsState = useHandsFree({
+    on: handsOn && consent,
+    paused: listening || asking || marking || !(canAsk || phase === "collect" || (phase === "teach" && !teachback)),
+    teacherTalking: audioState === "playing",
+    lang,
+    keyterms,
+    onStart: () => {
+      if (resumeTimerRef.current !== null) window.clearTimeout(resumeTimerRef.current);
+      stopStepPlayback();
+      if (!canAsk) return;
+      // A panel the student opened by hand stays open afterwards.
+      if (!askOpen) voiceTurnRef.current = true;
+      setAskOpen(true);
+    },
+    onWords: (text) => {
+      if (phase === "collect") void sendAnswer(answer.trim() ? `${answer.trim()} ${text}` : text);
+      else if (phase === "teach") appendTranscript("lecture", text);
+      else if (canAsk) void sendDoubt(text);
+    },
+    onNothing: () => {
+      if (voiceTurnRef.current) closeAsk();
+      else handleReplay();
+    },
+    onFail: (key) => {
+      setHandsOn(false);
+      setError(key);
+    },
+    onSaaras: () => light("saaras"),
+  });
+
+  const handsToggle = (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={handsOn && consent}
+      className={handsOn && consent ? `${styles.hands} ${styles.handsOn}` : styles.hands}
+      data-hearing={handsState === "hearing" || undefined}
+      onClick={() => {
+        if (!consent) {
+          // Ticking the box is then all that is left to do.
+          setHandsOn(true);
+          return requireConsent();
+        }
+        setHandsOn((v) => !v);
+      }}
+    >
+      <span className={styles.handsDot} aria-hidden="true" />
+      <span>
+        <strong>{t.handsFree}</strong>
+        <span role="status">
+          {handsState === "hearing" ? t.handsHearing : handsState === "reading" ? t.handsReading : t.handsOn}
+        </span>
+      </span>
+    </button>
+  );
+
   // The newest reply stays in view.
   useEffect(() => {
     threadEndRef.current?.scrollIntoView({ block: "nearest" });
   }, [doubts.length, asking]);
 
-  // Panel and board stack on small screens: bring the part that changed into view.
+  // A new question starts at its first line, wherever the last one was left.
   useEffect(() => {
-    if (phase === "start" || !window.matchMedia("(max-width: 900px)").matches) return;
-    const target = phase === "check" || phase === "done" || phase === "quiz" ? panelRef.current : boardRef.current;
+    panelRef.current?.scrollTo(0, 0);
+  }, [phase, quiz?.at, showing.at, showing.state, teachback]);
+
+  // On its side, a phone scrolls the whole page: bring the part that changed into view.
+  useEffect(() => {
+    if (phase === "start" || !window.matchMedia("(max-width: 900px) and (max-height: 599px)").matches) return;
+    const target = phase === "check" || phase === "done" || phase === "teach" || phase === "quiz" ? panelRef.current : boardRef.current;
     target?.scrollIntoView({ block: "start" });
   }, [phase]);
 
@@ -1379,7 +1710,7 @@ export default function LessonApp() {
         onChange={(e) => handleConsentChange(e.target.checked)}
       />
       <span>
-        {consentWarn && <strong>{t.consentFirst} </strong>}
+        {consentWarn && !handsOn && <strong>{t.consentFirst} </strong>}
         {consentWarn ? t.consentLong : t.consentShort}
       </span>
     </label>
@@ -1409,7 +1740,8 @@ export default function LessonApp() {
       topic.trim().length + pageText.trim().length + 16 > COMBINED_INPUT_MAX;
 
     const ideas = examplesFor(myClass, mySubject);
-    const noteCount = notesView === "ideas" ? ideas.length : lessons.length;
+    const ready = READY.filter((n) => n.lang === lang);
+    const noteCount = notesView === "ideas" ? ideas.length : notesView === "ready" ? ready.length : lessons.length;
     /** The three notes on show. Past the last page it starts again. */
     const pageOf = <T,>(all: T[]): T[] => {
       const page = notesPage % Math.max(1, Math.ceil(all.length / EXAMPLES_SHOWN));
@@ -1477,6 +1809,10 @@ export default function LessonApp() {
                         }}
                       />
                     ))
+                  : notesView === "ready"
+                  ? pageOf(ready).map((n) => (
+                      <StickyNote key={n.id} art={n.art} tag={t.readyTag(n.classLevel)} text={n.topic} lang={lang} onPick={() => void openReady(n.id)} />
+                    ))
                   : pageOf(lessons).map((l) => (
                       <StickyNote
                         key={`${l.plan.topic}-${l.classLevel}-${l.lang}`}
@@ -1493,17 +1829,23 @@ export default function LessonApp() {
                     {notesView === "ideas" ? t.moreIdeas : t.moreLessons}
                   </button>
                 )}
-                {lessons.length > 0 && (
-                  <button
-                    type="button"
-                    className={styles.btnText}
-                    onClick={() => {
-                      setNotesView(notesView === "ideas" ? "lessons" : "ideas");
-                      setNotesPage(0);
-                    }}
-                  >
-                    {notesView === "ideas" ? t.pastLessons(lessons.length) : t.backToIdeas}
-                  </button>
+                {(notesView === "ideas"
+                  ? ([["ready", t.readyLessons, ready.length], ["lessons", t.pastLessons(lessons.length), lessons.length]] as const)
+                  : ([["ideas", t.backToIdeas, 1]] as const)
+                ).map(([view, label, count]) =>
+                  count > 0 ? (
+                    <button
+                      key={view}
+                      type="button"
+                      className={styles.btnText}
+                      onClick={() => {
+                        setNotesView(view);
+                        setNotesPage(0);
+                      }}
+                    >
+                      {label}
+                    </button>
+                  ) : null,
                 )}
                 {notesView === "lessons" && (
                   <button type="button" className={styles.btnText} onClick={forgetLessons}>
@@ -1589,7 +1931,7 @@ export default function LessonApp() {
             onClick={() => fileInputRef.current?.click()}
           >
             <PageIcon />
-            {docReading ? t.readingPage(docElapsed) : pageText !== null ? t.replacePage : t.upload}
+            <span className={docReading ? undefined : styles.wordy}>{docReading ? t.readingPage(docElapsed) : pageText !== null ? t.replacePage : t.upload}</span>
           </button>
           {docReading ? (
             <button type="button" className={styles.btnGhost} onClick={cancelDocRead}>
@@ -1620,13 +1962,29 @@ export default function LessonApp() {
       <button
         type="button"
         className={`${styles.btnPrimary} ${styles.trayEnd}`}
-        onClick={() => runDraw(verdict ?? "unclear", misconceptionId, answersSoFar)}
+        onClick={() => plan && void runDraw(plan, verdict ?? "unclear", misconceptionId, answersSoFar)}
       >
         {t.drawAgain}
       </button>
     );
-  } else if (drawing && (phase === "board" || phase === "check" || phase === "done" || phase === "quiz")) {
-    surface = <Board drawing={drawing} step={step} lang={lang} now={phase === "board" && !askOpen ? wordNow : null} plain={phase === "check" || phase === "quiz" || outcome === "wrong"} replay={replayNonce} />;
+  } else if (drawing && (phase === "board" || phase === "show" || phase === "check" || phase === "done" || phase === "teach" || phase === "quiz")) {
+    surface = (
+      <Board
+        drawing={drawing}
+        step={step}
+        lang={lang}
+        now={(phase === "board" && !askOpen) || phase === "show" ? wordNow : null}
+        plain={phase === "show" || phase === "check" || phase === "teach" || phase === "quiz" || outcome === "wrong"}
+        replay={replayNonce}
+        quiet={phase !== "board"}
+        line={phase === "show" ? pointNow?.question : phase === "teach" ? "" : undefined}
+        pointing={
+          phase === "show" && pointNow
+            ? { round: pointNow.question, open: showing.state === "ask", ring: showing.state === "told" ? pointNow.answer : null, onMark: takeMark }
+            : undefined
+        }
+      />
+    );
 
     tray =
       phase === "board" ? (
@@ -1655,7 +2013,7 @@ export default function LessonApp() {
             })}
           </ol>
           <div className={styles.trayGroup}>
-            <button type="button" className={styles.btnGhost} onClick={prevStep} disabled={step <= 1}>
+            <button type="button" className={`${styles.btnGhost} ${styles.btnBack}`} onClick={prevStep} disabled={step <= 1}>
               {t.back}
             </button>
             <button type="button" className={`${styles.btnPrimary} ${styles.btnNext} ${stepHeard ? styles.btnReady : ""}`} onClick={nextStep}>
@@ -1667,10 +2025,10 @@ export default function LessonApp() {
       ) : (
         replayButton
       );
-  } else if (plan && (phase === "judging" || phase === "drawing")) {
+  } else if (phase === "judging" || phase === "drawing") {
     surface = (
       <Writing
-        topic={plan.topic}
+        topic={plan?.topic ?? opening?.topic}
         title={phase === "judging" ? t.reading : t.drawingIt}
         note={phase === "drawing" ? t.drawingNote : undefined}
       />
@@ -1678,8 +2036,9 @@ export default function LessonApp() {
   } else {
     // collect and notice: the teacher's own words are the main thing on the board.
     surface = (
-      <div className={styles.written} aria-live="polite">
-        {plan && <p className={styles.writtenTopic}>{plan.topic}</p>}
+      <div className={styles.written} aria-live="polite" data-long={(teacherLine ?? "").length > 85 || undefined}>
+        {(plan ?? opening) && <p className={styles.writtenTopic}>{(plan ?? opening)?.topic}</p>}
+        {opening?.picture && probeCount === 0 && phase === "collect" && <Sketch svg={opening.picture} className={styles.openerPicture} />}
         <p className={styles.writtenMain}>
           <Handwriting text={teacherLine ?? ""} now={wordNow} />
         </p>
@@ -1707,7 +2066,13 @@ export default function LessonApp() {
   let panel: ReactNode = null;
   if (phase === "collect") {
     panel = (
-      <form className={styles.form} onSubmit={sendAnswer}>
+      <form
+        className={styles.form}
+        onSubmit={(e) => {
+          e.preventDefault();
+          void sendAnswer(answer);
+        }}
+      >
         <label className={styles.panelTitle} htmlFor="answer-input">
           {t.yourAnswer}
         </label>
@@ -1748,6 +2113,7 @@ export default function LessonApp() {
         <button type="button" className={styles.btnText} onClick={skipToTeach}>
           {t.dontKnow}
         </button>
+        {handsOn && handsToggle}
       </form>
     );
   } else if (phase === "judging" || phase === "drawing" || phase === "drawFailed") {
@@ -1784,6 +2150,145 @@ export default function LessonApp() {
           <p>{t.togetherNote}</p>
         </>
       );
+  } else if (phase === "show" && pointNow && drawing?.kind === "svg") {
+    const settled = showing.state !== "ask";
+    panel = (
+      <>
+        <h2 className={showing.state === "right" ? `${styles.panelTitle} ${styles.textGreen}` : styles.panelTitle}>
+          {showing.state === "right" ? t.showRight : t.showTitle}
+        </h2>
+        {settled ? (
+          <p role="status">{showing.state === "told" ? toldLine(lang, pointNow.why) : pointNow.why}</p>
+        ) : (
+          <>
+            <p className={styles.showAsk}>{pointNow.question}</p>
+            <p className={showing.said ? styles.showSaid : styles.hint} role="status">
+              {showing.said ?? t.showHow}
+            </p>
+          </>
+        )}
+        {settled ? (
+          <button type="button" className={`${styles.btnPrimary} ${styles.quizNext}`} onClick={nextPoint} autoFocus>
+            {showing.at + 1 < points.length ? t.nextQuestion : t.toCheck}
+          </button>
+        ) : byName ? (
+          <ul className={styles.names}>
+            {(drawing.spots?.tall ?? []).map((spot) => (
+              <li key={spot.id}>
+                <button type="button" className={styles.quickItem} onClick={() => takeMark({ hit: spot })}>
+                  {spot.label}
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {!settled && (
+          <div className={styles.again}>
+            {!byName && (
+              <button type="button" className={styles.btnText} onClick={() => setByName(true)}>
+                {t.showNames}
+              </button>
+            )}
+            <button type="button" className={styles.btnText} onClick={goCheck}>
+              {t.showSkip}
+            </button>
+          </div>
+        )}
+      </>
+    );
+  } else if (phase === "teach" && plan) {
+    const covered = teachback?.points.filter((x) => x.covered).length ?? 0;
+    panel = teachback ? (
+      <>
+        <h2 className={`${styles.panelTitle} ${covered === teachback.points.length && !teachback.wrong_idea ? styles.textGreen : ""}`} role="status">
+          {covered === teachback.points.length && !teachback.wrong_idea ? t.teachAll : covered ? t.teachScore(covered, teachback.points.length) : t.goodStart}
+        </h2>
+        <p>{teachback.reply}</p>
+        {teachback.wrong_idea && (
+          <div className={styles.verdict}>
+            <p className={styles.label}>{t.teachFix}</p>
+            <p>{teachback.wrong_idea}</p>
+          </div>
+        )}
+        <ul className={styles.ideas}>
+          {teachback.points.map((x) => (
+            <li key={x.text} className={x.covered ? styles.ideaSaid : undefined}>
+              {x.covered ? <CheckIcon /> : <span className={styles.ideaOpen} aria-hidden="true" />}
+              <span>
+                {x.text}
+                <span className={styles.srOnly}> ({x.covered ? t.teachSaid : t.teachMissing})</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+        {errorLine}
+        <div className={styles.actions}>
+          <button type="button" className={styles.btnPrimary} onClick={startQuiz} disabled={quizLoading}>
+            {quizLoading ? t.writingQuiz : t.practise}
+          </button>
+          <button type="button" className={styles.btnGhost} onClick={() => setTeachback(null)}>
+            {t.teachAgain}
+          </button>
+        </div>
+        <button type="button" className={styles.btnText} onClick={() => resetLesson(false)}>
+          {t.another}
+        </button>
+      </>
+    ) : (
+      <form
+        className={styles.form}
+        onSubmit={(e) => {
+          e.preventDefault();
+          void sendLecture(lecture);
+        }}
+      >
+        <label className={styles.panelTitle} htmlFor="lecture-input">
+          {t.teachPrompt}
+        </label>
+        <p className={styles.hint}>{t.teachHow}</p>
+        <textarea
+          id="lecture-input"
+          name="lecture"
+          className={styles.textarea}
+          rows={5}
+          maxLength={2000}
+          value={lecture}
+          onChange={(e) => {
+            setLecture(e.target.value);
+            if (error === "needTeach") setError(null);
+          }}
+          placeholder={t.teachWrite}
+        />
+        {errorLine}
+        {consentLine}
+        <div className={styles.actions}>
+          <button type="submit" className={styles.btnPrimary} disabled={marking}>
+            {marking ? t.teachReading : t.teachSend}
+          </button>
+          <MicButton
+            lang={lang}
+            consent={consent}
+            onRequireConsent={requireConsent}
+            keyterms={keyterms}
+            onTranscript={(text) => appendTranscript("lecture", text)}
+            onListen={handleListen}
+            onSaarasUsed={() => light("saaras")}
+            onError={setError}
+          />
+        </div>
+        <button
+          type="button"
+          className={styles.btnText}
+          onClick={() => {
+            setError(null);
+            setWhySaid(true);
+            setPhase("done");
+          }}
+        >
+          {t.close}
+        </button>
+      </form>
+    );
   } else if (phase === "check" && plan) {
     panel = (
       <>
@@ -1826,12 +2331,15 @@ export default function LessonApp() {
             <button type="button" className={styles.btnPrimary} onClick={startQuiz} disabled={quizLoading}>
               {quizLoading ? t.writingQuiz : t.practise}
             </button>
-            <button type="button" className={styles.btnGhost} onClick={() => setAskOpen(true)}>
-              {t.askQuestion}
+            <button type="button" className={styles.btnGhost} onClick={startTeaching}>
+              {t.teachBack}
             </button>
           </div>
           {errorLine}
           <div className={styles.again}>
+            <button type="button" className={styles.btnText} onClick={() => setAskOpen(true)}>
+              {t.askQuestion}
+            </button>
             {classLevel > 1 && (
               <button type="button" className={styles.btnText} onClick={() => startLesson(Math.max(1, classLevel - 3))}>
                 {t.simpler}
@@ -1974,7 +2482,6 @@ export default function LessonApp() {
     );
   }
 
-  const canAsk = plan !== null && (phase === "board" || (phase === "done" && outcome === "correct"));
   if (canAsk && askOpen) {
     panel = (
       <form className={styles.form} onSubmit={submitDoubt}>
@@ -2016,7 +2523,7 @@ export default function LessonApp() {
             }
           }}
           placeholder={doubts.length ? t.askMore : t.notClear}
-          autoFocus
+          autoFocus={!handsOn}
         />
         {errorLine}
         {consentLine}
@@ -2045,6 +2552,7 @@ export default function LessonApp() {
         >
           {phase === "board" ? t.backToDrawing : t.close}
         </button>
+        {handsOn && handsToggle}
       </form>
     );
   } else if (phase === "board") {
@@ -2056,6 +2564,9 @@ export default function LessonApp() {
             {t.askStep}
           </button>
         </div>
+        {handsToggle}
+        {consentWarn && consentLine}
+        {errorLine}
       </>
     );
   }
@@ -2063,8 +2574,8 @@ export default function LessonApp() {
   // ---------- the teacher ----------
 
   let mood: TeacherMood = "idle";
-  if (phase === "planning" || phase === "judging" || phase === "drawing" || asking || quizLoading) mood = "thinking";
-  else if (listening) mood = "listening";
+  if (phase === "planning" || phase === "judging" || phase === "drawing" || asking || marking || quizLoading) mood = "thinking";
+  else if (listening || handsState === "hearing") mood = "listening";
   else if (audioState === "playing") mood = "talking";
   else if (phase === "done" && outcome === "correct") mood = "happy";
   else if (phase === "quiz" && quiz && !quizNow) {
