@@ -2165,3 +2165,19 @@
     font-size: 25px;
   }
 }
+
+/* Short laptop windows, with the browser's own bars open. */
+@media (min-width: 901px) and (max-height: 700px) {
+  .written .openerPicture {
+    flex-basis: 84px;
+    height: 84px;
+  }
+
+  .written[data-long] .writtenMain {
+    font-size: 23px;
+  }
+
+  .written[data-long="very"] .writtenMain {
+    font-size: 20px;
+  }
+}
