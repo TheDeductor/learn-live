@@ -403,7 +403,7 @@ describe("boards that are not boxes and arrows", () => {
     expect(figureFits("galvanic_cell", "Nernst equation for a Daniell cell")).toBe(true);
     expect(figureFits("synapse", "तंत्रिका आवेग कैसे आगे बढ़ता है")).toBe(true);
     expect(figureFits("plant_cell", "anything")).toBe(true);
-    expect(["Forces on a rough slope", "Slope of a straight line", "Refraction through a glass slab", "काँच के स्लैब से अपवर्तन"].map(bestFigure)).toEqual(["incline_forces", null, "glass_slab", "glass_slab"]);
+    expect(["A 5 kg block rests on a slope of 30 degrees. Show all the forces", "Slope of a straight line", "Refraction through a glass slab", "काँच के स्लैब से अपवर्तन"].map(bestFigure)).toEqual(["incline_forces", null, "glass_slab", "glass_slab"]);
     expect(["Mitosis: Equal Division", "Meiosis: Two Divisions"].map((t) => figureSuits("mitosis_stages", t))).toEqual([true, false]);
     expect(["Why does the Moon change shape?", "Mitosis: Equal Division", "Mitosis vs Meiosis", "Photosynthesis", "Meiosis II: Sister Chromatids Separate"].map(bestFigure)).toEqual(["moon_phases", "mitosis_stages", null, null, "meiosis_stages"]);
   });
