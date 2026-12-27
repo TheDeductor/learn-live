@@ -223,6 +223,9 @@ async function postJson<T>(url: string, body: unknown): Promise<T> {
   return data as T;
 }
 
+/** On a phone the questions found on a page can be below the edge of the board. */
+const showQuestions = (el: HTMLElement | null) => el?.scrollIntoView({ block: "nearest" });
+
 /** Gives up waiting after a while, so a saved answer can be used instead. */
 function within<T>(work: Promise<T>, ms: number): Promise<T> {
   return new Promise((done, fail) => {
@@ -2045,6 +2048,12 @@ export default function LessonApp() {
         {!online && <p className={styles.offline} role="status">{t.offline}</p>}
         <div className={styles.askBody}>
         <div className={styles.askMain}>
+          {!docReading && pageText === null && (
+            <button type="button" className={`${styles.btnGhost} ${styles.camera}`} onClick={() => cameraRef.current?.click()}>
+              <CameraIcon />
+              {t.camera}
+            </button>
+          )}
           {!topic.trim() && pageText === null && !docReading && (
             <div className={styles.noteArea}>
               <div key={`${notesView}-${notesPage}-${lang}-${myClass}-${mySubject}`} className={styles.examples}>
@@ -2124,7 +2133,7 @@ export default function LessonApp() {
                 </button>
               </div>
               {found.length > 0 && (
-                <div role="group" aria-label={t.pickQuestion}>
+                <div role="group" aria-label={t.pickQuestion} ref={showQuestions}>
                   <p className={styles.label}>{t.pickQuestion}</p>
                   <div className={styles.quick}>
                     {found.map((q, i) => (
@@ -2198,12 +2207,6 @@ export default function LessonApp() {
             hidden
             onChange={handleFileChange}
           />
-          {!docReading && pageText === null && (
-            <button type="button" className={`${styles.btnGhost} ${styles.camera}`} aria-label={t.camera} onClick={() => cameraRef.current?.click()}>
-              <CameraIcon />
-              <span>{t.cameraShort}</span>
-            </button>
-          )}
           <button
             type="button"
             className={styles.btnGhost}
@@ -2420,7 +2423,12 @@ export default function LessonApp() {
     );
   } else if (phase === "board") {
     panel =
-      verdict === "misconception" ? (
+      theme ? (
+        <>
+          <h2 className={styles.panelTitle}>{t.themes[theme]}</h2>
+          <p>{plan?.topic}</p>
+        </>
+      ) : verdict === "misconception" ? (
         <>
           <h2 className={`${styles.panelTitle} ${styles.textRed}`}>{t.fixTitle}</h2>
           <p>{t.fixNote}</p>

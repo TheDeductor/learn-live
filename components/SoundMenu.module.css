@@ -154,6 +154,14 @@
 }
 
 @media (max-width: 560px) {
+  .menu {
+    position: fixed;
+    top: 66px;
+    right: 12px;
+    left: 12px;
+    width: auto;
+  }
+
   .button {
     padding: 8px;
   }

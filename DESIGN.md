@@ -69,6 +69,16 @@ How it moves:
 Funny in the face and hands, never in the lesson itself. What it says about its voice appears in a speech
 bubble. Tap to hear the last line again.
 
+### Clothes (`components/Outfit.tsx`)
+- The subject picks the hat: set square and pencil, sun hat, goggles, hard hat, bucket hat, explorer's hat, visor, headphones, beret. No subject, no hat.
+- The class picks what is at the neck: bow tie (1 to 5), scarf (6 to 8), tie (9 and 10), blazer (11 and 12).
+- To change, the teacher turns on the spot and the new hat drops on. With reduced motion the clothes simply change.
+- Hats sit inside the cap group, so they fly off with it. Keep them above y = 60, clear of the eyebrows.
+
+## Reading settings
+- **Larger text** raises the type tokens and **High contrast** darkens the colour tokens, both on `<html>` (`lib/view.ts`). Use tokens, and new parts follow by themselves.
+- High contrast hides the classroom wall. Someone whose device asks for more contrast gets it from the first visit.
+
 ## Subjects
 `lib/subjects.ts` holds the timetable of each class. Subject names are handwritten on the start screen and the
 chosen one is ringed in red. A subject changes four things: the example doubts, the sketch, the ruling on the

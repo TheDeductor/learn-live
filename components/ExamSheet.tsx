@@ -7,7 +7,7 @@ import styles from "./ExamSheet.module.css";
 /** The exam question on the board, then a mark or a gap for each point. */
 export default function ExamSheet({ t, lang, exam }: { t: Strings; lang: LangCode; exam: ExamQuestion & { result: ExamResult | null } }) {
   return (
-    <div className={styles.sheet} lang={lang}>
+    <div className={exam.result ? `${styles.sheet} ${styles.marked}` : styles.sheet} lang={lang}>
       <p className={styles.question}>
         <Handwriting text={exam.question} />
       </p>

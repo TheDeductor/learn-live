@@ -1228,6 +1228,8 @@
   border-radius: 9px 6px 10px 7px / 7px 10px 6px 9px;
   background: #fbf6e6;
   color: var(--ink-soft);
+  /* The desk is a fixed size, so this line does not grow. */
+  font-size: 15px;
 }
 
 .plate p {
@@ -1292,6 +1294,12 @@
 @media (pointer: coarse) {
   .camera {
     display: inline-flex;
+    justify-self: start;
+    align-self: flex-start;
+    min-height: 44px;
+    margin-bottom: var(--space-3);
+    padding: 4px 14px;
+    font-size: var(--t-sm);
   }
 }
 
@@ -1971,4 +1979,15 @@
 .page[data-busy],
 .page[data-busy] button:disabled {
   cursor: var(--cur-wait);
+}
+
+/* Larger text: the least important things make room. */
+:global(:root[data-large]) .trayHint {
+  display: none;
+}
+
+@media (max-width: 1500px) {
+  :global(:root[data-large]) .stages li:not([aria-current]) {
+    display: none;
+  }
 }

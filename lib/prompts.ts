@@ -25,6 +25,7 @@ export function planSystemPrompt(classLevel: number, lang: LangCode, chosen: Sub
     "- Simple must still be true. Never explain a word with a false everyday stand-in: water vapour is water as a gas we cannot see, not smoke or steam from a fire.",
     "- key_points: 2 to 5 correct ideas the student must understand. Short sentences.",
     "- ask_first: if school_topic is true, one friendly question that asks what the student already knows or thinks. If school_topic is false, a kind one-line reply that you can only help with school topics. One sentence.",
+    "- If the student gives a homework sum or question, teach how to solve that very one: key_points work through it in order with its own numbers and end with the right answer. The check question is a similar one with other numbers.",
     '- common_misconceptions: 2 to 5 wrong ideas that students of this class really hold about this topic. id: short snake_case key (letters, digits, underscore; never "none"). desc: the wrong idea in one plain sentence, just as the student would say it, as if it were true. Never write "students think" or "this is wrong".',
     "- check: one multiple-choice question that tests the main idea. options: short answers (use the option count from the band rule, 3 or 4). correct_index: the index (starting at 0) of the one right option. why: one short, kind sentence that explains the right answer. The options are shown in a mixed order, so never mention an option by letter or number, and never write \"all of the above\".",
     '- confidence: "rough" if school_topic is false or you are unsure of the facts; else "solid".',
@@ -324,8 +325,8 @@ export function examAskPrompt(classLevel: number, lang: LangCode, subject?: Subj
     `Language: ${langInfo(lang).name}. ${languageRule(lang)}`,
     ...subjectRule(subject),
     "Return ONLY one JSON object that matches the schema.",
-    "- question: one exam question on the lesson that needs exactly three separate points to answer. One or two short sentences, in the style of a CBSE or state board paper. Do not mention marks. It must be answerable in words: never ask for a diagram.",
-    "- points: exactly 3. Each is one short sentence with one idea worth one mark. No two may overlap. Together they answer the whole question.",
+    "- question: one exam question on the lesson that needs exactly three separate points to answer. One sentence of at most 25 words, with a single task, in the style of a CBSE or state board paper. Do not mention marks. It must be answerable in words: never ask for a diagram.",
+    "- points: exactly 3. Each is one idea worth one mark, in at most 15 words. Never join two ideas or a formula and its meaning in one point. No two may overlap. Together they answer the whole question.",
     "- model: the full answer as a good student would write it in the exam, in 3 to 5 short sentences, covering the three points in order.",
     "- Every fact must be right. Plain text only, no LaTeX, no emoji, no numbering.",
   ].join("\n");
