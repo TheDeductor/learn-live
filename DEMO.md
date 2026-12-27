@@ -4,6 +4,7 @@ Live app: https://learn-live-one.vercel.app
 
 ## Before you start
 - Use a laptop, Chrome, full screen, sound on. Open the page once and allow the microphone.
+- Choose **English** first: the app opens in Hindi.
 - Try "Talk freely" in the real room. If the teacher keeps stopping on its own, use earphones or the Speak button.
 - Do not start many lessons in the same minute: the AI service limits calls.
 - Keep the backup video open in another tab.
@@ -12,7 +13,7 @@ Live app: https://learn-live-one.vercel.app
 
 | Time | Do | Say |
 |---|---|---|
-| 0:00 | First screen | "Students often know the wrong thing, and a video cannot notice that. This teacher asks first, finds the wrong idea, and fixes it on a whiteboard." |
+| 0:00 | First screen. Ring the brass bell by the clock | "Students often know the wrong thing, and a video cannot notice that. This teacher asks first, finds the wrong idea, and fixes it on a whiteboard." |
 | 0:15 | **Ready lessons**, then "How does a bulb light up?" | "It starts by asking what I already think." |
 | 0:25 | Type: *The bulb uses up the current, so nothing goes back to the cell.* Send. If the internet is slow, tap the same idea in the list instead: it is recorded. | "This is a very common mistake. Sarvam Prism works out which wrong idea I have." |
 | 0:35 | Let step 1 play, turn on **Talk freely**, press Next | "The drawing is made for my mistake. Red is the step that fixes it." |
