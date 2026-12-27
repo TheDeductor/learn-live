@@ -11,6 +11,7 @@ describe("written maths", () => {
     const kinds = (text: string) => mathParts(text).flatMap((x) => (x.kind === "sup" || x.kind === "sub" ? [`${x.kind}:${"text" in x ? x.text : ""}`] : []));
     expect(kinds("MnO4^-+Cl^- → Mn^2++Cl2")).toEqual(["sub:4", "sup:−", "sup:−", "sup:2+", "sub:2"]);
     expect(kinds("[Fe(CN)6]3-")).toEqual(["sub:6", "sup:3−"]);
+    expect(kinds("W_parallel = 25, W_perp, v_final, F_net")).toEqual(["sub:∥", "sub:⊥", "sub:final", "sub:net"]);
     expect(kinds("d5 and dz2")).toEqual(["sup:5", "sub:z²"]);
     expect(kinds("x^2+3 and x^2 + 3")).toEqual(["sup:2", "sup:2"]);
     expect(kinds("e^-x^2 and e^(-x^2) and x^2")).toEqual(["sup:−x²", "sup:−x²", "sup:2"]);

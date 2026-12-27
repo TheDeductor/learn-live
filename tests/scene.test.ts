@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { layoutScene, MAX_SCENE_TEXTS, WIDE_W } from "@/lib/layout";
 import { LAYOUTS, normalizeScene, placePath } from "@/lib/scene";
-import { bestFigure, figureFits, figureSuits, FIGURES } from "@/lib/figures";
+import { fit } from "@/lib/ink";
+import { bestFigure, figureFits, figureSuits, FIGURES, partNamed } from "@/lib/figures";
 import { ICONS } from "@/lib/icons";
 import { iconFor } from "@/lib/pictures";
 import PICTURES from "@/lib/pictures.json";
@@ -358,6 +359,39 @@ describe("boards that are not boxes and arrows", () => {
     expect(draw("90°")).toContain("90°");
     expect(draw("70°")).not.toContain("70°");
     expect(["Angle sum of a triangle", "Area of a triangle", "முக்கோணக் கோணங்களின் கூடுதல்"].map(bestFigure)).toEqual(["triangle_angles", null, "triangle_angles"]);
+  });
+
+  it("puts a name on the part it names", () => {
+    const at = (figure: keyof typeof FIGURES, chosen: string, english: string) => partNamed(chosen, english, Object.keys(FIGURES[figure].parts));
+    expect(at("incline_forces", "weight_into_slope", "Weight W = mg")).toBe("weight");
+    expect(at("incline_forces", "weight_into_slope", "Weight into the slope")).toBe("weight_into_slope");
+    expect(at("incline_forces", "angle", "Slope angle 30°")).toBe("angle");
+    expect(at("glass_slab", "emergent_ray", "Refracted ray r")).toBe("refracted_ray");
+    expect(at("glass_slab", "angle_of_incidence", "Angle i")).toBe("angle_of_incidence");
+    expect(at("triangle_angles", "copy_of_a", "Torn copy of angle A")).toBe("copy_of_a");
+    expect(at("galvanic_cell", "zinc_anode", "Negative electrode")).toBe("zinc_anode");
+    // In another language the English name decides.
+    const steps = ["एक।", "दो।", "तीन।"].map((caption) => ({ caption, highlight: "", fix: false }));
+    const item = (id: string, label: string, english: string, part: string) => ({ id, label, english, part, step: 1, color: "blue" });
+    const raw = { figure: "incline_forces", title: "बल", steps, items: [item("a", "भार", "Weight", "weight_into_slope"), item("b", "घर्षण", "Friction", "friction")] };
+    const { scene } = normalizeScene(raw, { fixExpected: false, stepsMin: 3, stepsMax: 6 });
+    expect(scene!.items[1].at).toEqual(FIGURES.incline_forces.parts.weight);
+  });
+
+  it("never ends a cut name in half a bracket", () => {
+    expect(fit("Image (real, inverted and larger than the object)", 60, 15, 2).lines.join(" ")).toBe("Image");
+    expect(fit("Focus (F)", 90, 15, 2).lines.join(" ")).toBe("Focus (F)");
+    expect(["గాజు దిమ్మ గుండా కాంతి ఎలా వెళ్తుంది?", "A ball is thrown straight up at 20 m/s", "Explain the photoelectric effect", "Compare SN1 and SN2", "SN2 வினை", "SN1: Carbocation"].map(bestFigure)).toEqual(["glass_slab", "ball_thrown_up", "photoelectric_effect", null, "sn2_attack", "sn1_steps"]);
+    expect(["Why do onion prices rise when the crop fails?", "పంట దెబ్బతింటే ఉల్లి ధర ఎందుకు పెరుగుతుంది?", "Why does the price of umbrellas rise in the rainy season?", "Demand shifts right", "Law of demand", "பருவ காலங்கள் ஏன் மாறுகின்றன?", "Why do we have seasons?", "वर्षा ऋतु में छाते महँगे क्यों?"].map(bestFigure)).toEqual(["supply_falls", "supply_falls", null, "demand_rises", null, "seasons", "seasons", null]);
+  });
+
+  it("refuses a market whose curves slope the wrong way", () => {
+    const steps = ["One.", "Two.", "Three."].map((caption) => ({ caption, highlight: "", fix: false }));
+    const line = (id: string, label: string, from: number[], to: number[]) => ({ id, label, points: [from, to], step: 1, color: "blue" });
+    const errorsOf = (...items: object[]) => normalizeScene({ layout: "graph", title: "t", x_label: "Q", y_label: "P", items, steps }, { fixExpected: false, stepsMin: 3, stepsMax: 6 }).errors;
+    expect(errorsOf(line("d", "D: demand", [10, 90], [90, 10]), line("s", "S: supply", [90, 90], [10, 10]))).toEqual([]);
+    expect(errorsOf(line("d", "D డిమాండ్", [10, 10], [90, 90]), line("s", "S: supply", [10, 10], [90, 90]))).toHaveLength(1);
+    expect(errorsOf(line("s", "New supply", [10, 90], [90, 10]), line("e", "Excess of demand over supply", [10, 10], [90, 90]))).toHaveLength(1);
   });
 
   it("moves a name off the lines, with a thin line to what it names", () => {

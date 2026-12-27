@@ -381,7 +381,7 @@ export const FIGURES = {
       p("M 45.6 19.4 L 48 23 M 27.6 53.4 L 30 57 M 36.6 88.0 L 39 91.6", "orange", "thick"),
       p("M 54.4 19.4 L 52 23 M 72.4 53.4 L 70 57 M 63.4 88.0 L 61 91.6", "purple", "thick"),
     ],
-    parts: { homologous_pair: [40, 12], crossing_over: [50, 23], first_division: [65, 35.5], two_cells: [12.5, 48], sister_chromatids: [78, 46], second_division: [18, 69], four_cells: [97.5, 83] },
+    parts: { parent_cell: [63, 7.2], homologous_pair: [40, 12], crossing_over: [50, 23], first_division: [65, 35.5], two_cells: [12.5, 48], sister_chromatids: [78, 46], second_division: [18, 69], four_cells: [97.5, 83] },
   },
   mitosis_stages: {
     paths: [
@@ -534,6 +534,83 @@ export const FIGURES = {
   },
   // f is 24 units in the first one and 20 in the second. Both are to scale: 1/v + 1/u = 1/f.
   // Glass of index 1.5 and light at 40 degrees: the ray inside is at 25.4 degrees, and leaves parallel to the first.
+  // Light above the threshold frequency: one photon frees one electron, and some of its energy is used up in leaving.
+  photoelectric_effect: {
+    paths: [
+      p("M 6 72 L 94 72 L 94 90 L 6 90 Z", "blue", "thick", true),
+      p("M 4 20 q 7.3 -0.9 4.5 5.9 q -2.8 6.8 4.5 5.9 q 7.3 -0.9 4.5 5.9 q -2.8 6.8 4.5 5.9 q 7.3 -0.9 4.5 5.9 q -2.8 6.8 4.5 5.9 M 24 20 q 7.3 -0.9 4.5 5.9 q -2.8 6.8 4.5 5.9 q 7.3 -0.9 4.5 5.9 q -2.8 6.8 4.5 5.9 q 7.3 -0.9 4.5 5.9 q -2.8 6.8 4.5 5.9", "purple", "thick"),
+      p("M 33.2 54.1 L 34 59 L 29.4 57 M 53.2 54.1 L 54 59 L 49.4 57", "purple", "thick"),
+      p("M 62 65 L 72 32 M 67.7 36.2 L 72 32 L 73.2 37.9 M 78 65 L 93 38 M 87.9 41.2 L 93 38 L 93 44", "green", "thick"),
+      p(`${[[61, 68], [77, 68], [20, 81], [36, 81], [52, 81], [68, 81], [84, 81]].map(([x, y]) => oval(x, y, 2.2)).join(" ")}`, "orange", "normal", true),
+    ],
+    parts: { photon: [17.5, 38], metal_surface: [90, 76], free_electron: [77, 68], bound_electron: [36, 81], kinetic_energy: [68, 45] },
+  },
+  // Gravity is the same size and points down at every place, also at the top, where the velocity is zero.
+  ball_thrown_up: {
+    paths: [
+      p("M 4 94 L 96 94", "grey", "thick"),
+      p(`${dashes(30, 86, 30, 20, 8)} ${dashes(70, 20, 70, 86, 8)} M 30 16 Q 50 2 70 16`, "grey"),
+      p(`${oval(30, 88, 4)} ${oval(30, 50, 4)} ${oval(50, 9.5, 4)} ${oval(70, 50, 4)} ${oval(70, 88, 4)}`, "blue", "thick", true),
+      p("M 22 88 L 22 58 M 19.6 62.4 L 22 58 L 24.4 62.4 M 22 50 L 22 36 M 19.6 40.4 L 22 36 L 24.4 40.4 M 78 50 L 78 64 M 80.4 59.6 L 78 64 L 75.6 59.6 M 78 68 L 78 90 M 80.4 85.6 L 78 90 L 75.6 85.6", "green", "thick"),
+      p("M 38 50 L 38 66 M 40.4 61.6 L 38 66 L 35.6 61.6 M 50 15 L 50 31 M 52.4 26.6 L 50 31 L 47.6 26.6 M 62 50 L 62 66 M 64.4 61.6 L 62 66 L 59.6 61.6", "orange", "thick"),
+    ],
+    parts: { velocity_up: [22, 70], slowing_down: [22, 42], highest_point: [50, 5.5], gravity: [50, 24], speeding_up: [78, 58], ground: [92, 94], ball: [30, 88] },
+  },
+  // Demand moves right, supply stays. The meeting point moves up and to the right: a higher price, a larger amount.
+  demand_rises: {
+    paths: [
+      p("M 10 6 L 10 92 L 96 92 M 7 11 L 10 6 L 13 11 M 91 89 L 96 92 L 91 95", "grey", "thick"),
+      p("M 24 86 L 86 24", "green", "thick"),
+      p("M 16 36 L 66 86", "blue", "thick"),
+      p("M 28 18 L 92 82", "orange", "thick"),
+      p(`${dashes(45, 65, 10, 65, 6)} ${dashes(45, 65, 45, 92, 5)} ${dashes(60, 50, 10, 50, 9)} ${dashes(60, 50, 60, 92, 7)}`, "grey"),
+      p("M 26 40 L 47 40 M 42.2 37.4 L 47 40 L 42.2 42.6", "red", "thick"),
+      p(`${oval(45, 65, 2)} ${oval(60, 50, 2)}`, "purple", "normal", true),
+    ],
+    parts: { supply: [82, 28], old_demand: [62, 82], new_demand: [88, 78], old_price: [10, 65], new_price: [10, 50], old_meeting_point: [45, 65], new_meeting_point: [60, 50], shift_right: [36, 40] },
+  },
+  // Supply moves left, demand stays. The meeting point moves up and to the left: a higher price, a smaller amount.
+  supply_falls: {
+    paths: [
+      p("M 10 6 L 10 92 L 96 92 M 7 11 L 10 6 L 13 11 M 91 89 L 96 92 L 91 95", "grey", "thick"),
+      p("M 18 16 L 88 86", "blue", "thick"),
+      p("M 38 86 L 92 32", "green", "thick"),
+      p("M 14 78 L 72 20", "orange", "thick"),
+      p(`${dashes(63, 61, 10, 61, 9)} ${dashes(63, 61, 63, 92, 6)} ${dashes(47, 45, 10, 45, 7)} ${dashes(47, 45, 47, 92, 8)}`, "grey"),
+      p("M 84 37 L 60 37 M 64.8 39.6 L 60 37 L 64.8 34.4", "red", "thick"),
+      p(`${oval(63, 61, 2)} ${oval(47, 45, 2)}`, "purple", "normal", true),
+    ],
+    parts: { demand: [26, 24], old_supply: [88, 36], new_supply: [70, 22], old_price: [10, 61], new_price: [10, 45], old_meeting_point: [63, 61], new_meeting_point: [47, 45], shift_left: [72, 37] },
+  },
+  // One step: the nucleophile comes from behind, both are half joined in the middle, and the three bonds turn over.
+  sn2_attack: {
+    paths: [
+      p("M 50 20 L 62 20 M 50 20 L 45 9 M 50 20 L 41 27 M 50 20 L 48 32 M 50 51 L 50 40 M 50 51 L 45 61 M 50 51 L 56 60 M 38 82 L 50 82 M 50 82 L 55 71 M 50 82 L 59 89 M 50 82 L 52 94", "blue", "thick"),
+      p(`${dashes(38, 51, 46, 51, 3)} ${dashes(54, 51, 62, 51, 3)}`, "grey"),
+      p("M 29 39 L 25 39 L 25 63 L 29 63 M 71 39 L 75 39 L 75 63 L 71 63", "grey"),
+      p(`${oval(50, 20, 4)} ${oval(50, 51, 4)} ${oval(50, 82, 4)}`, "blue", "normal", true),
+      p(`${oval(18, 20, 4)} ${oval(34, 51, 4)} ${oval(34, 82, 4)}`, "green", "normal", true),
+      p(`${oval(66, 20, 4)} ${oval(66, 51, 4)} ${oval(76, 82, 4)}`, "red", "normal", true),
+      p("M 24 20 L 38 20 M 33.6 17.6 L 38 20 L 33.6 22.4", "green", "thick"),
+      p("M 62 82 L 70 82 M 66.5 80.1 L 70 82 L 66.5 83.9", "red"),
+      p("M 87 24 L 87 44 M 89.4 39.6 L 87 44 L 84.6 39.6 M 87 58 L 87 78 M 89.4 73.6 L 87 78 L 84.6 73.6", "grey"),
+    ],
+    parts: { nucleophile: [18, 20], attack_from_behind: [30, 20], carbon: [50, 82], leaving_group: [66, 20], transition_state: [75, 43], turned_over: [55, 71], group_gone: [76, 82] },
+  },
+  // Two steps: the group leaves slowly and a flat ion is left. Then the nucleophile joins fast, from either side.
+  sn1_steps: {
+    paths: [
+      p("M 44 20 L 56 20 M 44 20 L 39 9 M 44 20 L 35 27 M 44 20 L 42 32 M 50 51 L 50 40 M 50 51 L 45 61 M 50 51 L 56 60 M 14 82 L 27 82 M 27 82 L 32 71 M 27 82 L 36 89 M 27 82 L 29 94 M 63 82 L 76 82 M 63 82 L 58 71 M 63 82 L 54 89 M 63 82 L 61 94", "blue", "thick"),
+      p(`${oval(44, 20, 4)} ${oval(50, 51, 4)} ${oval(27, 82, 4)} ${oval(63, 82, 4)}`, "blue", "normal", true),
+      p(`${oval(60, 20, 4)}`, "red", "normal", true),
+      p("M 66 20 L 76 20 M 72.5 18.1 L 76 20 L 72.5 21.9", "red"),
+      p(`${oval(20, 51, 4)} ${oval(78, 51, 4)} ${oval(12, 82, 4)} ${oval(79, 82, 4)}`, "green", "normal", true),
+      p("M 26 51 L 39 51 M 34.6 48.6 L 39 51 L 34.6 53.4 M 72 51 L 61 51 M 65.4 53.4 L 61 51 L 65.4 48.6", "green"),
+      p("M 54.5 40 L 60.5 40 M 57.5 37 L 57.5 43", "orange", "thick"),
+      p("M 91 24 L 91 44 M 93.4 39.6 L 91 44 L 88.6 39.6 M 91 58 L 91 78 M 93.4 73.6 L 91 78 L 88.6 73.6", "grey"),
+    ],
+    parts: { leaving_group: [60, 20], carbon: [44, 20], slow_step: [91, 33], flat_carbocation: [50, 51], nucleophile: [20, 51], fast_step: [91, 67], two_products: [27, 82] },
+  },
   glass_slab: {
     paths: [
       p("M 6 34 L 94 34 L 94 68 L 6 68 Z", "blue", "normal", true),
@@ -722,14 +799,21 @@ export const FIGURE_NAMES = Object.keys(FIGURES) as FigureName[];
 
 /** Topics that one figure shows best. The first match wins. */
 const BEST: [RegExp, FigureName][] = [
-  [/\bmoon\b.*\b(?:phases?|shapes?|crescent)\b|\bphases? of the moon\b|चंद्रमा की कला|चाँद का आकार/i, "moon_phases"],
-  [/\bseasons?\b|\bsummer and winter\b|ऋतु/i, "seasons"],
-  [/^(?!.*(?:meiosis|अर्धसूत्री)).*(?:\bmitosis\b|समसूत्री)/i, "mitosis_stages"],
-  [/^(?!.*(?:mitosis|समसूत्री)).*(?:\bmeiosis\b|अर्धसूत्री)/i, "meiosis_stages"],
-  [/\bsynap(?:se|tic)\b/i, "synapse"],
-  [/\bbenzene\b/i, "benzene_resonance"],
+  [/\bmoon\b.*\b(?:phases?|shapes?|crescent)\b|\bphases? of the moon\b|चंद्रमा की कला|चाँद का आकार|நிலவின் (?:கலை|வடிவ|பிறை)|చంద్ర(?:కళ|ుని ఆకార)/i, "moon_phases"],
+  // "The rainy season" is not a lesson about why there are seasons.
+  [/\bseasons\b|\bsummer and winter\b|\bseason\b.*\bchange|\bchange of season|ऋतुएँ|ऋतुएं|ऋतुओं|ऋतु परिवर्तन|பருவ ?காலங்கள்|பருவ ?கால மாற்ற|ఋతువులు|రుతువులు/i, "seasons"],
+  [/^(?!.*(?:meiosis|अर्धसूत्री)).*(?:\bmitosis\b|समसूत्री|மைட்டாசிஸ்|సమవిభజన)/i, "mitosis_stages"],
+  [/^(?!.*(?:mitosis|समसूत्री)).*(?:\bmeiosis\b|अर्धसूत्री|மியோசிஸ்|ஒடுக்கற்|క్షయకరణ)/i, "meiosis_stages"],
+  [/\bsynap(?:se|tic)\b|सिनैप्|सिनेप्|சினாப்|సినాప్/i, "synapse"],
+  [/\bbenzene\b|बेंजीन|बेंज़ीन|பென்சீன்|బెంజీన్/i, "benzene_resonance"],
+  [/\bphotoelectric\b|प्रकाश.?विद्युत|ஒளிமின்|కాంతి ?విద్యుత్/i, "photoelectric_effect"],
+  [/\bball\b.*\bthrown (?:straight |vertically )?up/i, "ball_thrown_up"],
+  [/^(?!.*\bSN_?1).*\bSN_?2/i, "sn2_attack"],
+  [/^(?!.*\bSN_?2).*\bSN_?1/i, "sn1_steps"],
+  [/^(?!.*\b(?:supply shifts|law of)\b).*(?:\bdemand (?:rises|rose|grows|increases|shifts right|shifts to the right)|\b(?:rise|increase|growth) in demand)|(?:मांग|माँग) (?:में वृद्धि|बढ़)|డిమాండ్ పెరు|தேவை (?:அதிகரி|உயர்)/i, "demand_rises"],
+  [/^(?!.*\b(?:demand|rises in supply)\b).*(?:\b(?:crop|harvest)s?\b.*\b(?:fail|damage|bad|poor)|\b(?:bad|poor|failed) (?:crop|harvest)|\bsupply (?:falls|fell|drops|shifts left|decreases)|\b(?:fall|drop|decrease) in supply)|पूर्ति (?:में कमी|घट)|आपूर्ति (?:में कमी|घट)|సప్లై తగ్|సరఫరా తగ్|పంట దెబ్బ|அளிப்பு குறை|வழங்கல் குறை|விளைச்சல் குறை/i, "supply_falls"],
   [/\bangles? sum\b.*\btriangle|\btriangle\b.*\b(?:angles? sum|180)|\b(?:sum of|angles (?:of|in)) .*\btriangle|त्रिभुज.*कोण.*(?:योग|180)|త్రిభుజ.*కోణా.*(?:మొత్తం|180)|முக்கோண.*கோண.*(?:கூடுதல்|180)/i, "triangle_angles"],
-  [/\bglass slab\b|(?:काँच|कांच).*(?:स्लैब|पट्टिका)/i, "glass_slab"],
+  [/\bglass slab\b|(?:काँच|कांच).*(?:स्लैब|पट्टिका)|గాజు.*(?:దిమ్మ|పలక|స్లాబ్)|கண்ணாடி.*(?:பாளம்|கட்டி|பலகை)/i, "glass_slab"],
   [/\b(?:blocks?|box|forces?)\b.*\b(?:slope|inclined?|incline)\b|\b(?:slope|inclined plane)\b.*\b(?:blocks?|forces?)\b/i, "incline_forces"],
   [/\b(?:capacitor|plates)\b.*\bpulled apart\b/i, "capacitor_pulled_apart"],
 ];
@@ -746,6 +830,12 @@ const ABOUT: Partial<Record<FigureName, RegExp>> = {
   dna_replication: /\bdna\b|replicat/i,
   lcr_circuit: /\blcr\b|\brlc\b|impedance|resonan|reactance|alternating|\bac\b|inductor|capacitor/i,
   induction_coil: /induc|lenz|faraday|magnet|flux/i,
+  photoelectric_effect: /photoelectric|photon|work function|threshold/i,
+  ball_thrown_up: /thrown|upward|free fall|gravity/i,
+  supply_falls: /supply|price|demand/i,
+  demand_rises: /supply|price|demand/i,
+  sn2_attack: /\bsn_?\s?2|nucleophil|substitution/i,
+  sn1_steps: /\bsn_?\s?1|nucleophil|substitution|carbocation/i,
   glass_slab: /slab|refract/i,
   incline_forces: /slope|inclin/i,
   wire_and_charge: /wire/i,
@@ -765,6 +855,25 @@ export const figureSuits = (name: unknown, title: string) => name !== "mitosis_s
 export function figureFits(name: unknown, lesson: string): boolean {
   const about = typeof name === "string" && Object.hasOwn(ABOUT, name) ? ABOUT[name as FigureName] : undefined;
   return !about || about.test(lesson) || (lesson.match(/[\u0900-\u0DFF]/g)?.length ?? 0) > lesson.length / 5;
+}
+
+const wordsOf = (s: string) =>
+  s.toLowerCase().replace(/['’]s\b/g, "").split(/[^a-z0-9]+/).map((w) => (w.length > 3 ? w.replace(/(?<!s)s$/, "") : w)).filter((w) => w && !/^(?:of|the|a|an|in|at|to|and|on|is)$/.test(w));
+
+/**
+ * The part that a label really names. "Weight W = mg" belongs on the weight, also when the model said weight_into_slope.
+ * Only a label with exactly the words of another part is moved: symbols, numbers and units do not count.
+ */
+export function partNamed(chosen: string, english: string, parts: string[]): string {
+  const known = new Set(parts.flatMap(wordsOf));
+  const said = wordsOf(english);
+  const key = (words: string[]) => [...new Set(words)].sort().join(" ");
+  // Any other word, as in "torn copy of angle A", says more than the name of a part.
+  if (said.some((w) => !known.has(w) && w.length > 2 && !/\d/.test(w))) return chosen;
+  const named = key(said.filter((w) => known.has(w)));
+  if (!named || key(wordsOf(chosen)) === named) return chosen;
+  const same = parts.filter((p) => key(wordsOf(p)) === named);
+  return same.length === 1 ? same[0] : chosen;
 }
 
 export function figureFor(name: unknown): Figure | null {

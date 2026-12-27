@@ -32,6 +32,9 @@ function cleanString(value: unknown, max: number): string | null {
 const PLACE_RE =
   /\b(?:options?|answers?|choices?)\s*\(?(?:[a-d]|[1-4])\b|\bof the above\b|\bof these\b|(?:विकल्प|ఆప్షన్|ఎంపిక|விருப்பம்|விடை)\s*\(?(?:[a-d1-4]|[१-४])|उपरोक्त|उपर्युक्त|పైవన్నీ|மேற்கண்ட/i;
 
+/** A question from the quiz can become the check of a plan, so both have the same limits. */
+const LONGEST = { question: 400, why: 400, option: 140 };
+
 /** Models like some positions more than others. Mix the options so the place gives nothing away. */
 export function mixOptions<T extends CheckQuestion>(q: T, random: () => number = Math.random): T {
   const order = q.options.map((_, i) => i);
@@ -54,9 +57,9 @@ export function normalizeQuiz(raw: unknown, asked: string[] = []): CheckQuestion
   return list.flatMap((item): CheckQuestion[] => {
     if (!item || typeof item !== "object") return [];
     const q = item as Record<string, unknown>;
-    const question = cleanString(q.question, 400);
-    const why = cleanString(q.why, 400);
-    const options = Array.isArray(q.options) ? q.options.map((o) => cleanString(o, 140)) : [];
+    const question = cleanString(q.question, LONGEST.question);
+    const why = cleanString(q.why, LONGEST.why);
+    const options = Array.isArray(q.options) ? q.options.map((o) => cleanString(o, LONGEST.option)) : [];
     const index = q.correct_index;
     if (!question || !why || seen.has(sameText(question))) return [];
     if (options.length < 3 || options.length > 4 || options.some((o) => !o)) return [];
@@ -143,20 +146,19 @@ export function normalizePlan(raw: unknown): { plan: LessonPlan | null; errors: 
     errors.push("check must be an object");
   } else {
     const c = r.check as Record<string, unknown>;
-    const question = cleanString(c.question, 400);
-    if (!question) errors.push("check.question must be 1 to 400 characters");
-    // As long as in the quiz: a question from there becomes the check of a part.
-    const why = cleanString(c.why, 400);
-    if (!why) errors.push("check.why must be 1 to 400 characters");
+    const question = cleanString(c.question, LONGEST.question);
+    if (!question) errors.push(`check.question must be 1 to ${LONGEST.question} characters`);
+    const why = cleanString(c.why, LONGEST.why);
+    if (!why) errors.push(`check.why must be 1 to ${LONGEST.why} characters`);
     let options: string[] | null = null;
     if (!Array.isArray(c.options) || c.options.length < 3 || c.options.length > 4) {
       errors.push("check.options must have 3 or 4 answers");
     } else {
       const opts: string[] = [];
       c.options.forEach((o, i) => {
-        const s = cleanString(o, 120);
+        const s = cleanString(o, LONGEST.option);
         if (s) opts.push(s);
-        else errors.push(`check.options[${i}] must be 1 to 120 characters`);
+        else errors.push(`check.options[${i}] must be 1 to ${LONGEST.option} characters`);
       });
       if (opts.length === c.options.length) options = opts;
     }

@@ -64,7 +64,11 @@ export function fit(text: string, width: number, size: number, maxLines: number)
     const lines = wrap(text, width, s);
     if (lines.length <= maxLines && lines.every((l) => estimateTextWidth(l, s) <= width)) return { lines, size: s };
   }
-  return { lines: wrap(text, width, 11).slice(0, maxLines), size: 11 };
+  // What is left after a cut must not end in half a bracket: "Image (real," becomes "Image".
+  const kept = wrap(text, width, 11).slice(0, maxLines).join("\n");
+  const open = kept.lastIndexOf("(");
+  const whole = open > 0 && !kept.includes(")", open) ? kept.slice(0, open) : kept;
+  return { lines: whole.replace(/[\s,;:=(]+$/, "").split("\n"), size: 11 };
 }
 
 export const lineHeight = (size: number) => size * 1.28;

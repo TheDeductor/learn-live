@@ -1,5 +1,5 @@
 import { isMove, type Move } from "./subjects";
-import { figureFor } from "./figures";
+import { figureFor, partNamed } from "./figures";
 import { plotScene, type Axes } from "./formula";
 import { safeEvalNumber } from "./senior/mathcheck";
 import { iconFor } from "./pictures";
@@ -292,7 +292,14 @@ export function normalizeScene(
     // The figure knows where its parts are. A part it does not have is left out, never guessed.
     const spots = new Map(Object.entries(figure.parts));
     const seen = new Set<string>();
-    const partOf = new Map(list(raw.items).map((r) => [idOf(r.id), typeof r.part === "string" ? r.part : ""]));
+    const names = Object.keys(figure.parts);
+    const partOf = new Map(
+      list(raw.items).map((r) => {
+        const part = (typeof r.part === "string" && r.part) || idOf(r.id);
+        const english = typeof r.english === "string" && r.english ? r.english : String(r.label ?? "");
+        return [idOf(r.id), photo ? part : partNamed(part, english, names)];
+      }),
+    );
     const labels = items.flatMap((it) => {
       const name = partOf.get(it.id) || it.id;
       const at = spots.get(name);
@@ -327,6 +334,20 @@ export function normalizeScene(
     }
   }
   const formula = layout === "graph" ? plotScene(items, list(raw.items).map((r) => ({ id: idOf(r.id), expr: r.expr })), raw.x_range) : null;
+  if (layout === "graph") {
+    // A market with its curves the wrong way round teaches the opposite of the law.
+    const demand = /\bdemand\b|मांग|माँग|డిమాండ్|தேவை/i;
+    const supply = /\bsupply\b|आपूर्ति|पूर्ति|సరఫరా|సప్లై|அளிப்பு|வழங்கல்|விநியோக/i;
+    for (const { label, points } of items) {
+      const [isDemand, isSupply] = [demand.test(label), supply.test(label)];
+      if (points.length < 2 || isDemand === isSupply) continue;
+      const ends = [...points].sort((a, b) => a[0] - b[0]);
+      const [run, rise] = [ends[ends.length - 1][0] - ends[0][0], ends[ends.length - 1][1] - ends[0][1]];
+      if (run > 0 && (isDemand ? rise > 0 : rise < 0)) {
+        errors.push(`graph: "${label}" slopes the wrong way. Demand goes down to the right and supply goes up to the right. Correct the points of both curves and where they meet`);
+      }
+    }
+  }
   if (layout === "graph" && !formula) {
     // Real units, such as 3 seconds and 9 metres, are stretched to fill the axes. Zero stays at the corner.
     for (const axis of [0, 1] as const) {
@@ -337,7 +358,7 @@ export function normalizeScene(
     }
   }
   if (layout === "graph" && !formula && !items.some((it) => it.points.length > 1)) {
-    errors.push('graph: at least one item needs 2 or more "points"');
+    errors.push('graph: no curve can be drawn. Give at least one item 2 or more "points" [x, y] from 0 to 100, or an "expr" in the letter x together with "x_range"');
   }
 
   if (layout === "geometry") {

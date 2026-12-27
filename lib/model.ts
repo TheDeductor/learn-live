@@ -2,6 +2,23 @@ import { DEEPSEEK_MODEL, sarvamJson, type ChatCompletion, type ChatMessage, type
 
 export type Effort = "none" | "low";
 
+/**
+ * Most answers come in a few seconds, but now and then one hangs. After `afterMs` the same is asked again,
+ * and the first answer counts. An answer that fails early fails at once: chatJson has its own second try.
+ */
+export async function hedged<T>(ask: () => Promise<T>, afterMs: number): Promise<T> {
+  const first = ask();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const slow = new Promise<"slow">((done) => {
+    timer = setTimeout(() => done("slow"), afterMs);
+  });
+  const early = await Promise.race([first.then((value) => ({ value })), slow]).finally(() => clearTimeout(timer));
+  if (early !== "slow") return early.value;
+  return Promise.any([first, ask()]).catch((err: unknown) => {
+    throw err instanceof AggregateError ? err.errors[0] : err;
+  });
+}
+
 /** One DeepSeek call that must answer with JSON in the given shape. */
 export function chatJson(
   messages: ChatMessage[],

@@ -6,7 +6,7 @@ import {
   type ChatMessage,
 } from "@/lib/sarvam";
 import { inStyle, styleFrom } from "@/lib/mix";
-import { chatJson } from "@/lib/model";
+import { chatJson, hedged } from "@/lib/model";
 import { guardRequest } from "@/lib/guard";
 import { normalizeClassLevel } from "@/lib/bands";
 import { fitSubject, isSubject } from "@/lib/subjects";
@@ -171,8 +171,12 @@ async function handleDraw(
   const task = drawUserContent({ plan, classLevel, lang, verdict, misconceptionId, studentAnswer, theme }) + (part ? partTask(part) : "");
 
   // The title of a first part may say only "Forces on the block": the question says that it stands on a slope.
-  const figure = theme ? null : bestFigure(part ? part.part.title : plan.topic) ?? (part?.index === 0 ? bestFigure(part.question) : null);
-  const figureHint = figure ? `\n\nThe figure ${figure} shows this topic best, so draw with it. Tell teach_through in the captions.` : "";
+  const named = theme ? null : bestFigure(part ? part.part.title : plan.topic);
+  const asked = theme || !part ? null : bestFigure(part.question);
+  const figure = named ?? (part?.index === 0 ? asked : null);
+  const figureHint = figure
+    ? `\n\nThe figure ${figure} shows this topic best, so draw with it. Tell teach_through in the captions.`
+    : asked ? `\n\nThe figure ${asked} shows the whole question. Use it here too when it has the things this part is about.` : "";
 
   const errors: string[] = [];
   let previousSvg = "";
@@ -193,7 +197,7 @@ async function handleDraw(
       const schema = photo ? photoSchema(photo.parts.map((p) => p.label)) : SCENE_SCHEMA;
       // A scene with a mistake goes back once with the reason. Scenes are quick, and better than raw SVG.
       for (let attempt = 0; attempt < 2; attempt++) {
-        const payload = await chatJson(messages, "board_scene", schema, 4000, 18_000, "none", deadlineAt);
+        const payload = await hedged(() => chatJson(messages, "board_scene", schema, 4000, 18_000, "none", deadlineAt), 9_000);
         const reply = firstMessageContent(payload);
         const scene = parseJsonObject(reply);
         const wrongFigure = !photo && !theme && scene && !(
