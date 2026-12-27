@@ -17,11 +17,13 @@ function lightNow(): "morning" | "day" | "evening" | "night" {
   return "night";
 }
 
+export const useLight = () => useSyncExternalStore(never, lightNow, () => "day" as const);
+
 const INK = "var(--ink)";
-const ring = (x: number, y: number, r: number) => `M ${x} ${y - r} A ${r} ${r} 0 0 1 ${x} ${y + r} A ${r} ${r} 0 0 1 ${x} ${y - r} Z`;
+export const ring = (x: number, y: number, r: number) => `M ${x} ${y - r} A ${r} ${r} 0 0 1 ${x} ${y + r} A ${r} ${r} 0 0 1 ${x} ${y - r} Z`;
 
 /** A shape coloured in by hand and then outlined. */
-function Drawn({ d, color, line = INK, size = 0.9, width = 2.2 }: { d: string; color?: string; line?: string; size?: number; width?: number }) {
+export function Drawn({ d, color, line = INK, size = 0.9, width = 2.2 }: { d: string; color?: string; line?: string; size?: number; width?: number }) {
   return (
     <>
       {color && <path d={scribbleIn(d, 3.4, 130)} stroke={color} strokeWidth="4" />}
@@ -90,7 +92,7 @@ const Tape = () => (
 
 /** The wall behind the board: school paint, the light of a barred window, a neem branch outside, and charts. */
 export default function Classroom({ lang }: { lang: LangCode }) {
-  const light = useSyncExternalStore(never, lightNow, () => "day" as const);
+  const light = useLight();
   return (
     <div className={`${styles.wall} ${styles[light]}`} aria-hidden="true">
       <div className={styles.window}>

@@ -263,6 +263,9 @@ const EN = {
     effects: ["Classroom sounds", "Eraser, magnets and answers"],
   },
 
+  thoughtTitle: "Thought for the day",
+  ringBell: "Ring the school bell",
+  thoughts: ["A good question is the start of learning.", "Mistakes are proof that you are trying.", "Explain it to a friend, and you will know it.", "Little by little, a pond is filled.", "Ask today, understand for life."],
   solarTitle: "Our Solar System",
   planets: ["Mercury", "Venus", "Earth", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune"],
   plantTitle: "Parts of a Plant",
@@ -558,6 +561,9 @@ const HI: Strings = {
     effects: ["कक्षा की आवाज़ें", "डस्टर, चुंबक और उत्तर"],
   },
 
+  thoughtTitle: "आज का विचार",
+  ringBell: "स्कूल की घंटी बजाइए",
+  thoughts: ["अच्छा सवाल सीखने की शुरुआत है।", "गलती का मतलब है कि आप कोशिश कर रहे हैं।", "दोस्त को समझाइए, खुद भी समझ जाएँगे।", "बूँद-बूँद से घड़ा भरता है।", "आज पूछिए, जीवन भर समझिए।"],
   solarTitle: "हमारा सौरमंडल",
   planets: ["बुध", "शुक्र", "पृथ्वी", "मंगल", "बृहस्पति", "शनि", "अरुण", "वरुण"],
   plantTitle: "पौधे के भाग",
@@ -850,6 +856,9 @@ const TE: Strings = {
     effects: ["తరగతి శబ్దాలు", "డస్టర్, అయస్కాంతాలు, జవాబులు"],
   },
 
+  thoughtTitle: "నేటి మంచి మాట",
+  ringBell: "బడి గంట మోగించండి",
+  thoughts: ["మంచి ప్రశ్నతోనే నేర్చుకోవడం మొదలవుతుంది.", "తప్పు చేశారంటే ప్రయత్నిస్తున్నారని అర్థం.", "స్నేహితుడికి వివరిస్తే మీకూ బాగా అర్థమవుతుంది.", "చుక్క చుక్క కలిస్తేనే చెరువు నిండుతుంది.", "ఈ రోజు అడగండి, ఎప్పటికీ గుర్తుంటుంది."],
   solarTitle: "మన సౌర కుటుంబం",
   planets: ["బుధుడు", "శుక్రుడు", "భూమి", "అంగారకుడు", "బృహస్పతి", "శని", "యురేనస్", "నెప్ట్యూన్"],
   plantTitle: "మొక్క భాగాలు",
@@ -1142,6 +1151,9 @@ const TA: Strings = {
     effects: ["வகுப்பறை ஒலிகள்", "அழிப்பான், காந்தம், பதில்கள்"],
   },
 
+  thoughtTitle: "இன்றைய சிந்தனை",
+  ringBell: "பள்ளி மணியை அடியுங்கள்",
+  thoughts: ["நல்ல கேள்வியே கற்றலின் தொடக்கம்.", "தவறு என்றால் நீங்கள் முயல்கிறீர்கள் என்று பொருள்.", "நண்பருக்கு விளக்குங்கள், உங்களுக்கும் புரியும்.", "சிறு துளி பெருவெள்ளம்.", "இன்று கேளுங்கள், என்றும் நினைவில் நிற்கும்."],
   solarTitle: "நமது சூரியக் குடும்பம்",
   planets: ["புதன்", "வெள்ளி", "பூமி", "செவ்வாய்", "வியாழன்", "சனி", "யுரேனஸ்", "நெப்டியூன்"],
   plantTitle: "தாவரத்தின் பாகங்கள்",
