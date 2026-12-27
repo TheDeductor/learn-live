@@ -89,5 +89,5 @@ export function linesToRecord(l: Omit<ReadyLesson, "clips">): string[] {
     ...l.quiz.flatMap((q) => [questionAloud(q, l.classLevel), q.why]),
     t.teachPrompt,
   ];
-  return [...new Set(lines.map(spokenText).filter(Boolean))];
+  return [...new Set(lines.map((line) => spokenText(line, l.lang)).filter(Boolean))];
 }

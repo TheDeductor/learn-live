@@ -3,6 +3,8 @@ import { FIGURES } from "./figures";
 import { langInfo, languageRule, type LangCode } from "./langs";
 import { SUBJECTS, subjectRule, subjectsForClass, type SubjectId } from "./subjects";
 import { THEMES, type Theme } from "./themes";
+import { PICTURE_LIST } from "./pictures";
+import type { MixStyle } from "./mix";
 import type { LessonPlan, Verdict } from "./types";
 
 export function planSystemPrompt(classLevel: number, lang: LangCode, chosen: SubjectId | null = null): string {
@@ -83,6 +85,14 @@ export function drawSystemPrompt(classLevel: number, lang: LangCode, subject?: S
   ].join("\n");
 }
 
+/** The opening of the correction, as each language says it. */
+const YOU_SAID: Record<LangCode, string> = {
+  "en-IN": 'with "You said"',
+  "hi-IN": 'with "आपने कहा" (in Latin letters if the student writes that way: "Aapne kaha")',
+  "te-IN": 'with "మీరు అన్నారు" (in Latin letters if the student writes that way: "Meeru annaru")',
+  "ta-IN": 'with "நீங்கள் சொன்னது" (in Latin letters if the student writes that way: "Neenga sonnadhu")',
+};
+
 /** Asks for a scene (lib/scene.ts). The code, not the model, places things on the board. */
 export function sceneSystemPrompt(classLevel: number, lang: LangCode, subject?: SubjectId): string {
   return [
@@ -95,23 +105,37 @@ export function sceneSystemPrompt(classLevel: number, lang: LangCode, subject?: 
     "THE DIAGRAM",
     "- Draw ONE diagram that grows. Each step adds to it. Never restart, never draw the same thing twice.",
     "- Few words. label: 1 to 3 words. note: at most 4 words, only when it adds a fact. title: 2 to 5 words.",
-    "- Every step must add an item or a link, or highlight one item that is already there.",
+    "- Every step must add an item or a link, or highlight one item that is already there. Spread the items over the steps; do not show them all in step 1.",
     "- step on an item or link: the step in which it first appears, starting at 1. Step 1 must show at least one item.",
     "",
-    "PICK THE LAYOUT THAT FITS THE IDEA",
-    "- flow: a process, or cause and effect, in order. 2 to 6 items, listed in order, with a link between neighbours.",
-    "- cycle: a process that returns to its start. 3 to 6 items in order, with links all the way round.",
-    "- hub: one main thing with inputs and outputs around it. First item is the main thing. Links point INTO it for inputs and OUT of it for outputs. Up to 7 items.",
-    "- compare: two things side by side. Items in pairs: left, right, left, right.",
-    "- labelled: the parts of one thing (cell, heart, flower, circuit). First item is the whole thing with a detailed sketch of 8 to 14 paths that looks like a textbook figure: draw every part you label, with its own shape and colour. Every other item is one part, with at: [x, y], the exact spot on that sketch where the part is drawn. No two parts may point at the same shape. For something that fills a space (cytoplasm, air), point at an empty area inside it, away from every other shape. 3 to 9 items, no links.",
-    "- READY FIGURES for labelled. If the lesson is about the parts of one of these, or explains an eclipse, set figure to its name. Then do not draw it: give one item per part you teach, with part set to the exact part name from this list and label in the reply language. Leave out sketch, icon and at.",
-    ...Object.entries(FIGURES).map(([name, f]) => `  - ${name}: ${Object.keys(f.parts).join(", ")}`),
-    "- bars: fractions and parts of a whole. Each item is a bar with parts (equal parts) and filled (shaded parts). Up to 4 items. To add or compare fractions, use the same number of parts in every bar. One bar is one whole, so the shaded parts must equal the fraction in its label. When any number in the lesson is above 1 (6/4, 3/2), or the idea is a method, use flow instead.",
-    "- graph: how one quantity changes with another. Set x_label and y_label. Each item is a curve with points [[x, y], ...], 0 to 100, y going up. One single point marks a special place on the graph. Up to 5 items. Use graph for any curve or law that has a graph. Draw only the curves the lesson is about, with the correct shape; do not add an extra curve for contrast.",
+    "CHOOSE HOW TO DRAW IT",
+    "- must_see: write this first. One sentence: what would a good teacher draw so the student SEES the idea? Name the real thing, shape, amount or place, not a list of steps.",
+    "- Then take the FIRST layout in this list that can show it. Boxes joined by arrows come last, because they only show an order.",
+    "1. figure: a ready textbook figure, exact and well drawn. When the lesson is about one of these, or happens in one of them, always use it (rain, clouds and rivers in water_cycle; the shape of the Moon in moon_phases; current and bulbs in circuit; breathing in lungs_parts; food in the body in digestive_system; reading the time in clock_face; atoms and how they join in ionic_bond or covalent_bond; Pythagoras in pythagoras_squares; the angle sum of a triangle in triangle_angles). Set figure to its name and do not draw it. Give one item per part you teach, with part set to the exact part name and label in the reply language. Leave out sketch, icon and at. Bring the parts in step by step, in the order things happen.",
+    ...Object.entries(FIGURES).map(([name, f]) => `   - ${name}: ${Object.keys(f.parts).join(", ")}`),
+    "   These figures are fixed, so labels and captions must match them, whatever numbers the key points use: pythagoras_squares has sides 3, 4 and 5 and squares of 9, 16 and 25. clock_face shows half past three. ionic_bond is sodium giving one electron to chlorine. covalent_bond is water, H2O. circuit is closed and the bulb is glowing.",
+    "2. geometry: triangles, angles, circles, areas, light rays, mirrors, lenses, forces, motion on a slope. Drawn to scale. Each item has shape and points [[x, y], ...], 0 to 100, y going up, the same scale both ways.",
+    "   polygon: its corners. line or arrow: its ends (an arrow points at the last one; use it for forces, rays and movement). circle: centre, then a point on the edge. angle: a point on one arm, the corner, a point on the other arm. point: one named point, or with an icon, a picture standing there (a ball, a box, an eye).",
+    "   Every item must have both shape and points. Work out every coordinate so that lengths and angles are true: sides 3, 4, 5 as [10,10] [90,10] [10,70]. Give each side its own line item when its length matters. The arms of an angle must lie on lines you drew. Up to 9 items, no links.",
+    "3. graph: how one quantity changes with another, straight lines y = mx + c, slope, laws with a curve, demand and supply. Set x_label and y_label. Each item is a curve with points, 0 to 100, y going up. One single point marks a special place. Draw only the curves the lesson is about, with the correct shape. Up to 5 items.",
+    "4. numberline: negative numbers, adding and taking away, rounding, decimals, temperature. Set range: [lowest, highest]. Each item is a place on the line with its value. A link is a jump from one to another, with a label such as +3 or -5. Up to 6 items.",
+    "5. bars: fractions and parts of one whole. Each item is a bar with parts (equal parts) and filled (shaded parts). One bar is one whole, so the shaded parts must equal the fraction in its label. To add or compare fractions, use the same number of parts in every bar. Up to 4 items. For a number above 1 use groups or lines.",
+    "6. groups: counting, multiplication, division, ratio, percentage, probability. Each item has count (how many) and across (how many in one row), with an icon, or with filled to shade that many squares of a grid. 3 x 4 is count 12, across 4. 25% is count 100, across 10, filled 25. 1 to 3 items.",
+    "7. place: something that happens in the real world, outdoors, in a home, in the sea, underground or in space: weather, animals, plants, farms, villages, rivers, day and night, a rolling ball. Set backdrop (land, water, space, room). Each item is a real thing with an icon, level (sky, ground, below) and x from 0 (left) to 100 (right), standing where it really is. below is under the ground, or in the water. If there is a sea, river or pond, use water and put it below. Links are only for something that really moves or acts from one to the other, at most 3. 3 to 6 items.",
+    "8. timeline: history, a life story, stages with dates, days or ages. Items in time order. note is the date, year, day or age, and is needed. 3 to 6 items, no links.",
+    "9. table: grammar forms, place value, truth tables, tenses, properties of two or three things side by side. Every item is one row with cells: 2 to 4 short texts, as many in every row. The first item is the heading row. 3 to 7 rows, no links.",
+    "10. tree: kinds and sub-kinds, family, parts of a government, a sentence split into parts, factors. The first item is the whole. Every other item has parent: the id of the item above it. 4 to 9 items, no links.",
+    "11. lines: working out a sum, an equation, a proof, balancing, a program traced line by line, example sentences that change. Each item is one line, as written on a real board: label is the line itself (up to 40 characters), note says in at most 6 words why it is allowed. The answer line is green. 2 to 6 items, no links.",
+    "12. compare: two real things side by side. Items in pairs: left, right, left, right. Give each an icon.",
+    "13. labelled: with no ready figure, the parts of ONE solid object you can draw so well that a child names it at once, such as a bicycle or a leaf. Never for a reaction, a process, a law or particles. The first item is the whole thing with a detailed sketch of 8 to 14 paths that looks like a textbook figure: draw every part you label, with its own shape and colour. Every other item is one part, with at: [x, y], the exact spot on that sketch where the part is drawn. No two parts may point at the same shape. For something that fills a space (cytoplasm, air), point at an empty area inside it. 3 to 9 items, no links.",
+    "14. cycle: only for something that truly returns to its start and has no picture above (a life cycle, a loop in a program). 3 to 6 items in order, with links all the way round.",
+    "15. hub: one main thing with inputs and outputs, when nothing above can show it. First item is the main thing. Links point INTO it for inputs and OUT of it for outputs. Up to 7 items.",
+    "16. flow: the last choice. Only for a procedure whose ORDER is the whole idea (how a law is passed, what a web request does). 3 to 6 items, listed in order, with a link between neighbours.",
+    "- A cause and its effect is not a reason for flow: draw the place or the thing where it happens, and let the captions tell the cause.",
     "",
     "PICTURES",
-    `- icon: the plain English name of the thing the label means, 1 or 2 words, even when the label is in another language: tiger for a tiger, wire for a wire. Name the REAL thing, never a different thing.`,
-    "- The board looks the name up itself. It has pictures for most animals, plants, foods, body organs, tools, vehicles, weather, buildings and machines. For those, leave out sketch.",
+    `- icon: the plain English name of the thing the label means, 1 or 2 words, even when the label is in another language: tiger for a tiger, wire for a wire. Name the REAL thing, never a different thing: glucose is not a honey pot, and friction is not a fire. With no true picture, leave icon out.`,
+    `- The board has these pictures. Use one of these names whenever it is the true thing, and then leave out sketch: ${PICTURE_LIST}.`,
     "- An idea you cannot see or touch (friction, energy, force, pressure) has no icon. Leave icon and sketch out, or sketch what it does.",
     "- For anything unusual, name it honestly and also give a sketch.",
     "- Give a picture to every item that is a real thing. A board of only words is dull.",
@@ -128,14 +152,15 @@ export function sceneSystemPrompt(classLevel: number, lang: LangCode, subject?: 
     "- Use the step count from the band rule. caption: the exact words the teacher says. 1 or 2 short, kind sentences, 60 to 110 characters, never more than 170.",
     "- Each caption talks about what appears in that step.",
     "- highlight: the id of the one key item of that step, or leave it out. Use it in at most half of the steps.",
-    '- If fix_step_required is true: exactly one step has "fix": true. Its caption is at most 3 short sentences. It begins with "You said" in the reply language and repeats the idea, then kindly says it does not work that way, then gives the right idea. Write all of it in the reply language, with no English sentence unless the reply language is English. Fix ONLY misconception_to_fix. Set wrong_idea and right_idea to 2 to 4 words each. The board writes the wrong one crossed out beside the right one, so do not add items for them.',
+    `- If fix_step_required is true: exactly one step has "fix": true. Its caption is at most 3 short sentences. It begins ${YOU_SAID[lang]} and repeats the idea, then kindly says it does not work that way, then gives the right idea. Write all of it in the reply language, with no English sentence unless the reply language is English. Fix ONLY misconception_to_fix. Set wrong_idea and right_idea to 2 to 4 words each. The board writes the wrong one crossed out beside the right one, so do not add items for them.`,
     "- If fix_step_required is false: no step has fix, and leave out wrong_idea and right_idea.",
     '- verdict "partial": one step teaches the missing key point. "correct": one step confirms the student is right, then add one extra insight. "unclear": teach gently and do not mention any mistake.',
     "- The last step sums up the idea in one sentence.",
     "- All facts must be right. Plain text only: H2O, CO2, 1/2. No LaTeX, no emoji.",
     "",
-    "EXAMPLE of the shape (a different topic, in English):",
+    "TWO EXAMPLES of the shape (different topics, in English):",
     JSON.stringify({
+      must_see: "A kettle on a flame, with steam coming out as the water boils.",
       layout: "hub",
       title: "How a kettle boils",
       items: [
@@ -162,6 +187,23 @@ export function sceneSystemPrompt(classLevel: number, lang: LangCode, subject?: 
         { caption: "Here is a kettle full of cold water." },
         { caption: "The coil gives heat to the water.", highlight: "heat" },
         { caption: "At 100 C the water turns into steam and rises out." },
+      ],
+    }),
+    JSON.stringify({
+      must_see: "A ladder leaning on a wall, making a right angled triangle with the ground.",
+      layout: "geometry",
+      title: "A ladder on a wall",
+      items: [
+        { id: "wall", label: "Wall 4 m", step: 1, color: "grey", shape: "line", points: [[60, 0], [60, 80]] },
+        { id: "ground", label: "Ground 3 m", step: 1, color: "green", shape: "line", points: [[0, 0], [60, 0]] },
+        { id: "corner", label: "90°", step: 2, color: "purple", shape: "angle", points: [[0, 0], [60, 0], [60, 80]] },
+        { id: "ladder", label: "Ladder 5 m", step: 3, color: "orange", shape: "line", points: [[0, 0], [60, 80]] },
+      ],
+      links: [],
+      steps: [
+        { caption: "Here is a wall, 4 metres high, and the ground beside it." },
+        { caption: "The wall and the ground meet at a right angle.", highlight: "corner" },
+        { caption: "The ladder joins them, and it is 5 metres long." },
       ],
     }),
   ].join("\n");
@@ -282,17 +324,34 @@ export function openerSystemPrompt(classLevel: number, lang: LangCode, chosen: S
   ].join("\n");
 }
 
-export function pointSystemPrompt(classLevel: number, lang: LangCode, subject?: SubjectId): string {
+/** A model copies the wording it is shown, so each language gets its own natural example. */
+const ASK_LIKE: Record<"own" | "roman", Record<LangCode, string>> = {
+  own: {
+    "en-IN": "Which part makes the food?",
+    "hi-IN": "पौधे का खाना कहाँ बनता है?",
+    "te-IN": "మొక్క ఆహారం ఎక్కడ తయారవుతుంది?",
+    "ta-IN": "தாவரத்தின் உணவு எங்கே தயாராகிறது?",
+  },
+  roman: {
+    "en-IN": "Which part makes the food?",
+    "hi-IN": "Plant ka khana kahan banta hai?",
+    "te-IN": "Mokka food ekkada tayaravutundi?",
+    "ta-IN": "Plant-oda food enga thayaaraagudhu?",
+  },
+};
+
+export function pointSystemPrompt(classLevel: number, lang: LangCode, subject?: SubjectId, style: MixStyle | null = null): string {
   return [
     `You are a school teacher in India. A Class ${classLevel} student has just watched you draw on the board and will now show you a part of the drawing with a marker.`,
     `Language: ${langInfo(lang).name}. ${languageRule(lang)}`,
     ...(subject ? [`Subject: ${SUBJECTS[subject].label}.`] : []),
     "Return ONLY one JSON object that matches the schema.",
     "Write 3 questions. Each is answered by ringing exactly ONE part from parts_on_board.",
-    "- question: ask the student to show the part by what it does, gives, needs or causes, as in: Show me the part where food is made. One short sentence.",
+    `- question: ask which part it is by what it does, gives, needs or causes. One short question, worded the way a teacher really says it, as in: ${ASK_LIKE[style === "roman" ? "roman" : "own"][lang]}`,
+    "- Vary the questions. Do not begin with the words for Show me, and never put an English phrase such as Show me the part in another language.",
     "- Never use the part's own name, or a word from it, in the question.",
     "- Only one part on the board may be right. If two could fit, ask something else.",
-    "- why: one short, kind sentence that names the part and says why it is right.",
+    "- why: one short, kind sentence that names the part and says why it is right. Call the part by its label, never by a number such as \"Part 3\".",
     "- part: the number of the right part, as given in parts_on_board.",
     "- Use a different part for each question. Ask only about what the lesson taught.",
   ].join("\n");

@@ -279,7 +279,7 @@ export type IconName = keyof typeof ICONS;
 export const SAME: Record<string, IconName> = {
   sunlight: "sun", raindrop: "drop", droplet: "drop", water: "drop", "water drop": "drop",
   vapour: "steam", vapor: "steam", "water vapour": "steam", "water vapor": "steam", evaporation: "steam",
-  ocean: "sea", lake: "sea", rainfall: "rain", hill: "mountain", "rain cloud": "rain",
+  ocean: "sea", lake: "sea", pond: "sea", rainfall: "rain", hill: "mountain", "rain cloud": "rain",
   grass: "plant", seedling: "plant", crop: "plant", stream: "river",
   "electric cell": "battery", lamp: "bulb", "light bulb": "bulb", "electric bulb": "bulb",
   flame: "fire", heat: "fire", globe: "earth",

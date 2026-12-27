@@ -7,7 +7,12 @@ import { MAX_CAPTION_CHARS } from "./svg";
  * coordinates. lib/layout.ts decides where everything goes.
  */
 
-export const LAYOUTS = ["flow", "cycle", "hub", "compare", "labelled", "bars", "graph"] as const;
+export const LAYOUTS = [
+  "place", "labelled", "geometry", "graph", "numberline", "bars", "groups", "lines", "timeline", "table", "tree", "compare", "cycle", "hub", "flow",
+] as const;
+export const BACKDROPS = ["land", "water", "space", "room"] as const;
+export const LEVELS = ["sky", "ground", "below"] as const;
+export const SHAPES = ["polygon", "line", "arrow", "circle", "angle", "point"] as const;
 export const COLORS = ["blue", "green", "orange", "purple", "grey"] as const;
 export const MARKERS = ["fine", "normal", "thick"] as const;
 
@@ -33,8 +38,21 @@ export type SceneItem = {
   /** bars: equal parts, and how many are shaded. */
   parts: number;
   filled: number;
-  /** graph: curve points, 0 to 100, y going up. */
+  /** graph and geometry: points, 0 to 100, y going up. */
   points: Pt[];
+  shape: (typeof SHAPES)[number];
+  /** place: how far across, 0 to 100, and how high. */
+  x: number;
+  level: (typeof LEVELS)[number];
+  /** numberline: where it stands. */
+  value: number | null;
+  /** groups: how many things, and how many in one row. Parts and filled shade a grid. */
+  count: number;
+  across: number;
+  /** tree: the id of the item above. */
+  parent: string;
+  /** table: the words in this row. */
+  cells: string[];
 };
 
 export type SceneLink = {
@@ -53,6 +71,9 @@ export type Scene = {
   title: string;
   x_label: string;
   y_label: string;
+  backdrop: (typeof BACKDROPS)[number];
+  /** numberline: both ends. */
+  range: Pt;
   items: SceneItem[];
   links: SceneLink[];
   wrong_idea: string;
@@ -149,6 +170,24 @@ function point(v: unknown): Pt | null {
     : null;
 }
 
+const BLANK = {
+  sketch: [] as SketchPath[], at: null, parts: 0, filled: 0, points: [] as Pt[], shape: "point" as const, x: 50, level: "ground" as const,
+  value: null, count: 0, across: 0, parent: "", cells: [] as string[],
+};
+const number = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && Math.abs(v) < 1e9 ? v : null);
+/** How many items each layout can hold. */
+const ROOM: Record<LayoutKind, [number, number]> = {
+  place: [2, 8], labelled: [2, 9], geometry: [1, 9], graph: [1, 6], numberline: [1, 6], bars: [1, 4], groups: [1, 3], lines: [2, 6],
+  timeline: [2, 6], table: [2, 7], tree: [3, 9], compare: [2, 6], cycle: [2, 6], hub: [2, 7], flow: [2, 6],
+};
+
+/** Shapes are scaled to fit, so their corners may be anywhere. */
+const anyPoint = (v: unknown): Pt | null =>
+  Array.isArray(v) && v.length === 2 && v.every((k) => typeof k === "number" && Math.abs(k) <= 1000) ? [v[0], v[1]] : null;
+
+/** "Angle A" and "angleA" are fine names. They only have to match each other. */
+const idOf = (v: unknown) => text(v, 60).toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").replace(/^(?=\d)/, "n").slice(0, 25);
+
 export type SceneOptions = { fixExpected: boolean; stepsMin: number; stepsMax: number };
 
 /**
@@ -163,12 +202,15 @@ export function normalizeScene(
   const errors: string[] = [];
 
   const figure = figureFor(raw.figure);
-  const layout = figure ? "labelled" : pick(raw.layout, LAYOUTS, "flow");
-  if (!figure && layout !== raw.layout) errors.push(`layout must be one of ${LAYOUTS.join(", ")}`);
+  let layout = figure ? "labelled" : pick(raw.layout, LAYOUTS, "flow");
+  // Labels that point nowhere are things of their own, so they stand side by side instead.
+  const loose = !figure && layout === "labelled" && (list(raw.items).slice(1).some((r) => !point(r.at)) || !list(list(raw.items)[0]?.sketch).length);
+  if (loose) layout = "place";
+  if (!figure && !loose && layout !== raw.layout) errors.push(`layout must be one of ${LAYOUTS.join(", ")}`);
 
   const steps: SceneStep[] = list(raw.steps).map((s) => ({
     caption: wholeSentences(text(s.caption, 600), MAX_CAPTION_CHARS),
-    highlight: text(s.highlight, 25),
+    highlight: idOf(s.highlight),
     fix: opts.fixExpected && s.fix === true,
   }));
   if (steps.length < opts.stepsMin || steps.length > opts.stepsMax) {
@@ -179,16 +221,19 @@ export function normalizeScene(
   const items: SceneItem[] = [];
   const ids = new Set<string>();
   for (const r of list(raw.items)) {
-    const id = text(r.id, 25);
+    const id = idOf(r.id);
     if (!ID_RE.test(id) || ids.has(id)) {
       errors.push(`item id "${id}" must be unique, short and lower case`);
       continue;
     }
     ids.add(id);
     const parts = whole(r.parts, 0, 12);
+    const count = whole(r.count, 0, 100);
+    const cells = Array.isArray(r.cells) ? r.cells.slice(0, 4).map((c) => text(typeof c === "number" ? String(c) : c, 40)) : [];
     items.push({
+      ...BLANK,
       id,
-      label: text(r.label, 40),
+      label: text(r.label, layout === "lines" ? 80 : 40) || (layout === "table" ? (cells.find(Boolean) ?? "") : ""),
       note: text(r.note, 40),
       step: whole(r.step, 1, Math.max(1, steps.length)),
       color: pick(r.color, COLORS, "blue"),
@@ -205,8 +250,16 @@ export function normalizeScene(
         .filter((p) => placePath(p.d, 1, 0, 0) !== null),
       at: point(r.at),
       parts,
-      filled: whole(r.filled, 0, parts),
-      points: Array.isArray(r.points) ? r.points.map(point).filter((p): p is Pt => p !== null).slice(0, 12) : [],
+      filled: whole(r.filled, 0, layout === "groups" ? count : parts),
+      points: Array.isArray(r.points) ? r.points.map(layout === "geometry" || layout === "graph" ? anyPoint : point).filter((p): p is Pt => p !== null).slice(0, 12) : [],
+      shape: pick(r.shape, SHAPES, "line"),
+      x: Math.min(100, Math.max(0, number(r.x) ?? (items.length * 30) % 100)),
+      level: pick(r.level, LEVELS, "ground"),
+      value: number(r.value),
+      count,
+      across: whole(r.across, 0, 20),
+      parent: idOf(r.parent),
+      cells,
     });
   }
 
@@ -214,7 +267,7 @@ export function normalizeScene(
     // The figure knows where its parts are. A part it does not have is left out, never guessed.
     const spots = new Map(Object.entries(figure.parts));
     const seen = new Set<string>();
-    const partOf = new Map(list(raw.items).map((r) => [r.id, typeof r.part === "string" ? r.part : ""]));
+    const partOf = new Map(list(raw.items).map((r) => [idOf(r.id), typeof r.part === "string" ? r.part : ""]));
     const labels = items.flatMap((it) => {
       const name = partOf.get(it.id) || it.id;
       const at = spots.get(name);
@@ -223,16 +276,14 @@ export function normalizeScene(
       return [{ ...it, sketch: [], at }];
     });
     const whole: SceneItem = {
-      id: "whole_figure", label: "", note: "", step: 1, color: "blue",
-      sketch: figure.paths, at: null, parts: 0, filled: 0, points: [],
+      ...BLANK, id: "whole_figure", label: "", note: "", step: 1, color: "blue", sketch: figure.paths,
     };
     items.splice(0, items.length, whole, ...labels.slice(0, 8));
     ids.clear();
     items.forEach((it) => ids.add(it.id));
   }
 
-  const max = layout === "labelled" ? 9 : layout === "hub" ? 7 : layout === "bars" ? 4 : 6;
-  const min = layout === "bars" || layout === "graph" ? 1 : 2;
+  const [min, max] = ROOM[layout];
   if (items.length < min || items.length > max) errors.push(`layout "${layout}" needs ${min} to ${max} items`);
   const main = items[0];
   if (items.some((it, i) => !it.label && !(layout === "labelled" && i === 0))) errors.push("every item needs a label");
@@ -250,14 +301,64 @@ export function normalizeScene(
       }
     }
   }
+  if (layout === "graph") {
+    // Real units, such as 3 seconds and 9 metres, are stretched to fill the axes. Zero stays at the corner.
+    for (const axis of [0, 1] as const) {
+      const all = items.flatMap((it) => it.points.map((p) => p[axis]));
+      const [low, high] = [Math.min(0, ...all), Math.max(...all)];
+      if (low >= 0 && high <= 100 && high >= 55) continue;
+      for (const it of items) it.points = it.points.map((p) => { const q: Pt = [...p]; q[axis] = high > low ? ((q[axis] - low) / (high - low)) * 90 : 50; return q; });
+    }
+  }
   if (layout === "graph" && !items.some((it) => it.points.length > 1)) {
     errors.push('graph: at least one item needs 2 or more "points"');
   }
 
+  if (layout === "geometry") {
+    const NEED = { polygon: [3, 12], line: [2, 12], arrow: [2, 12], circle: [2, 2], angle: [3, 3], point: [1, 1] };
+    for (const it of items) {
+      const [least, most] = NEED[it.shape];
+      if (it.points.length < least) errors.push(`geometry: ${it.shape} "${it.id}" needs "points" with ${least} or more [x, y] pairs, as in "shape": "line", "points": [[10, 10], [90, 10]]`);
+      it.points = it.points.slice(0, most);
+    }
+  }
+  const range: Pt = [number(Array.isArray(raw.range) ? raw.range[0] : null) ?? 0, number(Array.isArray(raw.range) ? raw.range[1] : null) ?? 10];
+  if (layout === "numberline") {
+    if (range[1] <= range[0]) errors.push('numberline: "range" must be [lowest, highest]');
+    if (items.some((it) => it.value === null || it.value < range[0] || it.value > range[1])) {
+      errors.push('numberline: every item needs a "value" inside "range"');
+    }
+  }
+  if (layout === "groups") {
+    // "25 shaded" with nothing shaded would teach the wrong amount.
+    for (const it of items) {
+      const said = it.label.match(/\d+/g) ?? [];
+      if (!it.filled && said.length === 1 && Number(said[0]) < it.count && items.some((o) => o !== it && o.count === it.count)) it.filled = Number(said[0]);
+    }
+  }
+  if (layout === "groups" && items.some((it) => it.count < 1)) errors.push('groups: every item needs a "count" of 1 to 100');
+  if (layout === "timeline" && items.filter((it) => /\p{N}/u.test(it.note)).length < items.length / 2) {
+    errors.push('timeline: "note" must be the date, year, day or age, with its number. If the lesson has none, use another layout');
+  }
+  if (layout === "table") {
+    const width = items[0]?.cells.length ?? 0;
+    if (width < 2) errors.push('table: every item needs "cells", 2 to 4 words or short phrases, the same number in every row');
+    for (const it of items) it.cells = Array.from({ length: width }, (_, i) => it.cells[i] ?? "");
+  }
+  if (layout === "tree") {
+    // Everything hangs from the first item. A parent that is missing, or listed later, would leave a loose end.
+    items.forEach((it, i) => {
+      if (i && !items.slice(0, i).some((o) => o.id === it.parent)) it.parent = items[0].id;
+      if (!i) it.parent = "";
+      const above = items.find((o) => o.id === it.parent);
+      if (above) it.step = Math.max(it.step, above.step);
+    });
+  }
+
   const links: SceneLink[] = [];
   for (const r of list(raw.links).slice(0, 8)) {
-    const a = items.find((it) => it.id === r.from);
-    const b = items.find((it) => it.id === r.to);
+    const a = items.find((it) => it.id === idOf(r.from));
+    const b = items.find((it) => it.id === idOf(r.to));
     if (!a || !b || a === b) continue;
     links.push({
       from: a.id,
@@ -318,6 +419,8 @@ export function normalizeScene(
       title: text(raw.title, 44),
       x_label: text(raw.x_label, 36),
       y_label: text(raw.y_label, 36),
+      backdrop: loose ? "space" : pick(raw.backdrop, BACKDROPS, "land"),
+      range,
       items,
       links,
       wrong_idea,

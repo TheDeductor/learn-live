@@ -40,9 +40,12 @@ describe("readMark", () => {
 });
 
 describe("where each part is", () => {
-  const item = { note: "", step: 1, color: "blue" as const, sketch: [], at: null, parts: 0, filled: 0, points: [] };
+  const item = {
+    note: "", step: 1, color: "blue" as const, sketch: [], at: null, parts: 0, filled: 0, points: [], shape: "point" as const, x: 50,
+    level: "ground" as const, value: null, count: 0, across: 0, parent: "", cells: [],
+  };
   const scene: Scene = {
-    layout: "flow", title: "T", x_label: "", y_label: "", wrong_idea: "", right_idea: "", links: [],
+    layout: "flow", title: "T", x_label: "", y_label: "", wrong_idea: "", right_idea: "", links: [], backdrop: "land", range: [0, 10],
     items: [{ ...item, id: "a", label: "Seed" }, { ...item, id: "b", label: "Plant" }],
     steps: [1, 2, 3].map((n) => ({ caption: `s${n}`, highlight: "", fix: false })),
   };

@@ -162,6 +162,211 @@ export const FIGURES = {
       magma_chamber: [36, 88],
     },
   },
+  circuit: {
+    paths: [
+      p("M 40 84 L 14 84 L 14 24 L 38 24 M 62 24 L 86 24 L 86 42 M 86 62 L 86 84 L 59 84", "blue"),
+      p(oval(50, 21, 13), "orange", "thick", true),
+      p("M 38 24 L 44 24 L 47 14 L 50 26 L 53 14 L 56 24 L 62 24", "red", "fine"),
+      p("M 33 8 L 29 4 M 67 8 L 71 4 M 31 17 L 25 15 M 69 17 L 75 15", "orange", "fine"),
+      p("M 40 76 L 56 76 L 56 92 L 40 92 Z M 56 81 L 59 81 L 59 87 L 56 87", "green", "normal", true),
+      p("M 50 84 L 54 84 M 52 82 L 52 86", "red", "fine"),
+      p("M 42 84 L 46 84", "blue", "fine"),
+      p("M 86 62 L 86 42", "purple", "thick"),
+      p(`${oval(86, 42, 2)} ${oval(86, 62, 2)}`, "purple", "normal", true),
+      p("M 11 50 L 14 55 L 17 50 M 30 81 L 35 84 L 30 87 M 70 81 L 65 84 L 70 87 M 83 73 L 86 68 L 89 73", "green"),
+    ],
+    parts: { battery: [48, 80], wire: [14, 36], switch: [86, 52], bulb: [59, 13], filament: [50, 22], current: [14, 55] },
+  },
+  plant_parts: {
+    paths: [
+      p("M 50 24 C 52 42 48 56 50 70", "green", "thick"),
+      p("M 50 54 C 40 36 22 38 14 46 C 26 60 42 60 50 54 Z M 50 44 C 60 26 78 28 86 34 C 76 50 60 50 50 44 Z", "green", "normal", true),
+      p("M 22 47 C 32 48 42 50 50 54 M 78 36 C 68 38 58 40 50 44", "green", "fine"),
+      p(`${oval(50, 7, 5, 6)} ${oval(41, 14, 6, 5)} ${oval(59, 14, 6, 5)} ${oval(45, 23, 5, 5)} ${oval(55, 23, 5, 5)}`, "purple", "normal", true),
+      p(oval(50, 15, 4.5), "orange", "normal", true),
+      p("M 4 70 L 96 70", "grey"),
+      p("M 50 70 C 50 80 50 88 50 96 M 50 75 C 42 79 34 84 28 93 M 50 75 C 58 79 66 84 72 93 M 50 84 C 46 88 43 91 41 96 M 50 84 C 54 88 57 91 59 96", "orange"),
+      p("M 12 78 L 14 78 M 20 88 L 22 88 M 82 80 L 84 80 M 90 90 L 92 90 M 10 93 L 12 93", "grey"),
+    ],
+    parts: { flower: [58, 14], leaf: [27, 48], stem: [50, 62], root: [37, 83], soil: [84, 76] },
+  },
+  fish_parts: {
+    paths: [
+      p("M 6 50 C 22 24 56 22 78 46 L 78 54 C 56 78 22 76 6 50 Z", "blue", "normal", true),
+      p("M 77 46 L 95 28 C 90 43 90 57 95 72 L 77 54", "blue", "normal", true),
+      p("M 42 29 C 48 14 62 16 68 34 M 40 70 C 44 82 54 82 56 72", "blue"),
+      p(oval(19, 44, 3), "blue", "normal", true),
+      p("M 6 50 L 15 52", "blue"),
+      p("M 32 34 C 40 43 40 57 32 66", "red", "thick"),
+      p("M 37 37 C 44 45 44 55 37 63 M 42 40 C 48 46 48 54 42 60", "red"),
+      p("M 54 40 C 57 43 57 46 54 49 M 63 42 C 66 45 66 48 63 51 M 54 54 C 57 57 57 60 54 63", "blue", "fine"),
+    ],
+    parts: { mouth: [8, 50], eye: [19, 44], gills: [40, 50], fin: [56, 22], tail: [88, 50], body: [68, 57] },
+  },
+  lungs_parts: {
+    paths: [
+      p("M 46 4 L 46 28 C 44 36 36 40 30 46 M 54 4 L 54 28 C 56 36 64 40 70 46 M 50 32 C 48 38 40 42 34 48 M 50 32 C 52 38 60 42 66 48", "orange"),
+      p("M 46 9 L 54 9 M 46 14 L 54 14 M 46 19 L 54 19 M 46 24 L 54 24", "orange", "fine"),
+      p("M 41 28 C 24 24 8 50 8 74 C 8 84 22 82 40 76 C 44 68 44 42 41 28 Z M 59 28 C 76 24 92 50 92 74 C 92 84 78 82 60 76 C 56 68 56 42 59 28 Z", "red", "normal", true),
+      p("M 30 46 C 24 52 22 58 21 63 M 30 46 C 32 54 33 60 34 66 M 70 46 C 76 52 78 58 79 63 M 70 46 C 68 54 67 60 66 66", "orange", "fine"),
+      p(`${oval(19, 66, 3)} ${oval(24, 68, 3)} ${oval(20, 72, 3)} ${oval(34, 69, 3)} ${oval(79, 66, 3)} ${oval(75, 70, 3)} ${oval(81, 72, 3)}`, "purple", "fine", true),
+      p("M 6 92 C 28 82 72 82 94 92", "blue", "thick"),
+    ],
+    parts: { windpipe: [50, 15], bronchus: [37, 41], lung: [82, 50], alveoli: [21, 69], diaphragm: [68, 86] },
+  },
+  digestive_system: {
+    paths: [
+      p(oval(50, 7, 10, 4), "red", "normal", true),
+      p("M 48 11 L 48 32 M 53 11 L 53 30", "orange"),
+      p("M 53 30 C 70 26 82 38 75 50 C 69 59 54 57 50 50 C 58 48 58 40 48 34", "red", "normal", true),
+      p("M 45 34 C 30 28 16 36 18 48 C 30 53 42 47 46 41 Z", "green", "normal", true),
+      p("M 25 88 L 25 64 C 25 58 29 57 34 58 L 68 58 C 75 58 77 61 77 66 L 77 84 C 77 91 64 91 55 91 L 51 97", "purple", "thick"),
+      p("M 50 51 C 40 56 34 62 40 66 C 50 68 60 62 67 67 C 70 73 36 68 34 74 C 34 80 67 72 67 79 C 66 85 40 78 36 85", "orange"),
+    ],
+    parts: { mouth: [55, 7], food_pipe: [50, 21], stomach: [70, 42], liver: [29, 42], small_intestine: [50, 74], large_intestine: [77, 76] },
+  },
+  atom_parts: {
+    paths: [
+      p(oval(50, 50, 24), "grey", "fine"),
+      p(oval(50, 50, 42), "grey", "fine"),
+      p(`${oval(46, 45, 4.5)} ${oval(55, 48, 4.5)} ${oval(47, 55, 4.5)}`, "red", "normal", true),
+      p(`${oval(53, 41, 4.5)} ${oval(41, 50, 4.5)} ${oval(54, 57, 4.5)}`, "grey", "normal", true),
+      p("M 44 45 L 48 45 M 46 43 L 46 47 M 53 48 L 57 48 M 55 46 L 55 50 M 45 55 L 49 55 M 47 53 L 47 57", "red", "fine"),
+      p(`${oval(50, 26, 3)} ${oval(50, 74, 3)} ${oval(92, 50, 3)}`, "blue", "normal", true),
+    ],
+    parts: { nucleus: [50, 50], proton: [46, 45], neutron: [54, 57], electron: [92, 50], shell: [20, 20] },
+  },
+  bar_magnet: {
+    paths: [
+      p("M 28 42 L 50 42 L 50 58 L 28 58 Z", "red", "normal", true),
+      p("M 50 42 L 72 42 L 72 58 L 50 58 Z", "blue", "normal", true),
+      p("M 36 54 L 36 46 L 42 54 L 42 46", "red"),
+      p("M 64 47 C 59 44 57 49 61 50 C 66 51 63 56 58 53", "blue"),
+      p("M 28 46 C 0 4 100 4 72 46 M 32 42 C 24 18 76 18 68 42 M 28 54 C 0 96 100 96 72 54 M 32 58 C 24 82 76 82 68 58", "green", "fine"),
+      p("M 47 11 L 53 14.5 L 47 18 M 47 20.5 L 53 24 L 47 27.5 M 47 82 L 53 85.5 L 47 89 M 47 72.5 L 53 76 L 47 79.5", "green"),
+    ],
+    parts: { north_pole: [31, 50], south_pole: [69, 50], field_lines: [72, 22] },
+  },
+  water_cycle: {
+    paths: [
+      p(oval(86, 13, 8), "orange", "normal", true),
+      p("M 73 13 L 69 13 M 77 22 L 74 25 M 86 25 L 86 29 M 95 22 L 97 25", "orange", "fine"),
+      p("M 4 92 L 22 50 L 32 64 L 38 57 L 56 92 Z", "green", "normal", true),
+      p("M 56 84 C 61 80 66 88 72 84 C 78 80 84 88 96 84 L 96 96 L 52 96 Z", "blue", "normal", true),
+      p("M 31 66 C 27 74 40 77 42 83 C 44 89 50 90 55 90", "blue", "thick"),
+      p("M 14 32 C 3 32 3 19 14 20 C 15 8 31 7 35 15 C 46 11 53 24 44 32 Z", "blue", "normal", true),
+      p("M 15 37 L 12 44 M 24 37 L 21 44 M 33 37 L 30 44 M 42 37 L 39 44", "blue"),
+      p("M 64 78 C 60 71 68 66 64 59 C 61 53 66 50 65 45 M 76 78 C 72 71 80 66 76 59 C 73 53 78 50 77 45", "orange"),
+      p("M 61 49 L 65 44 L 68 49 M 73 49 L 77 44 L 80 49 M 70 34 C 66 26 60 23 52 22 M 57 18 L 51 22 L 57 26", "orange"),
+    ],
+    parts: { sun: [86, 13], vapour: [77, 58], cloud: [28, 21], rain: [22, 41], river: [37, 77], sea: [78, 90], mountain: [16, 76] },
+  },
+  // Sides 3, 4 and 5, with every unit square drawn: 9 + 16 = 25.
+  pythagoras_squares: {
+    paths: [
+      p("M 33.2 37.6 L 33.2 62.8 L 8 62.8 L 8 37.6 Z", "green", "normal", true),
+      p("M 16.4 37.6 L 16.4 62.8 M 8 46 L 33.2 46 M 24.8 37.6 L 24.8 62.8 M 8 54.4 L 33.2 54.4", "green", "fine"),
+      p("M 33.2 62.8 L 66.8 62.8 L 66.8 96.4 L 33.2 96.4 Z", "purple", "normal", true),
+      p("M 41.6 62.8 L 41.6 96.4 M 33.2 71.2 L 66.8 71.2 M 50 62.8 L 50 96.4 M 33.2 79.6 L 66.8 79.6 M 58.4 62.8 L 58.4 96.4 M 33.2 88 L 66.8 88", "purple", "fine"),
+      p("M 33.2 37.6 L 66.8 62.8 L 92 29.2 L 58.4 4 Z", "orange", "normal", true),
+      p("M 39.9 42.6 L 65.1 9 M 38.2 30.9 L 71.8 56.1 M 46.6 47.7 L 71.8 14.1 M 43.3 24.2 L 76.9 49.4 M 53.4 52.7 L 78.6 19.1 M 48.3 17.4 L 81.9 42.6 M 60.1 57.8 L 85.3 24.2 M 53.4 10.7 L 87 35.9", "orange", "fine"),
+      p("M 33.2 37.6 L 66.8 62.8 L 33.2 62.8 Z", "blue", "thick"),
+      p("M 33.2 57.8 L 38.2 57.8 L 38.2 62.8", "blue"),
+    ],
+    parts: { right_angle: [37, 59], side_a: [33, 50], side_b: [52, 63], hypotenuse: [50, 50], square_a: [21, 50], square_b: [46, 84], square_c: [63, 33] },
+  },
+  // The two lower angles fit beside the top one along the parallel line, so the three make a straight angle.
+  triangle_angles: {
+    paths: [
+      p("M 42 16 L 12 86 L 88 86 Z", "blue", "thick"),
+      p("M 4 16 L 96 16", "grey", "normal"),
+      p("M 12 86 L 27 86 A 15 15 0 0 0 17.9 72.2 Z M 42 16 L 27 16 A 15 15 0 0 0 36.1 29.8 Z", "orange", "normal", true),
+      p("M 88 86 L 79.8 73.5 A 15 15 0 0 0 73 86 Z M 42 16 L 57 16 A 15 15 0 0 1 50.2 28.5 Z", "purple", "normal", true),
+      p("M 42 16 L 36.1 29.8 A 15 15 0 0 0 50.2 28.5 Z", "green", "normal", true),
+    ],
+    parts: { angle_a: [21, 80], angle_b: [79, 81], angle_c: [43, 26], copy_of_a: [33, 22], copy_of_b: [51, 21], parallel_line: [84, 16] },
+  },
+  // Half past three: the short hand has already left the 3.
+  clock_face: {
+    paths: [
+      p(oval(50, 50, 46), "blue", "thick", true),
+      p("M 50.0 10.0 L 50.0 6.0 M 70.0 15.4 L 72.0 11.9 M 84.6 30.0 L 88.1 28.0 M 90.0 50.0 L 94.0 50.0 M 84.6 70.0 L 88.1 72.0 M 70.0 84.6 L 72.0 88.1 M 50.0 90.0 L 50.0 94.0 M 30.0 84.6 L 28.0 88.1 M 15.4 70.0 L 11.9 72.0 M 10.0 50.0 L 6.0 50.0 M 15.4 30.0 L 11.9 28.0 M 30.0 15.4 L 28.0 11.9", "blue", "fine"),
+      p("M 45 15 L 47 13 L 47 22 M 51 15 C 52 12 57 12 56 16 C 56 18 52 20 51 22 L 57 22", "blue"),
+      p("M 80 46 C 82 44 86 45 84 48 C 83 50 82 50 82 50 C 86 50 86 55 83 55 C 81 55 80 54 80 53", "blue"),
+      p("M 52 79 C 48 80 47 84 48 87 C 50 89 53 88 53 85 C 52 82 49 83 48 85", "blue"),
+      p("M 15 54 C 19 53 20 49 19 46 C 17 44 14 45 14 48 C 15 51 18 50 19 48", "blue"),
+      p("M 50 50 L 69.3 55.2", "red", "thick"),
+      p("M 50 50 L 50 77", "green", "thick"),
+      p(oval(50, 50, 2.5), "blue", "normal", true),
+    ],
+    parts: { hour_hand: [62, 53], minute_hand: [50, 67], twelve: [51, 17], three: [83, 50], six: [50, 84], nine: [17, 49], minute_marks: [28, 13] },
+  },
+  ionic_bond: {
+    paths: [
+      p(`${oval(26, 50, 9)}`, "red", "normal", true),
+      p("M 26 46 L 26 54 M 22 50 L 30 50", "red"),
+      p(oval(26, 50, 20), "grey", "fine"),
+      p(oval(74, 50, 9), "red", "normal", true),
+      p("M 74 46 L 74 54 M 70 50 L 78 50", "red"),
+      p(oval(74, 50, 20), "grey", "fine"),
+      p(oval(43, 40, 2.6), "orange", "normal", true),
+      p("M 44 34 C 47 22 56 22 60 31 M 53.5 29 L 60 32 L 62 25", "orange"),
+      p(`${oval(74, 30, 2.2)} ${oval(80, 31, 2.2)} ${oval(94, 50, 2.2)} ${oval(92, 57, 2.2)} ${oval(74, 70, 2.2)} ${oval(68, 69, 2.2)} ${oval(54, 53, 2.2)}`, "blue", "normal", true),
+    ],
+    parts: { sodium: [22, 58], chlorine: [78, 58], electron_given: [43, 40], outer_electrons: [94, 50], shell: [10, 38] },
+  },
+  // Two hydrogen atoms share electrons with one oxygen atom.
+  covalent_bond: {
+    paths: [
+      p(oval(50, 40, 25), "blue", "normal", true),
+      p(oval(19, 66, 16), "grey", "normal", true),
+      p(oval(81, 66, 16), "grey", "normal", true),
+      p(oval(50, 40, 6), "red", "normal", true),
+      p(`${oval(19, 66, 4)} ${oval(81, 66, 4)}`, "red", "normal", true),
+      p(`${oval(30, 53, 2.4)} ${oval(33, 58, 2.4)} ${oval(70, 53, 2.4)} ${oval(67, 58, 2.4)}`, "orange", "normal", true),
+      p(`${oval(46, 20, 2.2)} ${oval(54, 20, 2.2)} ${oval(46, 60, 2.2)} ${oval(54, 60, 2.2)}`, "blue", "normal", true),
+    ],
+    parts: { oxygen: [50, 40], hydrogen: [84, 70], shared_pair: [32, 55], lone_pair: [54, 20] },
+  },
+  // Seen from above the North Pole. The lit half always faces the Sun.
+  moon_phases: {
+    paths: [
+      p(oval(46, 50, 9), "blue", "normal", true),
+      p("M 41 46 C 45 44 47 48 44 51 M 48 54 C 51 52 53 54 52 56", "green", "fine"),
+      p(oval(46, 50, 34), "grey", "fine"),
+      ...([[80, 50], [70, 26], [46, 16], [22, 26], [12, 50], [22, 74], [46, 84], [70, 74]] as Pt[]).flatMap(([x, y]) => [
+        p(oval(x, y, 6), "grey", "normal", true),
+        p(`M ${x} ${y - 6} A 6 6 0 0 1 ${x} ${y + 6} Z`, "orange", "normal", true),
+      ]),
+      p("M 98 20 L 88 20 M 98 40 L 90 40 M 98 60 L 90 60 M 98 80 L 88 80", "orange"),
+      p("M 91 17 L 87 20 L 91 23 M 93 37 L 89 40 L 93 43 M 93 57 L 89 60 L 93 63 M 91 77 L 87 80 L 91 83", "orange", "fine"),
+    ],
+    parts: { sunlight: [94, 20], earth: [46, 50], new_moon: [78, 50], crescent: [70, 28], first_quarter: [46, 16], gibbous: [22, 26], full_moon: [12, 50], last_quarter: [46, 84] },
+  },
+  day_and_night: {
+    paths: [
+      p(oval(10, 50, 6, 14), "orange", "normal", true),
+      p("M 22 30 L 40 30 M 22 43 L 38 43 M 22 57 L 38 57 M 22 70 L 40 70", "orange"),
+      p("M 36 27 L 41 30 L 36 33 M 34 40 L 39 43 L 34 46 M 34 54 L 39 57 L 34 60 M 36 67 L 41 70 L 36 73", "orange", "fine"),
+      p(oval(70, 50, 25), "blue", "thick"),
+      p("M 70 25 A 25 25 0 0 1 70 75 Z", "purple", "normal", true),
+      p("M 54 40 C 62 36 64 46 58 52 C 54 56 50 50 52 46 M 74 56 C 82 52 86 58 80 64", "green", "normal", true),
+      p("M 80 14 L 76 25 M 64 75 L 60 86", "grey", "thick"),
+      p("M 56 90 C 64 96 78 95 85 86 M 79 87 L 86 85 L 86 92", "green"),
+    ],
+    parts: { sun: [10, 50], sunlight: [28, 43], day: [58, 60], night: [84, 44], axis: [79, 17], rotation: [70, 94] },
+  },
+  image_in_eye: {
+    paths: [
+      p(oval(70, 50, 25), "blue", "thick"),
+      p("M 49 37 C 43 45 43 55 49 63 C 55 55 55 45 49 37 Z", "purple", "normal", true),
+      p("M 8 68 L 8 32 M 4 38 L 8 32 L 12 38", "green", "thick"),
+      p("M 8 32 L 88 67 M 8 68 L 88 33 M 8 32 L 49 40 L 88 67 M 8 68 L 49 60 L 88 33", "orange", "fine"),
+      p("M 88 35 L 88 66 M 85 60 L 88 66 L 91 60", "green"),
+      p("M 94 55 L 99 57 M 93 61 L 99 65", "grey", "thick"),
+    ],
+    parts: { object: [8, 50], light_rays: [28, 41], lens: [49, 57], image: [88, 58], retina: [93, 40], optic_nerve: [96, 60] },
+  },
   // Sizes and distances are not to scale: the order and the shadows are what matter.
   solar_eclipse: {
     paths: [

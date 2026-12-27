@@ -1,4 +1,5 @@
 import { FIGURE_NAMES } from "./figures";
+import { BACKDROPS, LAYOUTS, LEVELS, SHAPES, type LayoutKind } from "./scene";
 import { SUBJECT_IDS } from "./subjects";
 
 /** JSON schema for the fast plan call (DeepSeek V4.1 Flash). */
@@ -65,82 +66,115 @@ const color = { type: "string", enum: ["blue", "green", "orange", "purple", "gre
 const marker = { type: "string", enum: ["fine", "normal", "thick"] } as const;
 const point = { type: "array", items: { type: "number" }, minItems: 2, maxItems: 2 } as const;
 
-/** JSON schema for a scene: what to draw, without board coordinates (see lib/scene.ts). */
-export const SCENE_SCHEMA = {
-  type: "object",
-  additionalProperties: false,
-  required: ["layout", "title", "items", "links", "steps"],
-  properties: {
-    layout: { type: "string", enum: ["flow", "cycle", "hub", "compare", "labelled", "bars", "graph"] },
-    figure: { type: "string", enum: FIGURE_NAMES },
-    title: { type: "string" },
-    x_label: { type: "string" },
-    y_label: { type: "string" },
-    items: {
-      type: "array",
-      minItems: 1,
-      maxItems: 9,
-      items: {
-        type: "object",
-        additionalProperties: false,
-        required: ["id", "label", "step", "color"],
-        properties: {
-          id: { type: "string" },
-          label: { type: "string" },
-          note: { type: "string" },
-          step: { type: "integer" },
-          color,
-          icon: { type: "string" },
-          sketch: {
-            type: "array",
-            maxItems: 16,
-            items: {
-              type: "object",
-              additionalProperties: false,
-              required: ["d", "marker", "color"],
-              properties: { d: { type: "string" }, marker, color, fill: { type: "boolean" } },
-            },
-          },
-          at: point,
-          part: { type: "string" },
-          parts: { type: "integer" },
-          filled: { type: "integer" },
-          points: { type: "array", items: point, maxItems: 12 },
-        },
-      },
-    },
-    links: {
-      type: "array",
-      maxItems: 8,
-      items: {
-        type: "object",
-        additionalProperties: false,
-        required: ["from", "to", "step", "color", "marker"],
-        properties: {
-          from: { type: "string" },
-          to: { type: "string" },
-          label: { type: "string" },
-          step: { type: "integer" },
-          color,
-          marker,
-        },
-      },
-    },
-    wrong_idea: { type: "string" },
-    right_idea: { type: "string" },
-    steps: {
-      type: "array",
-      minItems: 3,
-      maxItems: 7,
-      items: {
-        type: "object",
-        additionalProperties: false,
-        required: ["caption"],
-        properties: { caption: { type: "string" }, highlight: { type: "string" }, fix: { type: "boolean" } },
-      },
-    },
+const string = { type: "string" } as const;
+const integer = { type: "integer" } as const;
+const sketch = {
+  type: "array",
+  maxItems: 16,
+  items: {
+    type: "object",
+    additionalProperties: false,
+    required: ["d", "marker", "color"],
+    properties: { d: string, marker, color, fill: { type: "boolean" } },
   },
 } as const;
+const links = {
+  type: "array",
+  maxItems: 8,
+  items: {
+    type: "object",
+    additionalProperties: false,
+    required: ["from", "to", "step", "color", "marker"],
+    properties: { from: string, to: string, label: string, step: integer, color, marker },
+  },
+} as const;
+const steps = {
+  type: "array",
+  minItems: 3,
+  maxItems: 7,
+  items: {
+    type: "object",
+    additionalProperties: false,
+    required: ["caption"],
+    properties: { caption: string, highlight: string, fix: { type: "boolean" } },
+  },
+} as const;
+
+type Fields = Record<string, object>;
+type Form = {
+  /** Fields of the whole scene that this layout needs. */
+  scene?: Fields;
+  /** Fields every item needs. The model leaves out what is not required, so these are required. */
+  item?: Fields;
+  /** Fields an item may have. */
+  maybe?: Fields;
+  links?: boolean;
+  items: [number, number];
+};
+
+const picture: Fields = { icon: string, sketch };
+const points = { type: "array", items: point, minItems: 1, maxItems: 12 } as const;
+
+/** One strict form for each way of drawing, with only the fields that way uses. */
+const FORMS: Record<LayoutKind, Form> = {
+  labelled: { item: { at: point }, maybe: { sketch, note: string }, items: [2, 9] },
+  geometry: { item: { shape: { type: "string", enum: [...SHAPES] }, points }, maybe: { icon: string }, items: [1, 9] },
+  graph: { scene: { x_label: string, y_label: string }, item: { points }, items: [1, 5] },
+  numberline: { scene: { range: point }, item: { value: { type: "number" } }, maybe: { icon: string }, links: true, items: [1, 6] },
+  bars: { item: { parts: integer, filled: integer }, items: [1, 4] },
+  groups: { item: { count: integer, across: integer, filled: integer }, maybe: { icon: string, note: string }, items: [1, 3] },
+  place: {
+    scene: { backdrop: { type: "string", enum: [...BACKDROPS] } },
+    item: { level: { type: "string", enum: [...LEVELS] }, x: { type: "number" } },
+    maybe: { note: string, ...picture },
+    links: true,
+    items: [2, 8],
+  },
+  timeline: { item: { note: string }, maybe: { icon: string }, items: [3, 6] },
+  table: { item: { cells: { type: "array", items: string, minItems: 2, maxItems: 4 } }, items: [2, 7] },
+  tree: { item: { parent: string }, maybe: { icon: string }, items: [3, 9] },
+  lines: { item: { note: string }, maybe: { icon: string }, items: [2, 6] },
+  compare: { maybe: { note: string, ...picture }, links: true, items: [2, 6] },
+  cycle: { maybe: { note: string, ...picture }, links: true, items: [3, 6] },
+  hub: { maybe: { note: string, ...picture }, links: true, items: [2, 7] },
+  flow: { maybe: { note: string, ...picture }, links: true, items: [2, 6] },
+};
+
+const formOf = (layout: LayoutKind | "figure", form: Form) => {
+  const [minItems, maxItems] = form.items;
+  const head: Fields = { must_see: string, layout: { type: "string", enum: [layout] }, ...form.scene, title: string };
+  return {
+    type: "object",
+    additionalProperties: false,
+    required: [...Object.keys(head), "items", ...(form.links ? ["links"] : []), "steps"],
+    properties: {
+      ...head,
+      items: {
+        type: "array",
+        minItems,
+        maxItems,
+        items: {
+          type: "object",
+          additionalProperties: false,
+          required: ["id", "label", "step", "color", ...Object.keys(form.item ?? {})],
+          properties: { id: string, label: string, step: integer, color, ...form.item, ...form.maybe },
+        },
+      },
+      ...(form.links ? { links } : {}),
+      wrong_idea: string,
+      right_idea: string,
+      steps,
+    },
+  };
+};
+
+/** JSON schema for a scene: what to draw, without board coordinates (see lib/scene.ts). */
+export const SCENE_SCHEMA = {
+  anyOf: [
+    formOf("figure", { scene: { figure: { type: "string", enum: FIGURE_NAMES } }, item: { part: string }, items: [1, 8] }),
+    ...LAYOUTS.map((layout) => formOf(layout, FORMS[layout])),
+  ],
+};
 
 /** Practice questions. `why` comes before the answer, so the model reasons first. */
 export const QUIZ_SCHEMA = {

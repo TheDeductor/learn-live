@@ -4,7 +4,8 @@
  *
  *   npx tsx scripts/record-lessons.mts [server] [lesson id ...]
  *
- * A lesson that is already recorded keeps its plan and drawings, and only gets what is missing. Add --new to start it again.
+ * A lesson that is already recorded keeps its plan and drawings, and only gets what is missing. Add --new to start it again,
+ * or --redraw to keep its plan, quiz and recap and make every drawing again.
  * Needs the app running (default http://localhost:3000) and ffmpeg. Look at each lesson before you commit it.
  */
 import { execFileSync } from "node:child_process";
@@ -16,7 +17,8 @@ import type { LessonPlan, Opener } from "../lib/types";
 
 const args = process.argv.slice(2);
 const fresh = args.includes("--new");
-const [server = "http://localhost:3000", ...only] = args.filter((a) => a !== "--new");
+const redraw = args.includes("--redraw");
+const [server = "http://localhost:3000", ...only] = args.filter((a) => !a.startsWith("--"));
 const OUT = path.join(import.meta.dirname, "../public/ready");
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
@@ -77,6 +79,7 @@ async function record(note: ReadyNote) {
   const old = !fresh && fs.existsSync(file) ? (JSON.parse(fs.readFileSync(file, "utf8")) as ReadyLesson) : null;
   const lesson: Draft = old ?? (await makeLesson(note, base));
   const { plan } = lesson;
+  if (redraw && old) Object.assign(lesson, await draw(base, plan, null), { fixes: {} });
   lesson.fixes ??= {};
   if (!lesson.points.length) lesson.points = await askFor(base, plan, lesson.drawing);
   lesson.rightIdea ||= await say(

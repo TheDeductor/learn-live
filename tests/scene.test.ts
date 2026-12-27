@@ -5,6 +5,8 @@ import { FIGURES } from "@/lib/figures";
 import { ICONS } from "@/lib/icons";
 import { iconFor } from "@/lib/pictures";
 import PICTURES from "@/lib/pictures.json";
+import type { Spot } from "@/lib/point";
+import { SCENE_SCHEMA } from "@/lib/schemas";
 import { validateSvg } from "@/lib/svg";
 
 const opts = { fixExpected: false, stepsMin: 3, stepsMax: 5 };
@@ -14,7 +16,7 @@ function rawScene(layout: string, count: number, extra: Record<string, unknown> 
   const items = Array.from({ length: count }, (_, i) => ({
     id: `item_${i}`,
     label: ["सूरज की गर्मी", "Evaporation", "நீராவி", "మేఘాలు", "Rain", "Rivers and seas", "Soil", "Air", "Wall"][i],
-    note: i === 1 ? "water turns to vapour" : "",
+    note: layout === "timeline" ? `${1857 + i * 15}` : i === 1 ? "water turns to vapour" : "",
     step: Math.min(3, i + 1),
     color: "blue",
     sketch: i % 2 === 0 ? sketch : [],
@@ -22,12 +24,21 @@ function rawScene(layout: string, count: number, extra: Record<string, unknown> 
     parts: 4,
     filled: i,
     points: [[10, 90 - i * 12], [50, 50], [90, 12 + i * 12]],
+    shape: ["polygon", "line", "arrow", "angle", "circle", "point"][i % 6],
+    level: ["sky", "ground", "below"][i % 3],
+    x: (i * 37) % 100,
+    value: i - 3,
+    count: [12, 100, 7][i % 3],
+    across: [4, 10, 3][i % 3],
+    parent: i ? `item_${Math.floor((i - 1) / 2)}` : "",
+    cells: ["Word", "2 × 4 = 8", "நீராவி மேலே செல்கிறது"],
   }));
   return {
     layout,
     title: "Water cycle",
     x_label: "Quantity",
     y_label: "Price",
+    range: [-10, 10],
     items,
     links: items.slice(1).map((it, i) => ({
       from: items[i].id,
@@ -93,6 +104,14 @@ describe("normalizeScene and layoutScene", () => {
     labelled: [3, 6, 9],
     bars: [1, 3, 4],
     graph: [1, 2],
+    place: [2, 5, 8],
+    geometry: [1, 5, 9],
+    numberline: [1, 6],
+    groups: [1, 3],
+    lines: [2, 6],
+    timeline: [2, 6],
+    table: [2, 7],
+    tree: [3, 9],
   };
 
   for (const layout of LAYOUTS) {
@@ -207,4 +226,70 @@ it("draws a thing that appears twice only once, with the arrow coming back to it
   expect(scene?.items.map((i) => i.id)).toEqual(["body", "right", "lungs"]);
   expect(scene?.links.map((l) => `${l.from}-${l.to}`)).toEqual(["body-right", "right-lungs", "lungs-body"]);
   expect(scene?.steps[2].highlight).toBe("body");
+});
+
+describe("boards that are not boxes and arrows", () => {
+  const steps = [{ caption: "One." }, { caption: "Two." }, { caption: "Three." }];
+  const make = (raw: Record<string, unknown>) => {
+    const { scene, errors } = normalizeScene({ title: "T", links: [], steps, ...raw }, opts);
+    expect(errors).toEqual([]);
+    return scene!;
+  };
+  const base = { step: 1, color: "blue" };
+
+  it("keeps things in the sky above things on the ground, and those above things below it", () => {
+    const spots: Spot[] = [];
+    layoutScene(
+      make({
+        layout: "place", backdrop: "land",
+        items: [
+          { ...base, id: "root", label: "Root", level: "below", x: 50, icon: "root" },
+          { ...base, id: "sun", label: "Sun", level: "sky", x: 10, icon: "sun" },
+          { ...base, id: "tree", label: "Tree", level: "ground", x: 50, icon: "tree" },
+        ],
+      }), WIDE_W, spots,
+    );
+    const y = Object.fromEntries(spots.map((s) => [s.id, s.boxes[0][1]]));
+    expect(y.sun).toBeLessThan(y.tree);
+    expect(y.tree).toBeLessThan(y.root);
+  });
+
+  it("draws a right angle as a square corner, at one scale both ways", () => {
+    const svg = layoutScene(
+      make({
+        layout: "geometry",
+        items: [
+          { ...base, id: "a", label: "3 cm", shape: "line", points: [[0, 0], [30, 0]] },
+          { ...base, id: "b", label: "4 cm", shape: "line", points: [[0, 0], [0, 40]] },
+          { ...base, id: "Angle C", label: "90°", shape: "angle", points: [[30, 0], [0, 0], [0, 40]] },
+        ],
+      }),
+    );
+    const [first, second] = [...svg.matchAll(/d="M ([\d.]+) ([\d.]+) L ([\d.]+) ([\d.]+)"/g)].map((m) => Math.hypot(+m[3] - +m[1], +m[4] - +m[2]));
+    expect(first / second).toBeCloseTo(0.75, 2);
+    expect(svg).not.toMatch(/ A [\d.]/);
+  });
+
+  it("stretches a graph in real units to fill its axes", () => {
+    const scene = make({ layout: "graph", x_label: "x", y_label: "y", items: [{ ...base, id: "l", label: "y = 2x", points: [[0, 0], [4, 8]] }] });
+    expect(scene.items[0].points).toEqual([[0, 0], [90, 90]]);
+  });
+
+  it("shades the amount a grid says it shades", () => {
+    const grid = { ...base, count: 100, across: 10, filled: 0 };
+    const scene = make({ layout: "groups", items: [{ ...grid, id: "all", label: "100 squares" }, { ...grid, id: "part", label: "25 shaded" }] });
+    expect(scene.items.map((i) => i.filled)).toEqual([0, 25]);
+  });
+
+  it("needs real dates on a timeline, and stands loose labels side by side", () => {
+    const items = ["One", "Two", "Three"].map((label, i) => ({ ...base, id: `i${i}`, label, note: "exam pattern", icon: "sun" }));
+    expect(normalizeScene({ layout: "timeline", title: "T", links: [], steps, items }, opts).errors.join()).toContain("timeline");
+    expect(make({ layout: "labelled", items }).layout).toBe("place");
+  });
+
+  it("gives the model a form for every layout, with the fields that layout needs", () => {
+    const forms = SCENE_SCHEMA.anyOf as unknown as { properties: { layout: { enum: string[] }; items: { items: { required: string[] } } } }[];
+    expect(new Set(forms.map((f) => f.properties.layout.enum[0]))).toEqual(new Set(["figure", ...LAYOUTS]));
+    expect(forms.find((f) => f.properties.layout.enum[0] === "geometry")!.properties.items.items.required).toContain("points");
+  });
 });
