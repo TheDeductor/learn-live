@@ -20,6 +20,8 @@ describe("mixed languages", () => {
     expect(mixOf("How does the main pump work in a hot sun?", "en-IN")).toBeNull();
     expect(mixOf("बारिश कैसे होती है?", "hi-IN")).toBeNull();
     expect(mixOf("DNA और CO2 क्या हैं?", "hi-IN")).toBeNull();
+    expect(mixOf("குவி வில்லை: u = -30 cm, f = 20 cm எனில் v என்ன?", "ta-IN")).toBeNull();
+    expect(mixOf("NaOH और HCl की अभिक्रिया में 5 mol, sin x और dx", "hi-IN")).toBeNull();
     expect(mixOf("Noun क्या होता है?", "hi-IN")).toBeNull();
   });
   it("replaces the one-language rule in every prompt that writes for the student", () => {

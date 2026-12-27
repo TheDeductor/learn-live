@@ -8,19 +8,19 @@ import {
 import { inStyle, styleFrom } from "@/lib/mix";
 import { chatJson } from "@/lib/model";
 import { guardRequest } from "@/lib/guard";
-import { bandForClass, normalizeClassLevel } from "@/lib/bands";
-import { fitSubject, isSubject, moveFor, type SubjectId } from "@/lib/subjects";
-import { isLangCode, LANG_CODES, langInfo, strayEnglish, type LangCode } from "@/lib/langs";
-import { layoutScene, MAX_SCENE_TEXTS, WIDE_W } from "@/lib/layout";
-import { normalizeScene } from "@/lib/scene";
-import { hangPhoto, readPhoto, type Photo } from "@/lib/pinned";
+import { normalizeClassLevel } from "@/lib/bands";
+import { fitSubject, isSubject } from "@/lib/subjects";
+import { isLangCode, LANG_CODES, strayEnglish, type LangCode } from "@/lib/langs";
+import { drawingFromScene, englishLeft, keepsEnglish, strayInDrawing } from "@/lib/drawing";
+import { readPhoto } from "@/lib/pinned";
 import { DRAW_SCHEMA, photoSchema, PLAN_SCHEMA, SCENE_SCHEMA } from "@/lib/schemas";
 import { mixOptions, normalizePlan, parseJsonObject } from "@/lib/plan";
 import { drawSystemPrompt, drawUserContent, photoTask, planSystemPrompt, sceneSystemPrompt } from "@/lib/prompts";
+import { partTask, readPartTask } from "@/lib/senior/part";
 import { TTS_MAX_CHARS } from "@/lib/speech";
 import { validateSvg } from "@/lib/svg";
 import { isTheme } from "@/lib/themes";
-import type { Drawing, LessonPlan, Spots, Verdict } from "@/lib/types";
+import type { LessonPlan, Verdict } from "@/lib/types";
 
 export const maxDuration = 60;
 
@@ -28,32 +28,6 @@ const VERDICTS: Verdict[] = ["correct", "partial", "misconception", "unclear"];
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
-}
-
-/** Scene from the model, checked and laid out as a drawing. */
-function drawingFromScene(
-  raw: Record<string, unknown> | null,
-  classLevel: number,
-  fixExpected: boolean,
-  subject?: SubjectId,
-  photo?: Photo | null,
-): { drawing: Drawing; errors: [] } | { drawing: null; errors: string[] } {
-  const band = bandForClass(classLevel);
-  const { scene, errors } = normalizeScene(raw, { fixExpected, stepsMin: band.stepsMin, stepsMax: band.stepsMax, photo });
-  if (!scene) return { drawing: null, errors };
-  // The layout output still goes through the same safety checks as model SVG.
-  const spots: Spots = { tall: [], wide: [] };
-  const check = validateSvg(layoutScene(scene, undefined, spots.tall), { fixExpected, maxTexts: MAX_SCENE_TEXTS });
-  if (!check.ok) return { drawing: null, errors: check.errors };
-  const wide = validateSvg(layoutScene(scene, WIDE_W, spots.wide), { fixExpected, maxTexts: MAX_SCENE_TEXTS, width: WIDE_W });
-  const steps = check.drawing.steps.map((s, i) => {
-    const move = moveFor(subject, scene.steps[i]?.move, i === 0);
-    return { ...s, ...(move && { move }) };
-  });
-  const hang = (svg: string) => (photo ? hangPhoto(svg, photo) : svg);
-  const drawing: Drawing = { ...check.drawing, svg: hang(check.drawing.svg), steps, wide: wide.ok ? hang(wide.drawing.svg) : undefined, spots };
-  if (photo) drawing.photo = { credit: photo.credit, licence: photo.licence, page: photo.page };
-  return { drawing, errors: [] };
 }
 
 function capCaptionForTts(text: string): string {
@@ -90,12 +64,6 @@ export async function POST(req: Request) {
   }
 }
 
-/** English and computer lessons need English words and code. */
-const keepsEnglish = (subject: SubjectId | undefined) => subject === "english" || subject === "computer";
-
-const englishLeft = (words: string[], lang: LangCode) =>
-  `These words are in English: ${words.slice(0, 12).join(", ")}. Write them in ${langInfo(lang).name}, in ${langInfo(lang).script} script`;
-
 async function handlePlan(
   body: Record<string, unknown>,
   classLevel: number,
@@ -115,6 +83,8 @@ async function handlePlan(
   const errors: string[] = [];
   /** A good plan with some English left in it: used if the second try is no better. */
   let spare: LessonPlan | null = null;
+  /** The reply ran out of room while the model was still thinking. The next try writes at once. */
+  let cut = false;
 
   const deadlineAt = Date.now() + 56_000;
   for (let attempt = 0; attempt < 2; attempt++) {
@@ -131,12 +101,13 @@ async function handlePlan(
     let payload: Awaited<ReturnType<typeof chatJson>>;
     try {
       // Indian scripts take several times the tokens of English, so the limit is generous.
-      payload = await chatJson(messages, "lesson_plan", PLAN_SCHEMA, 3500, 20_000, "low", deadlineAt);
+      payload = await chatJson(messages, "lesson_plan", PLAN_SCHEMA, 3500, 20_000, cut ? "none" : "low", deadlineAt);
     } catch (err) {
       if (spare) break;
       throw err;
     }
     const raw = parseJsonObject(firstMessageContent(payload));
+    cut = !raw;
     const { plan, errors: planErrors } = normalizePlan(raw);
     if (plan) {
       const subject = fitSubject(plan.subject, classLevel) ?? chosen ?? undefined;
@@ -190,7 +161,8 @@ async function handleDraw(
   const theme = isTheme(body.theme) ? body.theme : null;
   const photo = theme ? null : readPhoto(body.photo);
   const system = inStyle(drawSystemPrompt(classLevel, lang, plan.subject), lang, style);
-  const task = drawUserContent({ plan, classLevel, lang, verdict, misconceptionId, studentAnswer, theme });
+  const part = theme ? null : readPartTask(body.part);
+  const task = drawUserContent({ plan, classLevel, lang, verdict, misconceptionId, studentAnswer, theme }) + (part ? partTask(part) : "");
 
   const errors: string[] = [];
   let previousSvg = "";
@@ -217,8 +189,7 @@ async function handleDraw(
         const sceneErrors: string[] = [...result.errors];
         if (drawing) {
           const done = Response.json({ ok: true, fallback: false, svg: drawing.svg, wide: drawing.wide, steps: drawing.steps, spots: drawing.spots, photo: drawing.photo });
-          const words = [...drawing.svg.matchAll(/>([^<>]+)</g)].map((m) => m[1]);
-          const stray = style || keepsEnglish(plan.subject) ? [] : strayEnglish([...words, ...drawing.steps.map((s) => s.caption)], lang);
+          const stray = style || keepsEnglish(plan.subject) ? [] : strayInDrawing(drawing, lang);
           if (!stray.length || attempt > 0) return done;
           spare = done;
           sceneErrors.push(englishLeft(stray, lang));

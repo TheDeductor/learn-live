@@ -12,6 +12,7 @@ import HeroSketch from "./HeroSketch";
 import ScoreStars from "./ScoreStars";
 import ExamSheet from "./ExamSheet";
 import NotesSheet from "./NotesSheet";
+import PartsList from "./PartsList";
 import { EMPTY_PAD, SketchPad, SketchPanel, type Pad } from "./SketchPad";
 import SoundMenu, { DEFAULT_PREFS, type SoundPrefs } from "./SoundMenu";
 import WipeBoard from "./WipeBoard";
@@ -33,7 +34,7 @@ import { speakWith } from "@/lib/mouth";
 import type { Mark, PointQuestion } from "@/lib/point";
 import Link from "next/link";
 import { isMixStyle, mixOf, type Mix } from "@/lib/mix";
-import type { Notes } from "@/lib/notePage";
+import type { Notes, NoteSection } from "@/lib/notePage";
 import type { Photo } from "@/lib/pinned";
 import { isInstalled, keepLessons, setUpOffline, watchOnline } from "@/lib/install";
 import { applyView, DEFAULT_VIEW, loadView, saveView, type ViewPrefs } from "@/lib/view";
@@ -43,7 +44,7 @@ import { ideasOf, missLine, questionAloud, READY, readyFor, toldLine, type Idea,
 import { errorKeyFor, STRINGS, type ErrorKey } from "@/lib/strings";
 import { playSound, setSounds } from "@/lib/sounds";
 import { fitSubject, isSubject, SUBJECTS, subjectsForClass, type SubjectId } from "@/lib/subjects";
-import type { BoardStep, LessonPlan, Opener, PhotoCredit, Spots, ExamQuestion, ExamResult, Teachback, Verdict, CheckQuestion } from "@/lib/types";
+import type { Drawing, BoardStep, LessonPlan, Opener, PhotoCredit, Spots, ExamQuestion, ExamResult, Teachback, Verdict, CheckQuestion } from "@/lib/types";
 import {
   base64ToAudioUrl,
   extractKeytermsFromPlan,
@@ -54,6 +55,10 @@ import {
 } from "@/lib/voice";
 import { useHandsFree } from "./useHandsFree";
 import styles from "./LessonApp.module.css";
+import { newCourse, nextPart, planOfPart, taskOfPart, withBoard, withChecks, withMark, type Course, type PartBoard } from "@/lib/senior/course";
+import { SENIOR_FIRST_CLASS } from "@/lib/senior/flag";
+import type { SeniorOutline } from "@/lib/senior/outline";
+import type { DetailMode } from "@/lib/senior/topics";
 
 const SESSION_KEY = "whiteboard-teacher:session:v1";
 const SOUND_KEY = "whiteboard-teacher:sound";
@@ -64,6 +69,8 @@ const TTS_CLIENT_CACHE_MAX = 50;
 const LIVE_LIMIT_MS = 12_000;
 /** A photo that is still being looked for when the drawing starts gets a little longer. */
 const PHOTO_WAIT_MS = 5000;
+/** Most students take longer than this to answer, so the outline is usually ready. */
+const OUTLINE_WAIT_MS = 15_000;
 /** These are taught with drawings and lines of working, never from a photo. */
 const NO_PHOTO: (SubjectId | undefined)[] = ["maths", "english", "computer", "economics"];
 const MAX_MISSES = 2;
@@ -136,6 +143,9 @@ const FIRST_SHOWING: Showing = { at: 0, misses: 0, state: "ask", said: null };
 
 type Exam = ExamQuestion & { result: ExamResult | null };
 
+/** What the student said before the first drawing. */
+type FirstAnswer = { verdict: Verdict; misconceptionId: string | null; spoken: string[] };
+
 type Quiz = { questions: CheckQuestion[]; at: number; picks: number[] };
 
 type DrawResponse =
@@ -175,6 +185,7 @@ type SavedLessonState = {
   docPageCount: number;
   docTruncated: boolean;
   readyId: string | null;
+  course: Course | null;
 };
 
 function settlePhase(phase: Phase, hasPlan: boolean): Phase {
@@ -334,6 +345,12 @@ function TrayPens() {
   );
 }
 
+const Tick = () => (
+  <svg className={styles.tick} viewBox="0 0 44 40" aria-hidden="true" focusable="false">
+    <path d="M5 22 C10 25 14 30 16 35 C22 21 30 11 40 5" pathLength="1" />
+  </svg>
+);
+
 /** Waiting state: a marker line draws itself while the teacher works. */
 function Writing({ topic, title, note }: { topic?: string; title: string; note?: string }) {
   return (
@@ -415,6 +432,7 @@ export default function LessonApp() {
 
   const topicRef = useRef<HTMLTextAreaElement>(null);
   const answerRef = useRef<HTMLTextAreaElement>(null);
+  const offstageRef = useRef<HTMLDivElement>(null);
   const consentRef = useRef<HTMLInputElement>(null);
   const boardRef = useRef<HTMLElement>(null);
   const panelRef = useRef<HTMLElement>(null);
@@ -453,6 +471,20 @@ export default function LessonApp() {
   /** The numbered questions found on an uploaded page. */
   const [found, setFound] = useState<string[]>([]);
   const [handsOn, setHandsOn] = useState(false);
+  /** Set while a hard question is taught in several drawings. The ref is what running requests read. */
+  const [course, setCourse] = useState<Course | null>(null);
+  const courseRef = useRef<Course | null>(null);
+  /** Whether the question needs parts. Asked for while the student answers the first question. */
+  const outlineRef = useRef<Promise<SeniorOutline | null>>(Promise.resolve(null));
+  const questionRef = useRef("");
+  const boardJobs = useRef(new Map<number, Promise<PartBoard>>());
+  const checkJobs = useRef(new Map<number, Promise<CheckQuestion[]>>());
+  /** Which of a part's questions is being asked. */
+  const [tryAt, setTryAt] = useState(0);
+  /** The same idea in other words, after a wrong answer in a part. */
+  const [otherWay, setOtherWay] = useState<string | null>(null);
+  /** The result was reached without a right answer just now. */
+  const [quietEnd, setQuietEnd] = useState(false);
   /** The open question was asked by voice, so the lesson goes on by itself after the answer. */
   const voiceTurnRef = useRef(false);
   const resumeTimerRef = useRef<number | null>(null);
@@ -601,8 +633,14 @@ export default function LessonApp() {
           if (typeof s.topic === "string") setTopic(s.topic);
           const restoredPlan = s.plan ?? null;
           setPlan(restoredPlan);
+          if (s.course) {
+            courseRef.current = s.course;
+            setCourse(s.course);
+          }
           if (typeof s.phase === "string") {
-            setPhase(settlePhase(s.phase as Phase, Boolean(restoredPlan)));
+            // The part that was being drawn can be asked for again.
+            const midPart = s.course && s.phase === "drawing";
+            setPhase(midPart ? "drawFailed" : settlePhase(s.phase as Phase, Boolean(restoredPlan)));
           }
           setTeacherLine(typeof s.teacherLine === "string" ? s.teacherLine : null);
           if (Array.isArray(s.answersSoFar)) setAnswersSoFar(s.answersSoFar);
@@ -671,6 +709,7 @@ export default function LessonApp() {
       docPageCount,
       docTruncated,
       readyId,
+      course,
     };
     try {
       window.sessionStorage.setItem(SESSION_KEY, JSON.stringify(payload));
@@ -700,6 +739,7 @@ export default function LessonApp() {
     docPageCount,
     docTruncated,
     readyId,
+    course,
   ]);
 
   const closeAsk = useCallback(() => {
@@ -709,6 +749,11 @@ export default function LessonApp() {
     voiceTurnRef.current = false;
     if (resumeTimerRef.current !== null) window.clearTimeout(resumeTimerRef.current);
     resumeTimerRef.current = null;
+  }, []);
+
+  const changeCourse = useCallback((next: Course | null) => {
+    courseRef.current = next;
+    setCourse(next);
   }, []);
 
   /** Clears what belongs to one lesson: the conversation, the quiz and the wrong tries. */
@@ -738,7 +783,14 @@ export default function LessonApp() {
     setTheme(null);
     setExam(null);
     setPad(EMPTY_PAD);
-  }, [closeAsk]);
+    changeCourse(null);
+    outlineRef.current = Promise.resolve(null);
+    boardJobs.current = new Map();
+    checkJobs.current = new Map();
+    setTryAt(0);
+    setOtherWay(null);
+    setQuietEnd(false);
+  }, [closeAsk, changeCourse]);
 
   const resetLesson = useCallback(
     (keepTopic = false) => {
@@ -884,7 +936,7 @@ export default function LessonApp() {
   else if (phase === "quiz") spokenLine = (quizPick === undefined ? questionAloud(quizNow, classLevel) : quizNow?.why) ?? "";
   else if (phase === "collect" || phase === "notice") spokenLine = teacherLine ?? "";
   else if (phase === "check") spokenLine = questionAloud(plan?.check, classLevel);
-  else if (phase === "done" && outcome === "wrong") spokenLine = t.tryAgainAloud;
+  else if (phase === "done" && outcome === "wrong") spokenLine = course ? (otherWay ?? "") : t.tryAgainAloud;
   else if (phase === "done") spokenLine = (whySaid ? recap : plan?.check.why) ?? "";
 
   useEffect(() => {
@@ -939,9 +991,9 @@ export default function LessonApp() {
   const upcoming: string[] = [];
   if (phase === "board" && drawing) {
     for (let n = step + 1; n <= Math.min(step + 2, totalSteps); n++) upcoming.push(stepCaptionAt(drawing, n));
-    if (step >= totalSteps - 1) upcoming.push(points[0]?.question ?? questionAloud(plan?.check, classLevel));
+    if (step >= totalSteps - 1) upcoming.push(points[0]?.question ?? questionAloud(course ? course.checks[course.at]?.[0] : plan?.check, classLevel));
   } else if (phase === "show" && pointNow) {
-    upcoming.push(pointNow.why, points[showing.at + 1]?.question ?? questionAloud(plan?.check, classLevel));
+    upcoming.push(pointNow.why, points[showing.at + 1]?.question ?? questionAloud(course ? course.checks[course.at]?.[0] : plan?.check, classLevel));
   } else if (phase === "check" && plan) {
     upcoming.push(plan.check.why);
   } else if (phase === "done" && outcome === "correct") {
@@ -1038,8 +1090,11 @@ export default function LessonApp() {
 
   /** Keeps this lesson on the device. The student's own answers are left out. */
   function keepLesson(extra: Partial<Pick<PastLesson, "recap" | "score">> = {}) {
-    if (!plan || !drawing) return;
-    const lesson: PastLesson = { topic: topic.trim() || plan.topic, classLevel, lang, ...(mix && { mix }), plan, drawing, recap: null, score: null, ...extra };
+    const c = courseRef.current;
+    const about = c?.whole ?? plan;
+    const first = c ? c.boards[0]?.drawing : drawing;
+    if (!about || !first) return;
+    const lesson: PastLesson = { topic: topic.trim() || about.topic, classLevel, lang, ...(mix && { mix }), plan: about, drawing: first, recap: null, score: null, ...(c && { course: c }), ...extra };
     const next = addLesson(loadLessons(), lesson);
     saveLessons(next);
     setLessons(next);
@@ -1068,6 +1123,11 @@ export default function LessonApp() {
     setRecap(l.recap);
     setLit({ ...EMPTY_LIT });
     setStep(1);
+    if (l.course) {
+      // The parts are drawn already, and the questions are asked again.
+      changeCourse({ ...l.course, at: 0, marks: l.course.marks.map(() => null) });
+      return void openPart(0, { verdict: "unclear", misconceptionId: null, spoken: [] });
+    }
     setPhase("board");
     preparePoints(l.plan, l.drawing);
   }
@@ -1232,7 +1292,7 @@ export default function LessonApp() {
   }
 
   /** `level` teaches this topic at another class, without changing the student's own class. */
-  async function startLesson(level: number | null) {
+  async function startLesson(level: number | null, detail: DetailMode = "normal") {
     if (docReading) {
       setError("pageBusy");
       return;
@@ -1272,6 +1332,14 @@ export default function LessonApp() {
     setStep(1);
 
     const asked = { classLevel: level ?? myClass, subject: mySubject, lang: mixed?.lang ?? lang, style: mixed?.style, input: combinedInput };
+    questionRef.current = combinedInput;
+    if (asked.classLevel >= SENIOR_FIRST_CLASS) {
+      outlineRef.current = postJson<{ outline: SeniorOutline | null }>("/api/senior/outline", { ...asked, detail }).then(
+        (res) => res.outline,
+        // One normal drawing still teaches it.
+        () => null,
+      );
+    }
     let first: Opener | null = null;
     let planned = false;
     const askPlan = () => postJson<{ plan: LessonPlan }>("/api/lesson", { mode: "plan", ...asked });
@@ -1413,6 +1481,13 @@ export default function LessonApp() {
     const made = v === "misconception" ? saved?.fixes?.[misId ?? ""] : saved;
     if (made) return show(made.drawing, made.points);
 
+    const outline = await within(outlineRef.current, OUTLINE_WAIT_MS).catch(() => null);
+    if (runId.current !== myRun) return;
+    if (outline) {
+      changeCourse(newCourse(questionRef.current, outline, p));
+      return openPart(0, { verdict: v, misconceptionId: misId, spoken });
+    }
+
     try {
       const photo = await within(photoRef.current, PHOTO_WAIT_MS).catch(() => null);
       if (runId.current !== myRun) return;
@@ -1446,6 +1521,167 @@ export default function LessonApp() {
       setError(keyOf(err));
       setPhase("drawFailed");
     }
+  }
+
+  // ---------- a hard question, taught in parts ----------
+
+  /** Draws one part. The next one is drawn while the student watches this one, so nobody waits for it. */
+  function loadBoard(at: number, first: FirstAnswer): Promise<PartBoard> {
+    const c = courseRef.current;
+    if (!c) return Promise.reject(new ShownError("generic"));
+    const saved = c.boards[at];
+    if (saved) return Promise.resolve(saved);
+    const running = boardJobs.current.get(at);
+    if (running) return running;
+    const jobs = boardJobs.current;
+    const myRun = runId.current;
+    const part = taskOfPart(c, at);
+    const p = planOfPart(c, at);
+    const answered = at === 0 ? first : { verdict: "unclear" as const, misconceptionId: null, spoken: [] };
+
+    const job = (async (): Promise<PartBoard> => {
+      // A wrong idea needs its red step, which only the usual drawing has.
+      if (part.part.visual !== "drawing" && answered.verdict !== "misconception") {
+        const exact = await postJson<{ drawing: Drawing | null; checked?: boolean | null }>("/api/senior/part", { classLevel, ...tongue, subject: p.subject, part }).catch(() => null);
+        if (exact?.drawing) return { drawing: { kind: "svg", ...exact.drawing }, checked: exact.checked ?? null };
+      }
+      const photo = at === 0 ? await within(photoRef.current, PHOTO_WAIT_MS).catch(() => null) : null;
+      const res = await postJson<DrawResponse>("/api/lesson", {
+        mode: "draw", classLevel, ...tongue, plan: p, part,
+        verdict: answered.verdict, misconceptionId: answered.misconceptionId,
+        studentAnswer: answered.spoken.join(" ").slice(0, 2000) || "?",
+        photo: photo ?? undefined,
+      });
+      const drawing: BoardDrawing = res.ok
+        ? { kind: "svg", svg: res.svg, wide: res.wide, steps: res.steps, spots: res.spots, photo: res.photo }
+        : { kind: "text", captions: res.captions };
+      return { drawing, checked: null };
+    })();
+    jobs.set(at, job);
+    job.then(
+      (board) => {
+        if (runId.current !== myRun || !courseRef.current) return;
+        light("deepseek");
+        changeCourse(withBoard(courseRef.current, at, board));
+      },
+      () => jobs.delete(at),
+    );
+    return job;
+  }
+
+  /** The questions about one part. Each has been solved a second time without its answer. */
+  function loadChecks(at: number): Promise<CheckQuestion[]> {
+    const c = courseRef.current;
+    if (!c) return Promise.resolve([]);
+    const saved = c.checks[at];
+    if (saved) return Promise.resolve(saved);
+    const running = checkJobs.current.get(at);
+    if (running) return running;
+    const jobs = checkJobs.current;
+    const myRun = runId.current;
+    const asked = c.checks.flatMap((list) => list?.map((q) => q.question) ?? []);
+    const job = postJson<{ questions: CheckQuestion[] }>("/api/quiz", { classLevel, ...tongue, plan: planOfPart(c, at), asked }).then(({ questions }) => {
+      if (runId.current === myRun && courseRef.current) changeCourse(withChecks(courseRef.current, at, questions));
+      return questions;
+    });
+    jobs.set(at, job);
+    job.catch(() => jobs.delete(at));
+    return job;
+  }
+
+  async function openPart(at: number, first: FirstAnswer = { verdict: verdict ?? "unclear", misconceptionId, spoken: answersSoFar }) {
+    const c = courseRef.current;
+    if (!c) return;
+    const myRun = runId.current;
+    const here = () => runId.current === myRun && courseRef.current?.at === at;
+    closeAsk();
+    stopStepPlayback();
+    setError(null);
+    setTheme(null);
+    setOutcome(null);
+    setWrongPicks([]);
+    setTryAt(0);
+    setOtherWay(null);
+    setQuietEnd(false);
+    setPoints([]);
+    setPad(EMPTY_PAD);
+    setStep(1);
+    changeCourse({ ...c, at });
+    setPlan(planOfPart(c, at));
+    if (!c.boards[at]) {
+      setDrawing(null);
+      setPhase("drawing");
+    }
+    try {
+      const board = await loadBoard(at, first);
+      if (!here()) return;
+      setDrawing(board.drawing);
+      setPhase("board");
+      // Ringing things on the board comes once, in the first part.
+      preparePoints(planOfPart(c, at), board.drawing, at === 0 && !c.marks[0] ? undefined : []);
+      if (!c.marks[at]) void loadChecks(at).catch(() => {});
+      if (at + 1 < c.outline.parts.length) void loadBoard(at + 1, first).catch(() => {});
+    } catch (err) {
+      if (!here()) return;
+      setError(keyOf(err));
+      setPhase("drawFailed");
+    }
+  }
+
+  /** From a finished part to the next one, or to the result when it was the last. */
+  function goOn() {
+    const c = courseRef.current;
+    if (!c) return;
+    const next = nextPart(c);
+    if (next !== null) return void openPart(next);
+    closeAsk();
+    setError(null);
+    setOutcome("correct");
+    setWhySaid(true);
+    setQuietEnd(true);
+    setPhase("done");
+    wrapUp(c);
+  }
+
+  /** The quiz, the exam question and the recap after the last part are about the whole question. */
+  function wrapUp(c: Course) {
+    const whole: LessonPlan = { ...c.whole, check: planOfPart(c, c.at, tryAt).check };
+    setPlan(whole);
+    if (recap) return;
+    askedRef.current = c.checks.flatMap((list) => list?.map((q) => q.question) ?? []);
+    quizReadyRef.current = fetchQuiz(whole).catch(() => null);
+    // The recap repeats what was taught. On its own the model once added that a big swing changes nothing.
+    const taught = c.boards.flatMap((b) => (b?.drawing.kind === "svg" ? b.drawing.steps.slice(-2).map((s) => s.caption) : b?.drawing.captions.slice(-2) ?? []));
+    void writeRecap(
+      whole,
+      `The student has finished all parts of the lesson: ${c.outline.parts.map((x) => x.title).join(", ")}. The teacher ended the parts with these words: "${taught.join(" ").slice(0, 1200)}" Give a two-line recap of the main idea in very simple words. Start with a kind word. Use only what the teacher said, and add no other claim, limit or exception.`,
+    );
+  }
+
+  function newQuestion() {
+    const c = courseRef.current;
+    if (!c) return;
+    setTryAt(tryAt + 1);
+    setWrongPicks([]);
+    setOtherWay(null);
+    setPlan(planOfPart(c, c.at, tryAt + 1));
+    setOutcome(null);
+    setPhase("check");
+  }
+
+  /** The question in one drawing, for a student who has no time for all the parts. */
+  function inOneDrawing() {
+    const c = courseRef.current;
+    if (!c) return;
+    // Stops the parts that are still being drawn.
+    runId.current += 1;
+    stopStepPlayback();
+    closeAsk();
+    setQuizLoading(false);
+    changeCourse(null);
+    outlineRef.current = Promise.resolve(null);
+    setPlan(c.whole);
+    void runDraw(c.whole, verdict ?? "unclear", misconceptionId, answersSoFar);
   }
 
   /** The plan, waiting for it if the student was quicker. Null when it failed: startLesson then says so. */
@@ -1676,9 +1912,22 @@ export default function LessonApp() {
   }
 
   function makeNotes(): Notes {
-    const fix = drawing?.kind === "svg" ? drawing.steps.find((s) => s.fix) : undefined;
+    const c = courseRef.current;
+    // A wrong idea is put right in the first part.
+    const fixedOn = c ? c.boards[0]?.drawing : drawing;
+    const fix = fixedOn?.kind === "svg" ? fixedOn.steps.find((s) => s.fix) : undefined;
     const done = quiz && quiz.at >= quiz.questions.length ? quiz.picks.filter((pick, i) => pick === quiz.questions[i].correct_index).length : null;
-    const page = boardRef.current?.querySelector<SVGGElement>("svg > g[data-step]")?.ownerSVGElement ?? null;
+    const svgIn = (el: Element | null | undefined) => el?.querySelector<SVGGElement>("svg > g[data-step]")?.ownerSVGElement ?? null;
+    const section = (d: BoardDrawing | null | undefined, board: SVGSVGElement | null, title?: string): NoteSection => ({
+      title,
+      board,
+      photo: d?.kind === "svg" && d.photo ? `${t.photoBy} ${[d.photo.credit, d.photo.licence].filter(Boolean).join(", ")}` : undefined,
+      steps: Array.from({ length: d ? (d.kind === "svg" ? d.steps.length : d.captions.length) : 0 }, (_, i) => stepCaptionAt(d ?? null, i + 1)),
+    });
+    const sections = c
+      ? c.outline.parts.map((part, i) => section(c.boards[i]?.drawing, svgIn(offstageRef.current?.children[i]), part.title))
+      : [section(drawing, svgIn(boardRef.current))];
+    const page = sections[0].board;
     // The right idea is written in green beside the crossed-out one.
     const rightIdea = fix && page?.querySelector(`g[data-step="${fix.step}"] text[fill="#2c6e4a" i]`)?.textContent?.trim();
     return {
@@ -1690,9 +1939,7 @@ export default function LessonApp() {
         ...(plan?.subject ? [t.subjects[plan.subject]] : []),
         new Intl.DateTimeFormat(lang, { day: "numeric", month: "long", year: "numeric" }).format(new Date()),
       ],
-      board: page,
-      photo: drawing?.kind === "svg" && drawing.photo ? `${t.photoBy} ${[drawing.photo.credit, drawing.photo.licence].filter(Boolean).join(", ")}` : undefined,
-      steps: Array.from({ length: totalSteps }, (_, i) => stepCaptionAt(drawing, i + 1)),
+      sections,
       remember: recap ?? plan?.check.why ?? "",
       fixed: fix && lastAnswer ? { before: lastAnswer, now: rightIdea || fix.caption } : null,
       score: quiz && done !== null ? t.notesScore(done, quiz.questions.length) : null,
@@ -1740,8 +1987,8 @@ export default function LessonApp() {
     }
   }
 
-  function fetchQuiz(): Promise<{ questions: CheckQuestion[] }> {
-    return postJson<{ questions: CheckQuestion[] }>("/api/quiz", { classLevel, ...tongue, plan, asked: askedRef.current });
+  function fetchQuiz(about = plan): Promise<{ questions: CheckQuestion[] }> {
+    return postJson<{ questions: CheckQuestion[] }>("/api/quiz", { classLevel, ...tongue, plan: about, asked: askedRef.current });
   }
 
   async function startQuiz() {
@@ -1779,9 +2026,13 @@ export default function LessonApp() {
     setQuiz((q) => (q ? { ...q, at: q.at + 1 } : q));
   }
 
+  /** This part is answered, and the student is only looking at it again. */
+  const partSettled = course !== null && course.marks[course.at] !== null && wrongPicks.length === 0;
+  const partLeft = course && nextPart(course);
+
   /** The student shows parts on the board, once, before the check question. */
   function goShow() {
-    if (!points.length || shownRef.current) return goCheck();
+    if (!points.length || shownRef.current) return void goCheck();
     closeAsk();
     setError(null);
     setByName(false);
@@ -1812,7 +2063,7 @@ export default function LessonApp() {
 
   function nextPoint() {
     if (showing.at + 1 < points.length) setShowing({ ...FIRST_SHOWING, at: showing.at + 1 });
-    else goCheck();
+    else void goCheck();
   }
 
   function startTeaching() {
@@ -1846,10 +2097,27 @@ export default function LessonApp() {
     }
   }
 
-  function goCheck() {
+  async function goCheck() {
     shownRef.current = true;
     closeAsk();
     setError(null);
+    const c = courseRef.current;
+    if (c) {
+      if (partSettled) return goOn();
+      const myRun = runId.current;
+      setQuizLoading(true);
+      const asks = await loadChecks(c.at).catch(() => []);
+      if (runId.current !== myRun) return;
+      setQuizLoading(false);
+      const now = courseRef.current;
+      if (now?.at !== c.at) return;
+      if (!asks.length && nextPart({ ...now, marks: withMark(now, true).marks }) !== null) {
+        // No question passed its second solve. A doubtful one is worse than none.
+        changeCourse(withMark(now, true));
+        return goOn();
+      }
+      setPlan(planOfPart(now, now.at, tryAt));
+    }
     setOutcome(null);
     setPhase("check");
   }
@@ -1866,16 +2134,33 @@ export default function LessonApp() {
     const myRun = runId.current;
     const right = index === plan.check.correct_index;
     playSound(right ? "right" : "again");
+    if (courseRef.current) changeCourse(withMark(courseRef.current, right));
+    const c = courseRef.current;
     keepLesson();
 
     if (!right) {
       setWrongPicks((all) => [...all, index]);
       setOutcome("wrong");
       setPhase("done");
+      if (!c) return;
+      const said = await askChat(
+        plan,
+        `The student answered the check question "${plan.check.question}" with "${plan.check.options[index]}", which is wrong. Explain the idea behind the question from a different angle: an everyday comparison or a simpler case. Two or three short, kind sentences. Do not say which option is right.`,
+      );
+      if (runId.current === myRun && courseRef.current?.at === c.at) setOtherWay(said);
       return;
     }
 
     setOutcome("correct");
+    setQuietEnd(false);
+    if (c) {
+      setWrongPicks([]);
+      setOtherWay(null);
+      setWhySaid(false);
+      setPhase("done");
+      if (nextPart(c) === null) wrapUp(c);
+      return;
+    }
     setWhySaid(false);
     const saved = readyRef.current;
     quizReadyRef.current = saved && !askedRef.current.length ? Promise.resolve({ questions: saved.quiz }) : fetchQuiz().catch(() => null);
@@ -1883,25 +2168,24 @@ export default function LessonApp() {
     setPhase("done");
     if (saved) return keepLesson({ recap: saved.recap });
 
-    try {
-      const res = await postJson<ChatResponse>("/api/chat", {
-        classLevel,
-        ...tongue,
-        plan,
-        messages: [
-          {
-            role: "user",
-            content: `The student answered the check question correctly: "${plan.check.question}" -> "${plan.check.options[index]}". Give a two-line recap of the main idea in very simple words. Start with a kind word.`,
-          },
-        ],
-      });
-      if (runId.current !== myRun) return;
-      light("sarvam105b");
-      setRecap(res.reply);
-      keepLesson({ recap: res.reply });
-    } catch {
-      // The why line already explains the answer.
-    }
+    await writeRecap(plan, `The student answered the check question correctly: "${plan.check.question}" -> "${plan.check.options[index]}". Give a two-line recap of the main idea in very simple words. Start with a kind word.`);
+  }
+
+  /** One line from 105B, or null: these lines are extras, and the lesson is complete without them. */
+  async function askChat(about: LessonPlan, content: string): Promise<string | null> {
+    const myRun = runId.current;
+    const res = await postJson<ChatResponse>("/api/chat", { classLevel, ...tongue, plan: about, messages: [{ role: "user", content }] }).catch(() => null);
+    if (res && runId.current === myRun) light("sarvam105b");
+    return res?.reply ?? null;
+  }
+
+  async function writeRecap(about: LessonPlan, content: string) {
+    const myRun = runId.current;
+    const reply = await askChat(about, content);
+    // Without a reply, the why line already explains the answer.
+    if (!reply || runId.current !== myRun) return;
+    setRecap(reply);
+    keepLesson({ recap: reply });
   }
 
   // ---------- hands-free talking ----------
@@ -1996,6 +2280,10 @@ export default function LessonApp() {
   }, [phase]);
 
   // ---------- shared pieces ----------
+
+  const partsList = course && (
+    <PartsList course={course} t={t} open={phase === "board" || phase === "done"} busy={quizLoading} onOpen={(at) => void openPart(at)} />
+  );
 
   const errorLine = error && (
     <p className={styles.error} role="alert">
@@ -2297,7 +2585,7 @@ export default function LessonApp() {
       <button
         type="button"
         className={`${styles.btnPrimary} ${styles.trayEnd}`}
-        onClick={() => plan && void runDraw(plan, verdict ?? "unclear", misconceptionId, answersSoFar)}
+        onClick={() => (course ? void openPart(course.at) : plan && void runDraw(plan, verdict ?? "unclear", misconceptionId, answersSoFar))}
       >
         {t.drawAgain}
       </button>
@@ -2356,8 +2644,8 @@ export default function LessonApp() {
               <Icon name="back" />
               {t.back}
             </button>
-            <button data-next type="button" className={`${styles.btnPrimary} ${styles.btnNext} ${stepHeard ? styles.btnReady : ""}`} onClick={nextStep}>
-              {step < totalSteps ? t.next : theme ? t.themeDone : t.toCheck}
+            <button data-next type="button" className={`${styles.btnPrimary} ${styles.btnNext} ${stepHeard ? styles.btnReady : ""}`} onClick={nextStep} disabled={quizLoading}>
+              {step < totalSteps ? t.next : theme ? t.themeDone : quizLoading ? t.writingQuiz : partSettled ? (partLeft !== null ? t.nextPart : t.themeDone) : t.toCheck}
               <NextIcon />
             </button>
           </div>
@@ -2482,6 +2770,8 @@ export default function LessonApp() {
           <h2 className={styles.panelTitle}>{t.themes[theme]}</h2>
           <p>{plan?.topic}</p>
         </>
+      ) : course && (course.at > 0 || verdict !== "misconception") ? (
+        <h2 className={styles.panelTitle}>{t.partOf(course.at + 1, course.outline.parts.length)}</h2>
       ) : verdict === "misconception" ? (
         <>
           <h2 className={`${styles.panelTitle} ${styles.textRed}`}>{t.fixTitle}</h2>
@@ -2525,8 +2815,8 @@ export default function LessonApp() {
           </>
         )}
         {settled ? (
-          <button type="button" className={`${styles.btnPrimary} ${styles.quizNext}`} onClick={nextPoint} autoFocus>
-            {showing.at + 1 < points.length ? t.nextQuestion : t.toCheck}
+          <button type="button" className={`${styles.btnPrimary} ${styles.quizNext}`} onClick={nextPoint} disabled={quizLoading} autoFocus>
+            {showing.at + 1 < points.length ? t.nextQuestion : quizLoading ? t.writingQuiz : t.toCheck}
           </button>
         ) : byName ? (
           <ul className={styles.names}>
@@ -2741,15 +3031,31 @@ export default function LessonApp() {
     );
   } else if (phase === "done" && plan) {
     panel =
-      outcome === "correct" ? (
+      outcome === "correct" && partLeft !== null && course && !quietEnd ? (
         <>
           <h2 className={`${styles.result} ${styles.textGreen}`} role="status">
-            <svg className={styles.tick} viewBox="0 0 44 40" aria-hidden="true" focusable="false">
-              <path d="M5 22 C10 25 14 30 16 35 C22 21 30 11 40 5" pathLength="1" />
-            </svg>
+            <Tick />
             {t.right}
           </h2>
           <p><MathText text={plan.check.why} /></p>
+          <div className={styles.actions}>
+            <button type="button" className={styles.btnPrimary} onClick={goOn} autoFocus>
+              {t.nextPart}
+              <NextIcon />
+            </button>
+          </div>
+          {partsList}
+          <button type="button" className={styles.btnText} onClick={() => setAskOpen(true)}>
+            {t.askQuestion}
+          </button>
+        </>
+      ) : outcome === "correct" ? (
+        <>
+          <h2 className={`${styles.result} ${styles.textGreen}`} role="status">
+            <Tick />
+            {quietEnd ? t.partsDone : t.right}
+          </h2>
+          {!quietEnd && <p><MathText text={plan.check.why} /></p>}
           <div className={styles.actions}>
             <button type="button" className={styles.btnPrimary} onClick={startQuiz} disabled={quizLoading}>
               {!quizLoading && <Icon name="star" />}
@@ -2789,6 +3095,7 @@ export default function LessonApp() {
             </p>
           </div>
           {errorLine}
+          {partsList}
           <div role="group" aria-label={t.themeTitle}>
             <h3 className={styles.label}>{t.themeTitle}</h3>
             <div className={styles.quick}>
@@ -2805,7 +3112,11 @@ export default function LessonApp() {
                 {t.simpler}
               </button>
             )}
-            {classLevel < 12 && (
+            {!course && !readyId && classLevel >= SENIOR_FIRST_CLASS ? (
+              <button type="button" className={styles.btnText} onClick={() => startLesson(levelNow, "more")}>
+                {t.moreDetail}
+              </button>
+            ) : classLevel < 12 && (
               <button type="button" className={styles.btnText} onClick={() => startLesson(Math.min(12, classLevel + 3))}>
                 {t.deeper}
               </button>
@@ -2820,15 +3131,26 @@ export default function LessonApp() {
           <h2 className={`${styles.result} ${styles.textRed}`} role="status">
             {t.notQuite}
           </h2>
-          <p>{t.notQuiteNote}</p>
+          {otherWay ? <p role="status"><MathText text={otherWay} /></p> : <p>{t.notQuiteNote}</p>}
           <div className={styles.actions}>
             <button type="button" className={styles.btnPrimary} onClick={reviewBoard}>
               {t.lookAgain}
             </button>
-            <button type="button" className={styles.btnGhost} onClick={goCheck}>
-              {t.tryAgain}
-            </button>
+            {course?.checks[course.at]?.[tryAt + 1] ? (
+              <button type="button" className={styles.btnGhost} onClick={newQuestion}>
+                {t.tryNew}
+              </button>
+            ) : (
+              <button type="button" className={styles.btnGhost} onClick={() => void goCheck()}>
+                {t.tryAgain}
+              </button>
+            )}
           </div>
+          {course && (
+            <button type="button" className={styles.btnText} onClick={goOn}>
+              {partLeft !== null ? t.skipPart : t.finish}
+            </button>
+          )}
         </>
       );
   }
@@ -3016,6 +3338,7 @@ export default function LessonApp() {
     panel = (
       <>
         {panel}
+        {!theme && partsList}
         <div className={styles.actions}>
           <button type="button" className={styles.btnGhost} onClick={() => setAskOpen(true)}>
             <Icon name="hand" />
@@ -3025,6 +3348,11 @@ export default function LessonApp() {
         {handsToggle}
         {consentWarn && consentLine}
         {errorLine}
+        {course && !theme && course.at === 0 && !course.marks[0] && (
+          <button type="button" className={styles.btnText} onClick={inOneDrawing}>
+            {t.oneDrawing}
+          </button>
+        )}
       </>
     );
   }
@@ -3068,7 +3396,9 @@ export default function LessonApp() {
             ? phase
             : theme
               ? `drawing-${theme}`
-              : "drawing";
+              : course
+                ? `part-${course.at}`
+                : "drawing";
 
   const stage = STAGE_OF[phase];
   const sheetSubject = phase === "start" ? mySubject : (plan?.subject ?? mySubject);
@@ -3180,6 +3510,14 @@ export default function LessonApp() {
           </section>
       </main>
 
+      {phase === "done" && course && partLeft === null && (
+        <div ref={offstageRef} className={styles.offstage} aria-hidden="true" inert>
+          {course.boards.map((b, i) => (
+            <div key={i}>{b && <Board drawing={b.drawing} step={b.drawing.kind === "svg" ? b.drawing.steps.length : b.drawing.captions.length} lang={talk} plain />}</div>
+          ))}
+        </div>
+      )}
+
       {notesOpen && plan && drawing && (
         <NotesSheet make={makeNotes} className={{ main: styles.btnPrimary, other: styles.btnGhost, text: styles.btnText }} onClose={() => setNotesOpen(false)} />
       )}
@@ -3187,11 +3525,16 @@ export default function LessonApp() {
       {phase === "done" && plan && drawing && (
         <div className={styles.notes} lang={lang}>
           <h2>{t.teacherSaid}</h2>
-          <ol>
-            {Array.from({ length: totalSteps }, (_, i) => (
-              <li key={i}>{stepCaptionAt(drawing, i + 1)}</li>
-            ))}
-          </ol>
+          {(course && partLeft === null ? course.boards.map((b) => b?.drawing ?? null) : [drawing]).map((d, at) => (
+            <div key={at}>
+              {course && <h3>{course.outline.parts[at].title}</h3>}
+              <ol>
+                {Array.from({ length: d ? (d.kind === "svg" ? d.steps.length : d.captions.length) : 0 }, (_, i) => (
+                  <li key={i}>{stepCaptionAt(d, i + 1)}</li>
+                ))}
+              </ol>
+            </div>
+          ))}
           <h2>{t.remember}</h2>
           <p><MathText text={recap ?? plan.check.why} /></p>
         </div>

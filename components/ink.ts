@@ -74,7 +74,7 @@ export function inkify(root: SVGSVGElement) {
   if (root.dataset.ink) return;
   root.dataset.ink = "true";
   for (const el of Array.from(root.querySelectorAll(SHAPES))) {
-    if (el.closest("defs, marker, [data-pin]")) continue;
+    if (el.closest("defs, marker, [data-pin], .exact")) continue;
     const clean = shapePath(el.tagName.toLowerCase(), (name) => el.getAttribute(name));
     if (!clean) continue;
     const d = wobble(clean);
@@ -96,7 +96,7 @@ export function inkify(root: SVGSVGElement) {
       if (arrow) halos.set(arrow, el);
       continue;
     }
-    if (el.closest("defs, marker, [data-pin]")) continue;
+    if (el.closest("defs, marker, [data-pin], .exact")) continue;
     const width = parseFloat(el.getAttribute("stroke-width") ?? "");
     if (el.hasAttribute("stroke") && Number.isFinite(width)) el.dataset.marker = markerKind(width);
     if (el.tagName.toLowerCase() === "path") {

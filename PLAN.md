@@ -1,4 +1,7 @@
 # AI Whiteboard Teacher — Detailed Plan
+
+> **This is the first plan, from 26 December 2026, kept as a record.** The app has changed since. For how it works now, read [README.md](README.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
 Team of 2 · Sarvam Year-End Hackathon · Track: Learn a New Skill
 Checked against Sarvam docs on 26 December 2026.
 

@@ -1,5 +1,6 @@
 import { LANGS, type LangCode } from "./langs";
 import type { Mix } from "./mix";
+import type { Course } from "./senior/course";
 import type { BoardStep, LessonPlan, PhotoCredit, Spots } from "./types";
 
 /** Lessons kept on this device, so a student can come back to a topic. Answers are never stored. */
@@ -20,6 +21,8 @@ export type PastLesson = {
   recap: string | null;
   /** Last quiz result, once one was taken. */
   score: { right: number; total: number } | null;
+  /** All drawings of a lesson that was taught in parts. */
+  course?: Course;
 };
 
 const same = (a: PastLesson, b: PastLesson) =>
@@ -51,11 +54,19 @@ function isLesson(value: unknown): value is PastLesson {
   );
 }
 
+function isCourse(value: unknown): value is Course {
+  const c = value as Partial<Course> | null;
+  const n = c?.outline?.parts?.length ?? 0;
+  return Boolean(c && n > 1 && c.whole?.check && typeof c.question === "string" && [c.boards, c.checks, c.marks].every((l) => Array.isArray(l) && l.length === n));
+}
+
 export function parseLessons(raw: string | null): PastLesson[] {
   if (!raw) return [];
   try {
     const list: unknown = JSON.parse(raw);
-    return Array.isArray(list) ? list.filter(isLesson).slice(0, MAX_LESSONS) : [];
+    if (!Array.isArray(list)) return [];
+    // A lesson whose parts are damaged still has its first drawing.
+    return list.filter(isLesson).slice(0, MAX_LESSONS).map((l) => (l.course === undefined || isCourse(l.course) ? l : { ...l, course: undefined }));
   } catch {
     return [];
   }
@@ -70,10 +81,21 @@ export function loadLessons(): PastLesson[] {
 }
 
 export function saveLessons(list: PastLesson[]) {
-  try {
-    if (list.length) window.localStorage.setItem(KEY, JSON.stringify(list));
-    else window.localStorage.removeItem(KEY);
-  } catch {
-    // Storage is full or blocked: the lesson itself still works.
+  if (!list.length) {
+    try {
+      window.localStorage.removeItem(KEY);
+    } catch {
+      // Blocked storage holds nothing anyway.
+    }
+    return;
+  }
+  // Lessons in parts are large. When storage is full, only the newest keeps all its drawings.
+  for (const kept of [list, list.map((l, i) => (i ? { ...l, course: undefined } : l)), list.map((l) => ({ ...l, course: undefined }))]) {
+    try {
+      window.localStorage.setItem(KEY, JSON.stringify(kept));
+      return;
+    } catch {
+      // Try with less. The lesson itself works without storage.
+    }
   }
 }

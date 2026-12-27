@@ -60,6 +60,7 @@ const RE = {
   chem: at(String.raw`(\d*x?)((?:${ELEMENT}\d*|\((?:${ELEMENT}\d*)+\)\d*)+)(\d?[+\-−](?![\d\p{L}]))?(?!\p{L})`),
   electron: at(String.raw`e[-−](?=[\s.,;)]|$)`),
   variable: at(String.raw`([a-zA-Z])(\d)(?![\p{L}\p{M}\d/])`),
+  product: at(String.raw`(?=[A-Z\d]*[VTRL]\d)(?:[A-Z][0-4]){2,}(?![\p{L}\p{M}\d])`),
   lower: at(String.raw`_(?:\(([^()]*)\)|([A-Za-z0-9]{1,4}))`),
   power: at(String.raw`\^(?:([-−]?[A-Za-z0-9]{1,4}))`),
   simple: at(String.raw`(${TERM})/(${TERM})(?![\p{L}\p{M}\d/²³(])`),
@@ -183,8 +184,19 @@ export function mathParts(source: string, depth = 0): MathPart[] {
         i = RE.chem.lastIndex;
         continue;
       }
+      // P1V1 = P2V2: two or more quantities side by side. Formulas such as C2H4 were read above.
+      const run = test(RE.product, i);
+      if (run) {
+        for (const [letter, digit] of run[0].match(/../g)!) {
+          push("text", letter);
+          push("sub", digit);
+        }
+        i += run[0].length;
+        continue;
+      }
       const v = test(RE.variable, i);
-      if (v && /[a-z]/.test(v[1])) {
+      // y2, V0 and T1, but not a class or a paper size such as B2.
+      if (v && (/[a-z]/.test(v[1]) || v[2] === "0" || (/[VTRI]/.test(v[1]) && /[1-4]/.test(v[2])))) {
         push("text", v[1]);
         push("sub", v[2]);
         i = RE.variable.lastIndex;
@@ -253,26 +265,28 @@ export function mathSvg(text: string, size: number): string {
       else if (p.kind === "sup") write(p.text, -size * 0.36, true);
       else if (p.kind === "sub") write(p.text, size * 0.2, true);
       else if (p.kind === "root") {
-        const one = p.inner.length === 1 && p.inner[0].kind === "text" && !/\s/.test(p.inner[0].text);
+        // There is no roof here, so everything but one number or one letter needs its brackets: √(L/g) is not √L/g.
+        const one = p.inner.length === 1 && p.inner[0].kind === "text" && /^(?:[\d.]+|\p{L})$/u.test(p.inner[0].text);
         write(one ? "√" : "√(", 0, false);
         each(p.inner);
         if (!one) write(")", 0, false);
       } else {
         const [a, b] = [flat(p.top), flat(p.bottom)];
-        if (a.length < 4 && b.length < 4) {
+        // f/(u - f) keeps its brackets. A minus in front, as in 1/-3, needs none.
+        if (a.length < 4 && b.length < 4 && !/.[+−\-×*·/√]/.test(`${a} ${b}`.replace(/ -/, " "))) {
           write(a, -size * 0.3, true);
           write("/", 0, false);
           write(b, size * 0.14, true);
         } else {
-          const side = (list: MathPart[], t: string) => {
-            const wrap = /[\s+−-]/.test(t);
+          const side = (list: MathPart[], t: string, signs: RegExp) => {
+            const wrap = signs.test(t);
             if (wrap) write("(", 0, false);
             each(list);
             if (wrap) write(")", 0, false);
           };
-          side(p.top, a);
+          side(p.top, a, /[\s+−-]/);
           write("/", 0, false);
-          side(p.bottom, b);
+          side(p.bottom, b, /[\s+−\-×*·√/]/);
         }
       }
     }

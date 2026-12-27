@@ -162,8 +162,17 @@ export function wholeSentences(caption: string, max: number): string {
   return kept.trim() || caption.slice(0, max).replace(/\s+\S*$/, "");
 }
 
-const text = (v: unknown, max: number) =>
-  (typeof v === "string" ? v : "").replace(/[-=]+>/g, "→").replace(/<\/?[a-z!][^>]*>?/gi, "").replace(/\s+/g, " ").trim().slice(0, max);
+const clean = (v: unknown) =>
+  (typeof v === "string" ? v : "").replace(/[-=]+>/g, "→").replace(/<\/?[a-z!][^>]*>?/gi, "").replace(/\s+/g, " ").trim();
+/** Text that is too long ends at a whole word, never in the middle of one. */
+const text = (v: unknown, max: number) => {
+  const all = clean(v);
+  if (all.length <= max) return all;
+  const cut = all.slice(0, max);
+  return (/\s/.test(all[max]) ? cut : cut.replace(/\s+\S*$/, "")).trim();
+};
+/** A phrase that means something else when it is cut, so it is kept whole or left out. */
+const phrase = (v: unknown, max: number) => (clean(v).length <= max ? clean(v) : "");
 const pick = <T extends string>(v: unknown, from: readonly T[], fallback: T): T =>
   from.includes(v as T) ? (v as T) : fallback;
 const whole = (v: unknown, min: number, max: number) =>
@@ -415,7 +424,7 @@ export function normalizeScene(
   }
 
   // Shown only as a pair. Without them the fix step still teaches through its caption.
-  const pair = opts.fixExpected ? [text(raw.wrong_idea, 30), text(raw.right_idea, 30)] : ["", ""];
+  const pair = opts.fixExpected ? [raw.wrong_idea, raw.right_idea].map((v) => phrase(v, 44)) : ["", ""];
   const [wrong_idea, right_idea] = pair.every(Boolean) ? pair : ["", ""];
   if (opts.fixExpected) {
     if (steps.filter((s) => s.fix).length !== 1) errors.push('exactly one step needs "fix": true');
