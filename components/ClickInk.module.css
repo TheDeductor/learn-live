@@ -1,0 +1,25 @@
+.ink {
+  position: fixed;
+  z-index: 60;
+  top: -30px;
+  left: -30px;
+  width: 60px;
+  height: 60px;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.ink path {
+  fill: none;
+  stroke: var(--blue);
+  stroke-width: 2.6px;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  opacity: 0;
+}
+
+@media print {
+  .ink {
+    display: none;
+  }
+}

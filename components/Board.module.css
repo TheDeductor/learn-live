@@ -1,29 +1,17 @@
 .wrap {
   display: flex;
+  flex: 1;
   flex-direction: column;
-  gap: var(--space-4);
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 0;
 }
 
-/*
-  The ruled paper lives only inside the board canvas (see DESIGN.md).
-  Ruled lines are the notebook metaphor, not page decoration.
-*/
-.page {
+/* The drawing sits straight on the board: no box around it. */
+.surface {
+  position: relative;
   width: 100%;
-  max-width: min(100%, 54vh);
-  margin-inline: auto;
-  aspect-ratio: 320 / 300;
-  padding: var(--space-2);
-  border: 1px solid var(--rule);
-  border-radius: var(--r-md);
-  background-color: var(--paper);
-  background-image: repeating-linear-gradient(
-    to bottom,
-    transparent 0,
-    transparent 31px,
-    var(--rule-soft) 31px,
-    var(--rule-soft) 32px
-  );
+  height: max(260px, calc(100dvh - 424px));
   overflow: hidden;
 }
 
@@ -43,57 +31,187 @@
   opacity: 0;
 }
 
+/*
+  The model draws with the fixed colours listed in lib/prompts.ts.
+  Map them to marker colours here so the prompt and validator stay unchanged:
+  ink lines become blue marker, ink words become black marker.
+*/
+.canvas :global(svg) [stroke="#22303c" i] {
+  stroke: var(--blue);
+}
+.canvas :global(svg) [fill="#22303c" i] {
+  fill: var(--blue);
+}
+.canvas :global(svg) [stroke="#b8362a" i] {
+  stroke: var(--red);
+}
+.canvas :global(svg) [fill="#b8362a" i] {
+  fill: var(--red);
+}
+.canvas :global(svg) [stroke="#d8cfbb" i] {
+  stroke: var(--line);
+}
+.canvas :global(svg) [fill="#d8cfbb" i] {
+  fill: var(--line);
+}
+.canvas :global(svg) [fill="#f8e3dc" i] {
+  fill: var(--red-wash);
+}
+.canvas :global(svg) [fill="#fbf7ec" i] {
+  fill: var(--board);
+}
+.canvas :global(svg) text[fill="#22303c" i],
+.canvas :global(svg) tspan[fill="#22303c" i] {
+  fill: var(--ink);
+}
+
+.canvas :global(svg) [stroke="#2c6e4a" i] {
+  stroke: var(--green);
+}
+
+/* Marker types, set by ink.ts from the stroke width. */
+.canvas :global([data-marker]) {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.canvas :global([data-marker="highlighter"]) {
+  stroke-linecap: butt;
+  mix-blend-mode: multiply;
+}
+
+/* Only the current step keeps its highlight. */
+.canvas :global(svg) > g[data-step]:not([data-current]) :global([data-marker="highlighter"]) {
+  opacity: 0;
+}
+
+.plain :global([data-marker="highlighter"]) {
+  opacity: 0;
+}
+
+/* The label the teacher is saying now. */
 .canvas :global(svg) text {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform var(--speed) var(--ease);
+}
+.canvas :global(svg) text[data-said] {
+  fill: var(--blue);
+  transform: scale(1.14);
+}
+
+/* The marker that follows each stroke (see ink.ts). */
+.canvas :global([data-pen]) {
+  pointer-events: none;
+}
+.canvas :global([data-pen-ink]) {
+  fill: currentColor;
+}
+
+/* White halo keeps words readable where a line passes behind them. */
+.canvas :global(svg) text[font-size] {
   font-family: var(--font-hand-stack);
   paint-order: stroke;
-  stroke: var(--paper);
+  stroke: var(--board);
   stroke-width: 2.5px;
   stroke-linejoin: round;
 }
 
-.pageText {
-  aspect-ratio: auto;
-  min-height: 220px;
-  max-height: 58vh;
-  overflow-y: auto;
-  padding: var(--space-5);
+/* The student's marker, and the ring the teacher adds. */
+.surfaceOpen {
+  cursor: var(--cur-draw);
+  touch-action: none;
+  user-select: none;
+}
+.surfaceOpen .canvas :global(svg) * {
+  pointer-events: none;
+}
+.studentInk path,
+.teacherInk path {
+  fill: none;
+  stroke: var(--purple);
+  stroke-width: 3.4px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.teacherInk path {
+  stroke: var(--green);
 }
 
-.captionBar {
-  background: var(--paper-deep);
-  border-radius: var(--r-md);
-  padding: var(--space-3) var(--space-5);
-}
-
-.captionFix {
-  background: var(--pen-red-wash);
-}
-
-.captionLabel {
-  display: block;
-  margin-bottom: 2px;
-  font-size: var(--t-xs);
-  font-weight: 700;
-  color: var(--ink-soft);
-}
-
-.captionFix .captionLabel {
-  color: var(--pen-red);
-}
-
-.caption {
-  font-size: var(--t-lg);
-  line-height: 1.5;
+.textPage {
+  width: 100%;
+  max-width: 34rem;
+  margin: auto;
+  padding: var(--space-5) 0;
 }
 
 .textTitle {
-  font-family: var(--font-display-stack);
-  font-size: var(--t-2xl);
-  line-height: 1.15;
   margin-bottom: var(--space-4);
+  font-size: var(--t-base);
+  color: var(--ink-soft);
 }
 
 .textCaption {
-  font-size: var(--t-lg);
-  line-height: 1.55;
+  font-family: var(--font-hand-stack);
+  font-size: var(--t-2xl);
+  line-height: 1.45;
+}
+
+/* Room for three lines, so the drawing keeps its size from step to step. */
+.captionBar {
+  width: 100%;
+  flex: none;
+  max-width: 46rem;
+  min-height: 4.2em;
+  margin-inline: auto;
+  font-size: 21px;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.captionFix {
+  color: var(--red);
+}
+
+.caption {
+  font-family: var(--font-hand-stack);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 900px) {
+  .surface {
+    height: auto;
+    max-height: 60dvh;
+    aspect-ratio: var(--shape, 320 / 300);
+  }
+
+  .captionBar {
+    font-size: var(--t-lg);
+  }
+}
+
+/* The board has one size, and the drawing takes what the words leave. */
+@media (min-height: 600px) {
+  .surface {
+    flex: 1;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    aspect-ratio: auto;
+  }
+
+  .surface .canvas {
+    position: absolute;
+    inset: 0;
+  }
+}
+
+@media (max-width: 560px) and (min-height: 600px) {
+  .captionBar {
+    font-size: 17px;
+    line-height: 1.35;
+  }
+
+  .captionBar[data-quiet] {
+    display: none;
+  }
 }

@@ -1,132 +1,174 @@
-# Design language — "Notebook and red pen"
+# Design language: "Real whiteboard"
 
-## Purpose and feel
-AI Whiteboard Teacher is a classroom notebook for Indian school students (Class 1–12).
-A student says a doubt. The teacher answers by drawing on a page, step by step, and speaking
-in the student's language. The product should feel like a kind teacher's notebook: warm paper,
-soft blue-black pen ink, a red pen for one correction, and a yellow highlighter for the key line.
-Not formal, not corporate, not "AI dashboard".
+## Idea
+A framed whiteboard on a classroom wall. **The teacher writes on the board. The student answers
+beside it.** This rule decides where everything goes:
 
-Visual direction: a calm sage desk, a cream notebook sheet, handwritten type, soft edges, one
-gentle shadow under the sheet. Everything is drawn from the classroom setting.
+- Teacher's question, waiting messages, drawing and captions: on the board, in marker handwriting.
+- Controls for the board: in the pen tray under it.
+- Student's answer, the check question and results: in the side panel, in clear interface type.
+- Sarvam product status: on the painted band at the foot of the wall.
 
-## Type
-All fonts load through `next/font/google` and are self-hosted at build time.
+The board and its tray are the one memorable element. Everything around them stays plain.
 
-| Token | Font | Role | Notes |
-|---|---|---|---|
-| `--font-display` | Caveat (Latin) | Big headings, board empty states, "Yes, that's right!" | Falls back to Kalam for Devanagari. Used at 30px and up. Weight 600–700. |
-| `--font-hand` | Kalam (Latin + Devanagari) | All UI text, captions, teacher speech, inputs, buttons | Weights 400 and 700. Size 15px minimum. |
-| `--font-telugu` | Tenali Ramakrishna (Telugu + Latin) | Telugu glyph fallback | Handwriting feel, soft strokes. |
-| `--font-tamil` | Kavivanar (Tamil) | Tamil glyph fallback | Handwriting feel. |
-
-Stacks:
-- `--font-display-stack: var(--font-display), var(--font-hand), var(--font-telugu), var(--font-tamil), cursive;`
-- `--font-hand-stack: var(--font-hand), var(--font-telugu), var(--font-tamil), system-ui, sans-serif;`
-
-The browser picks fonts by glyph, so Latin uses Caveat/Kalam, Hindi uses Kalam, Telugu uses
-Tenali Ramakrishna, and Tamil uses Kavivanar. Inside the drawn SVG, CSS sets the text to the hand stack.
-
-Rules: no italics, no all-caps body text, no letter-spacing on body text, line height 1.45–1.55.
-
-## Colour (all tokens live in `app/globals.css`)
-
+## Colour (tokens in `app/globals.css`)
 | Token | Value | Role |
 |---|---|---|
-| `--desk` | `#e5eae0` | Page background (classroom desk, sage) |
-| `--desk-edge` | `#cfd9c7` | Desk depth for hovers on secondary controls only |
-| `--paper` | `#fbf7ec` | Notebook sheets (board, teacher panel, inputs) |
-| `--paper-deep` | `#f4ecd9` | Quiet fill: caption strip, disabled controls |
-| `--ink` | `#22303c` | Primary text, primary button fill, strokes |
-| `--ink-deep` | `#18242f` | Hover fill of the primary button only |
-| `--ink-soft` | `#55616c` | Secondary text, labels, secondary borders |
-| `--rule` | `#d8cfbb` | Borders, ruled lines on the board page |
-| `--rule-soft` | `#ebe3d2` | Ruled lines inside the board SVG area |
-| `--pen-red` | `#b8362a` | One fix step, wrong-answer heading, error text |
-| `--pen-red-wash` | `#f8e3dc` | Background behind the misconception quote only |
-| `--pen-green` | `#2c6e4a` | Correct-answer heading, used tag check mark |
-| `--pen-green-wash` | `#e4f0e7` | Background of the recap strip |
-| `--pen-blue` | `#2b5a8a` | Links (if any), secondary focus |
-| `--highlighter` | `#f6dc76` | Marker highlight on the current step label or selected option |
-| `--highlighter-soft` | `#fbf1cf` | Hover fill of MCQ options, current step tag |
-| `--focus` | `#1f4f82` | 2px focus ring on everything interactive |
+| `--wall` | `#dbe8ed` | Page background |
+| `--wall-band` | `#2c6379` | Painted band (footer) |
+| `--board` | `#ffffff` | Board, inputs, secondary buttons |
+| `--frame`, `--tray` | `#b4c0c7`, `#cdd6db` | Aluminium frame and pen tray |
+| `--ink`, `--ink-soft` | `#1c2733`, `#4d5c69` | Text, secondary text |
+| `--line`, `--line-strong` | `#ccd6dc`, `#74848f` | Quiet lines, control borders |
+| `--blue` | `#1a45b0` | Teacher's writing, main action, current step |
+| `--red` | `#c02718` | The idea to fix, "Not quite", errors |
+| `--green` | `#0c6b41` | Right answers only |
 
-Contrast: ink on paper ≈ 12:1; ink-soft on paper ≈ 6.4:1; pen-red on paper ≈ 4.9:1; ink-soft on
-desk ≈ 5.6:1. Never put body text on the highlighter without ink colour.
+Each marker colour also has a pale `-wash` for backgrounds.
 
-Documented deliberate choices (anti-slop review):
-- **Cream paper (`--paper`)** is kept on purpose. The whole product is a notebook page and a
-  whiteboard drawing. The palette is designed as a full system (sage desk, ink, red pen, highlighter),
-  not a default beige page. The page background itself is sage, not cream.
-- **Ruled lines** appear only inside the board canvas, as the surface where the drawing lives.
-  They are not a decorative page background.
-- **Two handwriting fonts** (Caveat + Kalam) are the product voice: a teacher writing on a board.
-  Body text stays Kalam 17px or larger so it stays readable.
-- **Indic fallbacks** (Tenali Ramakrishna, Kavivanar) are not exact handwriting faces. They are the
-  closest soft Google fonts for Telugu and Tamil and are declared here as a known limit.
+### Drawing colours
+The model still draws with the fixed colours in `lib/prompts.ts`. `components/Board.module.css` maps
+them to the marker colours. If a colour changes in the prompt, change the mapping too.
 
-## Type scale
-| Token | Size | Use |
+### Markers
+| Marker | Stroke width | Use |
 |---|---|---|
-| `--t-xs` | 13px | Tags, step counter, helper labels |
-| `--t-sm` | 15px | Secondary labels, hints |
-| `--t-base` | 17px | Body, inputs, buttons, captions |
-| `--t-lg` | 20px | Captions, teacher question, MCQ options |
-| `--t-xl` | 24px | Panel headings |
-| `--t-2xl` | 30px | Result headings |
-| `--t-3xl` | 38px | Board empty-state display |
-| `--t-4xl` | 46px | Brand / start display |
+| Fine tip | 1.4 | Small details, helper lines |
+| Bullet tip | 2.6 | Normal drawing |
+| Chisel tip | 4 | The most important shape or arrow |
+| Highlighter | 14 | The key word of the current step |
 
-Caveat reads visually smaller, so display sizes are larger. Hierarchy uses size, weight and space.
+### The hand (`lib/wobble.ts`)
+Nothing on the board is ruler-straight. `components/ink.ts` redraws every shape: lines drift and shake a little,
+rings are slightly egg-shaped and overlap where they close, a stroke gets wider and darker where the hand
+presses, and tints are scribbled in. Colours stay at full strength. Arrow heads and small marks stay crisp.
+The same shape always gets the same wobble.
 
-## Space, radius, elevation
-- Space scale: 4, 8, 12, 16, 24, 32, 48, 64 (`--space-1` … `--space-8`).
-- Radius scale: `--r-sm: 8px` (inputs, buttons), `--r-md: 12px` (MCQ options), `--r-lg: 18px` (sheets),
-  `--r-pill: 999px` (status tags only).
-- Elevation: one level, `--shadow-sheet` (soft diffuse shadow under paper sheets). No hard offset
-  shadows. Controls have no shadow; they use border or fill.
-- Borders: 1px or 1.5px `--rule` / `--ink-soft`. No thick coloured side stripes.
+In drawings: blue is for objects, green for living things or results, orange for energy and movement,
+purple for a second thing being compared, grey for notes, and red only for the idea to fix.
+
+## The teacher
+A doodle of a whiteboard marker, drawn in the same ink as everything on the board: white barrel, blue
+cap coloured in with a scribble, dot eyes, a small nose, stick limbs, solid black shoes. It should look as if
+the teacher drew it, so no gradients, no shine and no even outlines.
+
+- idle: points at the board, blinks, taps a foot, fixes the cap
+- talking: mouth moves, hands talk along or point at the label being said
+- thinking: finger to the chin, one eyebrow up, ink dots rising
+- listening: an ear pops out while the student records
+- happy: jumps, cap flies off, dark glasses drop on
+
+How it moves:
+- `lib/rig.ts` gives every joint a spring, so poses flow into each other and the cap trails behind.
+- It is redrawn 12 times a second, as in hand-drawn cartoons, and the line is traced in three versions that
+  take turns. Do not raise the rate: smooth motion makes it look like a stock vector.
+- Hands are three whole drawings (fist, pointing, open) that swap. The wrist follows the forearm.
+- The lips follow the loudness of the real voice clip (`lib/mouth.ts`). The eyes follow the cursor, the
+  typing, or the marker on the board. After 45 quiet seconds it nods off. A tap makes it wobble.
+
+Funny in the face and hands, never in the lesson itself. What it says about its voice appears in a speech
+bubble. Tap to hear the last line again.
+
+## Subjects
+`lib/subjects.ts` holds the timetable of each class. Subject names are handwritten on the start screen and the
+chosen one is ringed in red. A subject changes four things: the example doubts, the sketch, the ruling on the
+board (squares, lines or dots) and the teaching rules in the prompts. With "Any subject" the plan names it.
+
+## Notes, chat and quiz
+- Example doubts are paper notes held by magnets. Only the start screen has them.
+- Chat: the student's words sit right in blue; the teacher's reply sits left on white, in handwriting.
+- Quiz: green marks the right answer, red the wrong pick, and the reason always follows. The teacher
+  cheers only when more than half are right. No streaks, no points, no confetti.
+- Score: one marker star per question. A missed one stays a dotted outline.
+- Past lessons are paper notes too, up to six, kept only on this device. The student's answers are not kept.
+
+## Type
+- **Interface: Anek** (Latin, Devanagari, Telugu, Tamil). One family drawn for all four scripts.
+- **Board handwriting: Kalam**, with Tenali Ramakrishna (Telugu) and Kavivanar (Tamil). Used for the
+  teacher's words, the student's own words and drawing labels. Never for buttons, labels or hints.
+- Sizes: 15, 17 (body), 20, 25, 32, and `--t-board` (28 to 46). Nothing in the interface is under 15px.
+
+## Board surface
+White enamel in a thin metal frame with dark corner caps, two bands of window shine and the faint smear of
+rubbed-out ink. Ruling every 24px: dots, or squares and lines for some subjects. The top line reads Class,
+Subject and Date, as on a school board, and stays when the board is rubbed clean. A diagram grows across the steps; it is never replaced by a new one.
+The drawing is zoomed to fill the board. Each one has two arrangements: nearly square for phones and tablets, wide for laptops.
+
+## The classroom (`components/Classroom.tsx`)
+Cream wall above, washable blue-green paint below, light through a barred window that follows the time of day,
+and a clock that shows the real time. The teacher stands on a low cupboard with a wooden top. Hand-drawn charts
+hang beside the board on screens of 1660px and wider. Keep the wall behind the side panel calm.
+
+## One steady frame
+From 600px tall, on any width, the page fills the window and does not scroll. The board and the panel keep the same
+two columns in every phase, and the header (76px, 64px on short screens) and tray (86px) have fixed heights, so the board
+never changes size. Longer writing scrolls inside the board or the panel. Do not add anything that grows the frame.
+
+Up to 900px wide the frame stacks: header, board and tray (60% of the rest, 62% on phones), then the student's side, which
+scrolls. The cupboard is left out. On phones the board shows the caption only while the steps play; in every other phase the
+words are in the panel, so the drawing gets the room. A phone on its side scrolls the whole page.
+
+## The student's marks
+The student draws in purple, the teacher rings the right part in green. A new stroke replaces the last one. A miss names what
+was ringed and asks again; it never says only "wrong". "Choose by name instead" does the same without drawing.
+
+## Talking freely
+One switch with a dot: empty is off, green is on, red with a halo means "I hear you". The teacher stops at once when the
+student speaks, and goes back to the same step after the answer.
+
+The tray is a metal ledge: pens and eraser lie on top, buttons sit on its front. The products are on a paper label on the
+cupboard, with drawers only at its sides.
+
+## Language
+The tabs in the header set the language of the whole app. Every word on screen comes from `lib/strings.ts`, never from a
+component. Errors are kept as keys, not sentences. Product names stay in Latin letters.
+
+## Buttons
+Inked by hand: a 2px ink outline with uneven corners and a 3px edge. They press down when clicked. Every hover is
+the same yellow highlighter swipe. The main action is coloured in with the blue marker. Links have a marker
+underline. A button that cannot be used has a dashed outline and no edge.
+
+## Cursors (`app/cursors.css`)
+Drawn in the board's ink, 32px, with the tip exactly where the click lands. Arrow for the page, the teacher's glove for anything
+that can be pressed (it presses down too), a blue marker for writing, the purple marker for drawing on the board, a small clock
+while the teacher thinks, a red ring for a control that is off. Use the `--cur-*` tokens, never a plain keyword. A mouse click
+leaves four short ink ticks (`ClickInk`); none on touch, on the open board, or with reduced motion.
 
 ## Layout
-- Max width 1200px, page padding 24px (16px on small screens).
-- Header: brand left, class and language selects right. Wraps on narrow screens.
-- Product strip: one line of six small tags under the header. Scrolls sideways on narrow screens with
-  inline padding on both ends.
-- Main grid: 1.15fr board sheet / 0.85fr teacher sheet. One column under 900px, board first.
-- Board sheet holds the notebook page, caption strip and step controls. The teacher sheet changes
-  with the lesson phase.
-- Breakpoints: 900px (two columns → one), 560px (compact header, full-width controls).
+- Start: one full-width board. It asks one question; class and language sit above it.
+- Lesson: board on the left, 300 to 380px panel on the right. One column under 900px, board first.
+- When the phase changes on a small screen, the part that changed scrolls into view.
+- The panel sits directly on the wall. Do not put it in a card.
 
 ## Components
-- **Sheet**: paper background, 1px rule border, 18px radius, one soft shadow. Two sheets max per view.
-  No cards inside sheets; use spacing and dividers instead.
-- **Buttons**: Kalam 700, 17px, min height 44px, radius 8px, padding 10px 18px.
-  Primary: ink fill, paper text. Secondary: paper fill, 1.5px ink-soft border, ink text.
-  Hover: darken fill or use `--paper-deep`. Disabled: 50% opacity, no pointer.
-- **Inputs**: paper background, 1.5px rule border, radius 8px, 17px Kalam, padding 12px 14px.
-  Focus ring 2px `--focus`, 2px offset.
-- **MCQ options**: full-width buttons, paper background, 1.5px rule border, radius 12px, 20px Kalam.
-  Hover: `--highlighter-soft`. Focus ring. No letter tiles.
-- **Status tags** (products): small pill, 13px Kalam 700. Idle: paper-deep fill, ink-soft text,
-  rule border. Used: pen-green-wash fill, pen-green text and a small check mark. The strip is a real
-  status of the current lesson: a tag lights only after that Sarvam product returned a reply.
-- **Board page**: paper sheet with faint horizontal rules (32px apart) inside the SVG area only.
-  SVG text uses the hand stack. Current step is full ink; earlier steps stay unless `data-dim="true"`
-  (25% opacity) or `data-hide="true"`; future steps are hidden until their turn.
-- **Caption strip**: paper-deep rounded box under the board with "Teacher says" label (13px) and the
-  current caption in 20px Kalam. `aria-live="polite"`.
-- **Result heading**: display font 30–38px. Correct: pen-green. Wrong: pen-red. Never the word "Wrong"
-  in a heading; use "Not quite." kind words only.
+- **Tray**: slightly wider than the board. It is a thin ledge when there are no controls.
+- **Steps**: numbered marker strokes. Blue is seen, grey is not yet, thick is current, red is the
+  step that fixes an idea. Each one can be tapped.
+- **Lesson progress**: Your doubt, Your idea, The drawing, Quick check.
+- **Buttons**: 48px high, 8px radius. One blue button per view.
+- **Voice consent**: appears when the student first taps the microphone.
+- **Products**: a name gets a check mark only after that product returned a real reply.
 
 ## Motion
-- Step reveal and hover: 220ms, `cubic-bezier(.2, .6, .2, 1)`. No bounce, no loop, no pulsing dots.
-- Loading text is static with `aria-live="polite"`. No spinners.
-- `prefers-reduced-motion: reduce`: transitions become instant.
+In a lesson the board is the only thing that moves by itself: a marker draws each step stroke by stroke, and the
+teacher's words are written in. Other transitions are 200ms and answer a tap. When the board changes, an eraser rubs the old writing off. A label grows a little as the teacher says
+it. A branch outside the window sways. Extra decoration makes lessons harder
+to learn from, so nothing ambient runs once a lesson starts. With reduced motion,
+drawings and words appear at once.
+
+## Sound
+Made in the browser (`lib/sounds.ts`): magnet, eraser, right answer, try again, finished quiz. All are
+short and quiet, and each answers an action. No background music. The Sound menu holds the teacher's
+voice, slower speech, playing all steps, and classroom sounds. By default the student moves to the next
+step; the Next button nudges once the voice has finished.
+
+## Light
+The wall light follows the time of day: warm morning, white noon, amber evening, even tube light at night.
 
 ## Copy
-Simple, kind, short sentences. Indian classroom English for UI; teacher speech follows the chosen
-language. No marketing words, no em dashes, no emoji, no jokes at the student's cost.
+Short, kind Indian classroom English. Say what happened and what to do next. Never write "Wrong".
+No marketing words, emoji or em dashes.
 
 ## Known limits
-- No dark mode. The product is a paper notebook; dark mode would break the metaphor.
-- Handwriting fonts can be slower to read for long text. Body copy stays short and 17px or larger.
+- No dark mode: the board is white.
+- The interface is in English. Lesson content follows the chosen language.

@@ -1,39 +1,45 @@
 :root {
-  /* Surfaces and ink (see DESIGN.md) */
-  --desk: #e5eae0;
-  --desk-edge: #cfd9c7;
-  --paper: #fbf7ec;
-  --paper-deep: #f4ecd9;
-  --ink: #22303c;
-  --ink-deep: #18242f;
-  --ink-soft: #55616c;
-  --rule: #d8cfbb;
-  --rule-soft: #ebe3d2;
+  /* Classroom wall (see DESIGN.md) */
+  --wall: #dbe8ed;
+  --wall-band: #2c6379;
+  --wall-band-soft: #b9d5df;
 
-  /* Pen colours */
-  --pen-red: #b8362a;
-  --pen-red-wash: #f8e3dc;
-  --pen-green: #2c6e4a;
-  --pen-green-wash: #e4f0e7;
-  --pen-blue: #2b5a8a;
-  --highlighter: #f6dc76;
-  --highlighter-soft: #fbf1cf;
-  --focus: #1f4f82;
+  /* Board and its frame */
+  --board: #ffffff;
+  --board-soft: #f1f5f7;
+  --board-dot: #cbd6dd;
+  --frame: #b4c0c7;
+  --frame-dark: #7f8f99;
+  --tray: #cdd6db;
 
-  /* Elevation: one level only */
-  --shadow-sheet: 0 1px 0 rgba(34, 48, 60, 0.06), 0 18px 32px -26px rgba(34, 48, 60, 0.45);
+  /* Text and lines */
+  --ink: #1c2733;
+  --ink-soft: #4d5c69;
+  --line: #ccd6dc;
+  --line-strong: #74848f;
+
+  /* Marker colours: each one has a single job */
+  --blue: #1a45b0;
+  --blue-deep: #12338a;
+  --blue-wash: #e7edfb;
+  --red: #c02718;
+  --red-wash: #fdeae7;
+  --green: #0c6b41;
+  --green-wash: #e2f3ea;
+  --orange: #b45309;
+  --purple: #6b35b8;
+  --grey: #55616c;
+  --focus: #1a45b0;
 
   /* Type */
-  --font-display-stack: var(--font-display), var(--font-hand), var(--font-telugu), var(--font-tamil), cursive;
-  --font-hand-stack: var(--font-hand), var(--font-telugu), var(--font-tamil), system-ui, sans-serif;
-  --t-xs: 13px;
+  --font-ui-stack: var(--font-ui), var(--font-ui-devanagari), var(--font-ui-telugu), var(--font-ui-tamil), system-ui, sans-serif;
+  --font-hand-stack: var(--font-hand), var(--font-telugu), var(--font-tamil), cursive;
   --t-sm: 15px;
   --t-base: 17px;
   --t-lg: 20px;
-  --t-xl: 24px;
-  --t-2xl: 30px;
-  --t-3xl: 38px;
-  --t-4xl: 46px;
+  --t-xl: 25px;
+  --t-2xl: 32px;
+  --t-board: clamp(28px, 3.6vw, 46px);
 
   /* Space, radius, motion */
   --space-1: 4px;
@@ -43,13 +49,14 @@
   --space-5: 24px;
   --space-6: 32px;
   --space-7: 48px;
-  --space-8: 64px;
-  --r-sm: 8px;
-  --r-md: 12px;
-  --r-lg: 18px;
-  --r-pill: 999px;
+  --r-control: 8px;
+  /* Corners of a box drawn by hand: no two alike. */
+  --r-hand: 14px 9px 16px 10px / 10px 15px 9px 14px;
+  /* A highlighter swipe, used for every hover. */
+  --swipe: linear-gradient(94deg, #ffe58a, #ffec9f 60%, #ffe07a);
+  --r-board: 14px;
   --ease: cubic-bezier(0.2, 0.6, 0.2, 1);
-  --speed: 220ms;
+  --speed: 200ms;
 }
 
 *,
@@ -72,9 +79,9 @@ body {
 
 body {
   min-height: 100%;
-  background: var(--desk);
+  background: var(--wall);
   color: var(--ink);
-  font-family: var(--font-hand-stack);
+  font-family: var(--font-ui-stack);
   font-size: var(--t-base);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
@@ -114,21 +121,13 @@ select {
   color: inherit;
 }
 
-button {
-  cursor: pointer;
-}
-
-button:disabled {
-  cursor: not-allowed;
-}
-
 :focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
 ::selection {
-  background: var(--highlighter);
+  background: #ffe58a;
   color: var(--ink);
 }
 
@@ -138,5 +137,12 @@ button:disabled {
   *::after {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  html,
+  body {
+    background: #fff;
   }
 }

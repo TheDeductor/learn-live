@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { LangCode } from "@/lib/langs";
+import { errorKeyFor, STRINGS, type ErrorKey } from "@/lib/strings";
 import {
   audioFilenameForMime,
   formatSeconds,
@@ -16,10 +17,11 @@ type Props = {
   onRequireConsent: () => void;
   keyterms?: string[];
   disabled?: boolean;
-  idleLabel?: string;
+  /** Called with true as recording starts, so other sound can stop, and false when it ends. */
+  onListen?: (listening: boolean) => void;
   onTranscript: (text: string) => void;
   onSaarasUsed: () => void;
-  onError: (message: string | null) => void;
+  onError: (key: ErrorKey | null) => void;
 };
 
 type MicState = "idle" | "recording" | "transcribing";
@@ -53,11 +55,12 @@ export default function MicButton({
   onRequireConsent,
   keyterms,
   disabled = false,
-  idleLabel = "Tap to speak",
+  onListen,
   onTranscript,
   onSaarasUsed,
   onError,
 }: Props) {
+  const t = STRINGS[lang];
   const [micState, setMicState] = useState<MicState>("idle");
   const [elapsed, setElapsed] = useState(0);
 
@@ -68,6 +71,11 @@ export default function MicButton({
   const startedAtRef = useRef(0);
   const discardRef = useRef(false);
   const mountedRef = useRef(true);
+  const onListenRef = useRef(onListen);
+
+  useEffect(() => {
+    onListenRef.current = onListen;
+  }, [onListen]);
 
   const stopTimer = useCallback(() => {
     if (timerRef.current !== null) {
@@ -97,6 +105,7 @@ export default function MicButton({
           // Ignore stop errors during unmount.
         }
       }
+      if (recorderRef.current) onListenRef.current?.(false);
       recorderRef.current = null;
       releaseStream();
     };
@@ -142,11 +151,7 @@ export default function MicButton({
       if (!mountedRef.current) return;
 
       if (!res.ok) {
-        const message =
-          data && typeof data === "object" && "error" in data
-            ? (data as { error?: { message?: string } }).error?.message
-            : undefined;
-        onError(message || "Could not turn your voice into text. You can type your answer instead.");
+        onError(errorKeyFor((data as { error?: { code?: string } } | null)?.error?.code, "voiceText"));
         setMicState("idle");
         return;
       }
@@ -158,13 +163,13 @@ export default function MicButton({
           : "";
 
       if (!transcript) {
-        onError("Could not hear words clearly. Try speaking closer or type your answer.");
+        onError("voiceUnclear");
       } else {
         onTranscript(transcript);
       }
     } catch {
       if (mountedRef.current) {
-        onError("Could not reach the server. You can type your answer instead.");
+        onError("network");
       }
     } finally {
       if (mountedRef.current) {
@@ -185,7 +190,7 @@ export default function MicButton({
       !navigator.mediaDevices?.getUserMedia ||
       typeof MediaRecorder === "undefined"
     ) {
-      onError("This browser cannot record audio. You can type your answer instead.");
+      onError("noRecorder");
       return;
     }
 
@@ -199,11 +204,11 @@ export default function MicButton({
       if (!mountedRef.current) return;
       const name = err instanceof Error ? err.name : "";
       if (name === "NotAllowedError" || name === "PermissionDeniedError") {
-        onError("Microphone permission was blocked. Allow it or type your answer.");
+        onError("micBlocked");
       } else if (name === "NotFoundError") {
-        onError("No microphone found. You can type your answer instead.");
+        onError("micMissing");
       } else {
-        onError("Could not open the microphone. You can type your answer instead.");
+        onError("micFailed");
       }
       return;
     }
@@ -226,7 +231,7 @@ export default function MicButton({
       } catch {
         releaseStream();
         if (mountedRef.current) {
-          onError("Could not start voice recording in this browser. You can type your answer instead.");
+          onError("noRecorder");
         }
         return;
       }
@@ -244,6 +249,7 @@ export default function MicButton({
       stopTimer();
       releaseStream();
       recorderRef.current = null;
+      if (mountedRef.current) onListenRef.current?.(false);
       const durationSeconds = (Date.now() - startedAtRef.current) / 1000;
       const rawMime = recorder.mimeType || preferredMime || "audio/webm";
       const mime = rawMime.split(";")[0].trim().toLowerCase() || "audio/webm";
@@ -253,7 +259,7 @@ export default function MicButton({
       if (discardRef.current) return;
       if (blob.size === 0) {
         if (mountedRef.current) {
-          onError("Nothing was recorded. Try again or type your answer.");
+          onError("nothingRecorded");
           setMicState("idle");
           setElapsed(0);
         }
@@ -267,12 +273,14 @@ export default function MicButton({
       releaseStream();
       recorderRef.current = null;
       if (mountedRef.current) {
-        onError("Recording stopped unexpectedly. Try again or type your answer.");
+        onListenRef.current?.(false);
+        onError("recordingStopped");
         setMicState("idle");
         setElapsed(0);
       }
     };
 
+    onListenRef.current?.(true);
     recorder.start();
     setElapsed(0);
     setMicState("recording");
@@ -308,16 +316,16 @@ export default function MicButton({
         {isRecording ? <StopIcon /> : <MicIcon />}
         <span>
           {isRecording
-            ? `Stop · ${formatSeconds(elapsed)} / ${formatSeconds(MAX_RECORD_SECONDS)}`
+            ? `${t.stop} ${formatSeconds(elapsed)} / ${formatSeconds(MAX_RECORD_SECONDS)}`
             : isBusy
-              ? "Turning voice into text..."
-              : idleLabel}
+              ? t.toText
+              : t.speak}
         </span>
       </button>
       {isRecording && (
         <span className={styles.counter} aria-live="polite">
           <span className={styles.dot} aria-hidden="true" />
-          Listening (max {MAX_RECORD_SECONDS} s)
+          {t.listening}
         </span>
       )}
     </div>

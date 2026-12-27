@@ -1,23 +1,23 @@
 import {
   apiErrorResponse,
   badInput,
-  DEEPSEEK_MODEL,
   firstMessageContent,
   SarvamError,
-  sarvamJson,
-  type ChatCompletion,
   type ChatMessage,
-  type SarvamJsonOptions,
 } from "@/lib/sarvam";
+import { chatJson } from "@/lib/model";
 import { guardRequest } from "@/lib/guard";
-import { normalizeClassLevel } from "@/lib/bands";
-import { isLangCode, LANG_CODES, type LangCode } from "@/lib/langs";
-import { DRAW_SCHEMA, PLAN_SCHEMA } from "@/lib/schemas";
-import { normalizePlan, parseJsonObject } from "@/lib/plan";
-import { drawSystemPrompt, drawUserContent, planSystemPrompt } from "@/lib/prompts";
+import { bandForClass, normalizeClassLevel } from "@/lib/bands";
+import { fitSubject, isSubject, type SubjectId } from "@/lib/subjects";
+import { isLangCode, LANG_CODES, langInfo, strayEnglish, type LangCode } from "@/lib/langs";
+import { layoutScene, MAX_SCENE_TEXTS, WIDE_W } from "@/lib/layout";
+import { normalizeScene } from "@/lib/scene";
+import { DRAW_SCHEMA, PLAN_SCHEMA, SCENE_SCHEMA } from "@/lib/schemas";
+import { mixOptions, normalizePlan, parseJsonObject } from "@/lib/plan";
+import { drawSystemPrompt, drawUserContent, planSystemPrompt, sceneSystemPrompt } from "@/lib/prompts";
 import { TTS_MAX_CHARS } from "@/lib/speech";
 import { validateSvg } from "@/lib/svg";
-import type { Verdict } from "@/lib/types";
+import type { Drawing, LessonPlan, Spots, Verdict } from "@/lib/types";
 
 export const maxDuration = 60;
 
@@ -27,7 +27,22 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
-type Effort = "none" | "low";
+/** Scene from the model, checked and laid out as a drawing. */
+function drawingFromScene(
+  raw: Record<string, unknown> | null,
+  classLevel: number,
+  fixExpected: boolean,
+): { drawing: Drawing; errors: [] } | { drawing: null; errors: string[] } {
+  const band = bandForClass(classLevel);
+  const { scene, errors } = normalizeScene(raw, { fixExpected, stepsMin: band.stepsMin, stepsMax: band.stepsMax });
+  if (!scene) return { drawing: null, errors };
+  // The layout output still goes through the same safety checks as model SVG.
+  const spots: Spots = { tall: [], wide: [] };
+  const check = validateSvg(layoutScene(scene, undefined, spots.tall), { fixExpected, maxTexts: MAX_SCENE_TEXTS });
+  if (!check.ok) return { drawing: null, errors: check.errors };
+  const wide = validateSvg(layoutScene(scene, WIDE_W, spots.wide), { fixExpected, maxTexts: MAX_SCENE_TEXTS, width: WIDE_W });
+  return { drawing: { ...check.drawing, wide: wide.ok ? wide.drawing.svg : undefined, spots }, errors: [] };
+}
 
 function capCaptionForTts(text: string): string {
   const clean = text.replace(/\s+/g, " ").trim();
@@ -35,35 +50,6 @@ function capCaptionForTts(text: string): string {
   const slice = clean.slice(0, TTS_MAX_CHARS);
   const lastSpace = slice.lastIndexOf(" ");
   return (lastSpace >= Math.floor(TTS_MAX_CHARS * 0.7) ? slice.slice(0, lastSpace) : slice).trim();
-}
-
-function chatJson(
-  messages: ChatMessage[],
-  schemaName: string,
-  schema: object,
-  maxTokens: number,
-  timeoutMs: number,
-  effort: Effort,
-  deadlineAt: number,
-) {
-  const options: SarvamJsonOptions = {
-    json: {
-      model: DEEPSEEK_MODEL,
-      messages,
-      response_format: {
-        type: "json_schema",
-        json_schema: { name: schemaName, schema },
-      },
-      max_tokens: maxTokens,
-      // "none" turns thinking off. DeepSeek spends the whole token budget on
-      // thinking and returns empty content when the effort is higher.
-      reasoning_effort: effort,
-    },
-    timeoutMs,
-    retries: 1,
-    deadlineAt,
-  };
-  return sarvamJson<ChatCompletion>("/v2/chat/completions", options);
 }
 
 export async function POST(req: Request) {
@@ -92,6 +78,12 @@ export async function POST(req: Request) {
   }
 }
 
+/** English and computer lessons need English words and code. */
+const keepsEnglish = (subject: SubjectId | undefined) => subject === "english" || subject === "computer";
+
+const englishLeft = (words: string[], lang: LangCode) =>
+  `These words are in English: ${words.slice(0, 12).join(", ")}. Write them in ${langInfo(lang).name}, in ${langInfo(lang).script} script`;
+
 async function handlePlan(
   body: Record<string, unknown>,
   classLevel: number,
@@ -102,11 +94,14 @@ async function handlePlan(
     return badInput("Topic must be 2 to 4000 characters.");
   }
 
+  const chosen = isSubject(body.subject) ? fitSubject(body.subject, classLevel) : null;
   const base: ChatMessage[] = [
-    { role: "system", content: planSystemPrompt(classLevel, lang) },
+    { role: "system", content: planSystemPrompt(classLevel, lang, chosen) },
     { role: "user", content: input },
   ];
   const errors: string[] = [];
+  /** A good plan with some English left in it: used if the second try is no better. */
+  let spare: LessonPlan | null = null;
 
   const deadlineAt = Date.now() + 56_000;
   for (let attempt = 0; attempt < 2; attempt++) {
@@ -120,13 +115,31 @@ async function handlePlan(
         ]
       : base;
 
-    const payload = await chatJson(messages, "lesson_plan", PLAN_SCHEMA, 1500, 14_000, "low", deadlineAt);
+    let payload: Awaited<ReturnType<typeof chatJson>>;
+    try {
+      // Indian scripts take several times the tokens of English, so the limit is generous.
+      payload = await chatJson(messages, "lesson_plan", PLAN_SCHEMA, 3500, 20_000, "low", deadlineAt);
+    } catch (err) {
+      if (spare) break;
+      throw err;
+    }
     const raw = parseJsonObject(firstMessageContent(payload));
     const { plan, errors: planErrors } = normalizePlan(raw);
-    if (plan) return Response.json({ plan });
+    if (plan) {
+      const subject = fitSubject(plan.subject, classLevel) ?? chosen ?? undefined;
+      const ready: LessonPlan = { ...plan, subject, check: mixOptions(plan.check) };
+      const stray = keepsEnglish(subject)
+        ? []
+        : strayEnglish([plan.topic, plan.ask_first, ...plan.key_points, plan.check.question, plan.check.why, ...plan.check.options], lang);
+      if (!stray.length || attempt > 0) return Response.json({ plan: ready });
+      spare = ready;
+      errors.push(englishLeft(stray, lang));
+      continue;
+    }
     errors.push(...(planErrors.length ? planErrors : ["Reply was not valid JSON."]));
   }
 
+  if (spare) return Response.json({ plan: spare });
   throw new SarvamError("UPSTREAM", "The teacher could not plan this topic. Please try again.", {
     status: 502,
     detail: errors.join("; "),
@@ -160,7 +173,7 @@ async function handleDraw(
     misconceptionId = id;
   }
 
-  const system = drawSystemPrompt(classLevel, lang);
+  const system = drawSystemPrompt(classLevel, lang, plan.subject);
   const task = drawUserContent({ plan, classLevel, lang, verdict, misconceptionId, studentAnswer });
 
   const errors: string[] = [];
@@ -168,6 +181,45 @@ async function handleDraw(
   let fallbackCaptions: string[] = [];
 
   const deadlineAt = Date.now() + 56_000;
+
+  // First choice: the model describes a scene and lib/layout.ts places it.
+  // If that fails, the model draws raw SVG below.
+  if (process.env.DRAW_ENGINE !== "svg") {
+    let spare: Response | null = null;
+    try {
+      const messages: ChatMessage[] = [
+        { role: "system", content: sceneSystemPrompt(classLevel, lang, plan.subject) },
+        { role: "user", content: task },
+      ];
+      // A scene with a mistake goes back once with the reason. Scenes are quick, and better than raw SVG.
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const payload = await chatJson(messages, "board_scene", SCENE_SCHEMA, 4000, 18_000, "none", deadlineAt);
+        const reply = firstMessageContent(payload);
+        const result = drawingFromScene(parseJsonObject(reply), classLevel, verdict === "misconception");
+        const { drawing } = result;
+        const sceneErrors: string[] = [...result.errors];
+        if (drawing) {
+          const done = Response.json({ ok: true, fallback: false, svg: drawing.svg, wide: drawing.wide, steps: drawing.steps, spots: drawing.spots });
+          const words = [...drawing.svg.matchAll(/>([^<>]+)</g)].map((m) => m[1]);
+          const stray = keepsEnglish(plan.subject) ? [] : strayEnglish([...words, ...drawing.steps.map((s) => s.caption)], lang);
+          if (!stray.length || attempt > 0) return done;
+          spare = done;
+          sceneErrors.push(englishLeft(stray, lang));
+        }
+        console.warn(`[draw] scene ${attempt + 1} failed: ${sceneErrors.join("; ")}`);
+        messages.push(
+          { role: "assistant", content: typeof reply === "string" ? reply : "" },
+          { role: "user", content: `That scene was not accepted: ${sceneErrors.join("; ")}. Return the full corrected JSON only.` },
+        );
+      }
+      if (spare) return spare;
+    } catch (err) {
+      if (spare) return spare;
+      if (!(err instanceof SarvamError) || (err.code !== "TIMEOUT" && err.code !== "UPSTREAM")) throw err;
+      console.warn(`[draw] scene call failed: ${err.code}`);
+    }
+  }
+
   for (let attempt = 0; attempt < 2; attempt++) {
     const userContent =
       attempt === 0

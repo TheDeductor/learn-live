@@ -127,6 +127,13 @@ async function sarvamRequest<T>(
         detail,
       });
     }
+    if (res.status === 401 || (res.status === 403 && detail.includes("invalid_api_key"))) {
+      throw new SarvamError(
+        "MISSING_KEY",
+        "Sarvam did not accept the API key. Check SARVAM_API_KEY on the server, then restart it.",
+        { status: 500, detail },
+      );
+    }
     if (res.status === 404) {
       throw new SarvamError("NOT_FOUND", "The requested item was not found.", {
         status: 404,

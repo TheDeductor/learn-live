@@ -1,3 +1,6 @@
+import type { Spot } from "./point";
+import type { SubjectId } from "./subjects";
+
 export type Misconception = { id: string; desc: string };
 
 export type CheckQuestion = {
@@ -10,6 +13,8 @@ export type CheckQuestion = {
 export type LessonPlan = {
   topic: string;
   school_topic: boolean;
+  /** Missing in lessons saved before subjects existed. */
+  subject?: SubjectId;
   key_points: string[];
   ask_first: string;
   common_misconceptions: Misconception[];
@@ -21,4 +26,10 @@ export type Verdict = "correct" | "partial" | "misconception" | "unclear";
 
 export type BoardStep = { step: number; caption: string; fix: boolean };
 
-export type Drawing = { svg: string; steps: BoardStep[] };
+export type Drawing = { svg: string; /** The same steps arranged for a wide board. */ wide?: string; steps: BoardStep[]; /** Where each named thing is, on each arrangement. */ spots?: Spots };
+export type Spots = { tall: Spot[]; wide: Spot[] };
+
+/** The first words of a lesson, shown while the full plan is still being written. */
+export type Opener = { topic: string; school_topic: boolean; ask_first: string; /** A small drawing, or null. */ picture: string | null };
+
+export type Teachback = { points: { text: string; covered: boolean }[]; wrong_idea: string; reply: string };

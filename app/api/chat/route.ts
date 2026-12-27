@@ -12,7 +12,7 @@ import { guardRequest } from "@/lib/guard";
 import { normalizeClassLevel } from "@/lib/bands";
 import { isLangCode, LANG_CODES, type LangCode } from "@/lib/langs";
 import { normalizePlan } from "@/lib/plan";
-import { chatSystemPrompt } from "@/lib/prompts";
+import { chatSystemPrompt, firstSentences } from "@/lib/prompts";
 
 export const maxDuration = 30;
 
@@ -72,14 +72,14 @@ export async function POST(req: Request) {
         model: CHAT_MODEL,
         messages: [{ role: "system", content: system }, ...messages],
         max_tokens: 200,
-        temperature: 0.4,
+        temperature: 0.2,
       },
       timeoutMs: 12_500,
       retries: 1,
       deadlineAt: Date.now() + 27_000,
     });
 
-    const reply = firstMessageContent(payload).trim();
+    const reply = firstSentences(firstMessageContent(payload), 3);
     if (!reply) {
       throw new SarvamError("UPSTREAM", "The teacher had no reply. Please try again.", { status: 502 });
     }

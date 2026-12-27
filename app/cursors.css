@@ -1,0 +1,61 @@
+/* Hand-drawn cursors. The numbers after each picture are its tip. Touch screens and high-contrast mode keep their own. */
+:root {
+  --cur-arrow: default;
+  --cur-hand: pointer;
+  --cur-press: pointer;
+  --cur-write: text;
+  --cur-draw: crosshair;
+  --cur-wait: progress;
+  --cur-no: not-allowed;
+}
+
+@media (hover: hover) and (pointer: fine) and (forced-colors: none) {
+  :root {
+    /* the usual pointer */
+    --cur-arrow: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'><g stroke='%231c2733' stroke-width='1.9' stroke-linejoin='round' stroke-linecap='round' fill='%23fff'><path d='M4.2 3.2Q4 13.4 5.1 23.7Q7.4 21 10.2 18.8Q11.8 23.3 14.2 27.5Q16.5 27.1 18.3 25.5Q16.6 21.2 14.3 17.4Q17.8 17.3 21.5 16.2Q12.6 9.9 4.2 3.2Z'/></g><path d='M7 9.6l5.6 4.6M7.2 13.6l3.4 2.8' fill='none' stroke='%231a45b0' stroke-width='1.7' stroke-linecap='round'/></svg>") 4 3, default;
+    /* the teacher's glove, for anything that can be pressed */
+    --cur-hand: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'><g stroke='%231c2733' stroke-width='1.9' stroke-linejoin='round' stroke-linecap='round'><path fill='%23fff' d='M10.3 16.6C10.3 12.4 9.7 8.2 10 4.6C10.2 1.7 14 1.7 14.3 4.5C14.6 7.4 14.4 9.8 14.8 12.5C16 11.2 18.2 11.6 18.6 13.4C20 12.3 22 12.9 22.3 14.7C24 14 25.7 15 25.5 17.2C25.4 20.4 24.7 22.7 23.3 25L12.9 25.4C11.1 22.5 8.4 20.6 6.4 18C4.9 15.7 7.6 13.8 9.2 15.5Z'/><path fill='none' stroke-width='1.5' d='M14.8 12.5l.3 4M18.6 13.4l.2 3.4M22.3 14.7l-.1 2.6'/><path fill='%231a45b0' d='M12.3 25.4Q18 24.2 23.9 24.9L24.1 29.4Q18.2 29.2 12.8 30.1Z'/></g></svg>") 12 3, pointer;
+    /* the same glove, pressing */
+    --cur-press: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'><g transform='translate(0 2)'><g stroke='%231c2733' stroke-width='1.9' stroke-linejoin='round' stroke-linecap='round'><path fill='%23fff' d='M10.3 16.6C10.3 12.4 9.7 8.2 10 4.6C10.2 1.7 14 1.7 14.3 4.5C14.6 7.4 14.4 9.8 14.8 12.5C16 11.2 18.2 11.6 18.6 13.4C20 12.3 22 12.9 22.3 14.7C24 14 25.7 15 25.5 17.2C25.4 20.4 24.7 22.7 23.3 25L12.9 25.4C11.1 22.5 8.4 20.6 6.4 18C4.9 15.7 7.6 13.8 9.2 15.5Z'/><path fill='none' stroke-width='1.5' d='M14.8 12.5l.3 4M18.6 13.4l.2 3.4M22.3 14.7l-.1 2.6'/><path fill='%231a45b0' d='M12.3 25.4Q18 24.2 23.9 24.9L24.1 29.4Q18.2 29.2 12.8 30.1Z'/></g></g><path d='M6.6 6.2L3.6 4.8M7.6 2.6L6 .9M17.4 6.4L20.6 5M16.7 2.7L18.3 1' stroke='%231a45b0' stroke-width='1.9' stroke-linecap='round'/></svg>") 12 5, pointer;
+    /* the blue marker, for writing */
+    --cur-write: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'><g stroke='%231c2733' stroke-width='1.9' stroke-linejoin='round' stroke-linecap='round'><path fill='%231a45b0' d='M2.8 29.2Q3.4 26.2 5 23.4L8.7 27Q6 28.7 2.8 29.2Z'/><path fill='%231a45b0' d='M5 23.4L9.2 18.4L13.7 22.9L8.7 27Z'/><path fill='%23fff' d='M9.2 18.4L22.7 4.7C24.6 2.7 29.5 7.5 27.5 9.5L13.7 22.9Z'/><path fill='%231a45b0' d='M18.8 8.6L22.7 4.7C24.6 2.7 29.5 7.5 27.5 9.5L23.5 13.3Z'/></g><path d='M21.4 8.1l2.7-2.7' stroke='%23fff' stroke-width='1.3' stroke-linecap='round' opacity='.75'/></svg>") 3 29, text;
+    /* the student's purple marker, for drawing on the board */
+    --cur-draw: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'><g stroke='%231c2733' stroke-width='1.9' stroke-linejoin='round' stroke-linecap='round'><path fill='%236b35b8' d='M2.8 29.2Q3.4 26.2 5 23.4L8.7 27Q6 28.7 2.8 29.2Z'/><path fill='%236b35b8' d='M5 23.4L9.2 18.4L13.7 22.9L8.7 27Z'/><path fill='%23fff' d='M9.2 18.4L22.7 4.7C24.6 2.7 29.5 7.5 27.5 9.5L13.7 22.9Z'/><path fill='%236b35b8' d='M18.8 8.6L22.7 4.7C24.6 2.7 29.5 7.5 27.5 9.5L23.5 13.3Z'/></g><path d='M21.4 8.1l2.7-2.7' stroke='%23fff' stroke-width='1.3' stroke-linecap='round' opacity='.75'/></svg>") 3 29, crosshair;
+    /* the teacher is thinking */
+    --cur-wait: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'><g transform='scale(.86)'><g stroke='%231c2733' stroke-width='1.9' stroke-linejoin='round' stroke-linecap='round' fill='%23fff'><path d='M4.2 3.2Q4 13.4 5.1 23.7Q7.4 21 10.2 18.8Q11.8 23.3 14.2 27.5Q16.5 27.1 18.3 25.5Q16.6 21.2 14.3 17.4Q17.8 17.3 21.5 16.2Q12.6 9.9 4.2 3.2Z'/></g><path d='M7 9.6l5.6 4.6M7.2 13.6l3.4 2.8' fill='none' stroke='%231a45b0' stroke-width='1.7' stroke-linecap='round'/></g><g stroke='%231c2733' stroke-width='1.9' stroke-linejoin='round' stroke-linecap='round'><path fill='%23fff' d='M23.6 16.3C19.4 16 16.6 19 16.8 22.9C17 26.7 20 29.4 23.7 29.2C27.4 29 30 26 29.8 22.4C29.6 18.9 26.8 16.2 22.8 16.4Z'/></g><path d='M23.3 19.2l.1 3.9 2.7 1.5' fill='none' stroke='%23c02718' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/></svg>") 4 3, progress;
+    /* a control that is off */
+    --cur-no: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'><g fill='none' stroke-linecap='round'><path d='M16.4 4.7C9.4 4.2 4.5 9.2 4.7 16C4.9 22.9 10 27.6 16.5 27.3C23 27 27.6 22 27.3 15.6C27 9.3 22.3 4.6 14.6 4.9M8.3 8.2Q16 15.4 23.8 23.9' stroke='%23fff' stroke-width='6.4'/><path d='M16.4 4.7C9.4 4.2 4.5 9.2 4.7 16C4.9 22.9 10 27.6 16.5 27.3C23 27 27.6 22 27.3 15.6C27 9.3 22.3 4.6 14.6 4.9M8.3 8.2Q16 15.4 23.8 23.9' stroke='%23c02718' stroke-width='3.2'/></g></svg>") 16 16, not-allowed;
+  }
+}
+
+html {
+  cursor: var(--cur-arrow);
+}
+
+a,
+label,
+select,
+summary,
+button,
+input[type="checkbox"],
+input[type="radio"] {
+  cursor: var(--cur-hand);
+}
+
+a:active,
+label:active,
+button:active {
+  cursor: var(--cur-press);
+}
+
+textarea,
+input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"]) {
+  cursor: var(--cur-write);
+}
+
+button:disabled,
+input:disabled,
+textarea:disabled,
+select:disabled {
+  cursor: var(--cur-no);
+}

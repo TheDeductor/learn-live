@@ -21,5 +21,20 @@ export function langInfo(code: LangCode) {
 export function languageRule(code: LangCode): string {
   const info = langInfo(code);
   if (code === "en-IN") return "Reply in simple English.";
-  return `Reply in ${info.name} (${info.script} script). Keep common English technical words as they are.`;
+  const you = { "hi-IN": "आप, आपने, आपका", "te-IN": "మీరు, మీ", "ta-IN": "நீங்கள், உங்கள்" }[code];
+  return (
+    `Write every word in ${info.name}, in ${info.script} script: sentences, titles, labels, notes and answer options. ` +
+    `Use the term from an Indian school textbook in ${info.name}. When only the English term is common, spell it in ${info.script} letters. ` +
+    "Latin letters are only for formulas, symbols, units and short forms such as DNA or CO2, and for English examples in an English lesson. " +
+    `Speak to the student with the respectful form (${you}), never the familiar one.`
+  );
+}
+
+const LATIN_OK = /^(?:sin|cos|tan|log|cot|sec|max|min|mol|kwh|kmph)$/i;
+
+/** English words left in text that should be in another language. Formulas, units and short forms are fine. */
+export function strayEnglish(texts: (string | null | undefined)[], code: LangCode): string[] {
+  if (code === "en-IN") return [];
+  const words = texts.flatMap((t) => t?.match(/[A-Za-z]{3,}/g) ?? []);
+  return [...new Set(words.filter((w) => !/[A-Z]/.test(w.slice(1)) && !LATIN_OK.test(w)))];
 }

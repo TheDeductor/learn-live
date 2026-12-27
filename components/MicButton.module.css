@@ -11,35 +11,40 @@
   justify-content: center;
   gap: var(--space-2);
   min-height: 48px;
-  padding: 10px 18px;
-  border: 1.5px solid var(--ink);
-  border-radius: var(--r-pill);
-  background: var(--paper-deep);
+  padding: 8px 18px 8px 14px;
+  border: 2px solid var(--ink);
+  border-radius: 10px 15px 9px 16px / 15px 10px 14px 9px;
+  background: var(--swipe) 0 0 / 0 100% no-repeat var(--board);
+  box-shadow: 0 3px 0 var(--ink);
   color: var(--ink);
-  font-size: var(--t-base);
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
   transition:
-    background-color var(--speed) var(--ease),
-    border-color var(--speed) var(--ease),
-    color var(--speed) var(--ease);
+    background-size 260ms var(--ease),
+    transform 90ms var(--ease),
+    box-shadow 90ms var(--ease);
 }
 
 .micBtn:hover:not(:disabled) {
-  background: var(--highlighter-soft);
+  background-size: 100% 100%;
+}
+
+.micBtn:active:not(:disabled) {
+  box-shadow: none;
+  transform: translateY(3px);
 }
 
 .micBtn:disabled {
-  opacity: 0.55;
+  border-style: dashed;
+  box-shadow: none;
+  color: var(--ink-soft);
+  background: var(--board-soft);
 }
 
-.micBtnRecording {
-  background: var(--pen-red);
-  border-color: var(--pen-red);
-  color: var(--paper);
-}
-
+.micBtnRecording,
 .micBtnRecording:hover:not(:disabled) {
-  background: var(--pen-red);
+  background: var(--red);
+  color: #fff;
 }
 
 .icon {
@@ -53,13 +58,27 @@
   align-items: center;
   gap: 6px;
   font-size: var(--t-sm);
-  font-weight: 700;
-  color: var(--pen-red);
+  font-weight: 600;
+  color: var(--red);
 }
 
 .dot {
   width: 8px;
   height: 8px;
-  border-radius: var(--r-pill);
-  background: var(--pen-red);
+  border-radius: 50%;
+  background: var(--red);
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.35;
+    transform: scale(0.8);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dot {
+    animation: none;
+  }
 }

@@ -1,0 +1,148 @@
+/* Two coats of school paint: cream above, a washable blue-green below, with a line between them. */
+.wall {
+  --pane: rgb(255 253 243 / 0.66);
+  --dado: 218px;
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.035 .05' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .25 0 0 0 0 .3 0 0 0 0 .3 .5 0 0 0 -.19'/%3E%3C/filter%3E%3Crect width='260' height='260' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E"),
+    linear-gradient(to top, #b5d0d6 calc(var(--dado) - 5px), #6f9fab calc(var(--dado) - 5px) var(--dado), transparent var(--dado)),
+    linear-gradient(#e9ebdf, #f1efe3 40%, #e8ebe1);
+}
+
+/* Sunlight through a barred window, falling slantwise on the wall. */
+.window {
+  position: absolute;
+  top: -40px;
+  right: 3%;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  width: min(520px, 62vw);
+  height: 620px;
+  filter: blur(2.5px);
+  transform: skewX(-24deg) rotate(3deg);
+}
+
+.window i {
+  background: repeating-linear-gradient(var(--pane) 0 64px, transparent 64px 70px);
+}
+
+.morning {
+  --pane: rgb(255 248 224 / 0.72);
+}
+
+.evening {
+  --pane: rgb(255 219 176 / 0.62);
+}
+
+/* No sun: an even tube light from above. */
+.night .window {
+  display: none;
+}
+
+.night::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(90% 60% at 50% 0, rgb(255 255 255 / 0.6), transparent 70%), linear-gradient(transparent, rgb(38 60 84 / 0.14));
+}
+
+.branch {
+  position: absolute;
+  top: -26px;
+  right: -40px;
+  width: min(560px, 60vw);
+  color: rgb(66 92 72 / 0.16);
+  transform-origin: 100% 5%;
+  animation: breeze 9s ease-in-out infinite;
+}
+
+.night .branch {
+  display: none;
+}
+
+@keyframes breeze {
+  50% {
+    transform: rotate(-2.2deg) translateY(5px);
+  }
+}
+
+/* ---------- charts, in the space beside a 1320px layout ---------- */
+
+.chart {
+  position: absolute;
+  top: 130px;
+  display: none;
+  width: min(210px, calc((100vw - 1320px) / 2 - 44px));
+  height: auto;
+  overflow: visible;
+  font-family: var(--font-hand-stack);
+  filter: drop-shadow(0 6px 6px rgb(28 39 51 / 0.24));
+}
+
+.chartLeft {
+  left: 28px;
+  transform: rotate(-1.4deg);
+}
+
+.chartRight {
+  right: 28px;
+  transform: rotate(1.1deg);
+}
+
+@media (min-width: 1660px) {
+  .chart,
+  .things {
+    display: block;
+  }
+}
+
+/* ---------- small things ---------- */
+
+.clock {
+  width: 50px;
+  height: 50px;
+  flex: none;
+  filter: drop-shadow(0 3px 2px rgb(28 39 51 / 0.28));
+}
+
+.things {
+  position: absolute;
+  bottom: calc(100% - 3px);
+  left: 40px;
+  display: none;
+  width: min(200px, calc((100vw - 1320px) / 2 - 20px));
+  height: auto;
+  pointer-events: none;
+}
+
+@media (max-width: 900px) {
+  .wall {
+    --dado: 170px;
+  }
+
+  .branch {
+    width: 300px;
+  }
+
+  .clock,
+  .things {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .branch {
+    animation: none;
+  }
+}
+
+@media print {
+  .wall {
+    display: none;
+  }
+}

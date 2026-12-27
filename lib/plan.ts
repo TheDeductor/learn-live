@@ -1,4 +1,6 @@
-import type { CheckQuestion, LessonPlan, Misconception } from "./types";
+import { isSubject } from "./subjects";
+import type { PointQuestion } from "./point";
+import type { CheckQuestion, LessonPlan, Misconception, Teachback } from "./types";
 
 /** Pull one JSON object out of a model reply, with or without code fences. */
 export function parseJsonObject(text: unknown): Record<string, unknown> | null {
@@ -23,8 +25,46 @@ const ID_RE = /^[a-z][a-z0-9_]{2,30}$/;
 
 function cleanString(value: unknown, max: number): string | null {
   if (typeof value !== "string") return null;
-  const text = value.trim();
+  const text = value.trim().replace(/[-=]+>/g, "→");
   return text.length > 0 && text.length <= max ? text : null;
+}
+
+const PLACE_RE =
+  /\b(?:options?|answers?|choices?)\s*\(?(?:[a-d]|[1-4])\b|\bof the above\b|\bof these\b|(?:विकल्प|ఆప్షన్|ఎంపిక|விருப்பம்|விடை)\s*\(?(?:[a-d1-4]|[१-४])|उपरोक्त|उपर्युक्त|పైవన్నీ|மேற்கண்ட/i;
+
+/** Models like some positions more than others. Mix the options so the place gives nothing away. */
+export function mixOptions<T extends CheckQuestion>(q: T, random: () => number = Math.random): T {
+  const order = q.options.map((_, i) => i);
+  // "So option 2 is right" or "all of the above" would be false after a move.
+  if (PLACE_RE.test([q.question, q.why, ...q.options].join(" "))) return q;
+  for (let i = order.length - 1; i > 0; i--) {
+    const k = Math.floor(random() * (i + 1));
+    [order[i], order[k]] = [order[k], order[i]];
+  }
+  return { ...q, options: order.map((i) => q.options[i]), correct_index: order.indexOf(q.correct_index) };
+}
+
+const sameText = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu, "");
+
+/** Questions from the model. A broken one, or one the student has had before, is dropped, not repaired. */
+export function normalizeQuiz(raw: unknown, asked: string[] = []): CheckQuestion[] {
+  const list = raw && typeof raw === "object" ? (raw as Record<string, unknown>).questions : null;
+  if (!Array.isArray(list)) return [];
+  const seen = new Set(asked.map(sameText));
+  return list.flatMap((item): CheckQuestion[] => {
+    if (!item || typeof item !== "object") return [];
+    const q = item as Record<string, unknown>;
+    const question = cleanString(q.question, 400);
+    const why = cleanString(q.why, 400);
+    const options = Array.isArray(q.options) ? q.options.map((o) => cleanString(o, 140)) : [];
+    const index = q.correct_index;
+    if (!question || !why || seen.has(sameText(question))) return [];
+    if (options.length < 3 || options.length > 4 || options.some((o) => !o)) return [];
+    if (new Set(options).size !== options.length) return [];
+    if (typeof index !== "number" || !Number.isInteger(index) || index < 0 || index >= options.length) return [];
+    seen.add(sameText(question));
+    return [{ question, why, options: options as string[], correct_index: index }];
+  });
 }
 
 /** Runtime check of a plan from the model. Returns the clean plan or a list of errors. */
@@ -138,7 +178,45 @@ export function normalizePlan(raw: unknown): { plan: LessonPlan | null; errors: 
   }
 
   return {
-    plan: { topic, school_topic, key_points, ask_first, common_misconceptions: misconceptions, check, confidence },
+    plan: { topic, school_topic, ...(isSubject(r.subject) && { subject: r.subject }), key_points, ask_first, common_misconceptions: misconceptions, check, confidence },
     errors: [],
+  };
+}
+
+export type Part = { id: string; label: string };
+
+/** "Show me on the board" questions from the model. One that names its own answer is dropped. */
+export function normalizePoints(raw: unknown, parts: Part[]): PointQuestion[] {
+  const list = raw && typeof raw === "object" ? (raw as Record<string, unknown>).questions : null;
+  if (!Array.isArray(list)) return [];
+  const used = new Set<string>();
+  return list.flatMap((item): PointQuestion[] => {
+    if (!item || typeof item !== "object") return [];
+    const q = item as Record<string, unknown>;
+    const question = cleanString(q.question, 240);
+    const why = cleanString(q.why, 280);
+    const part = typeof q.part === "number" ? parts[q.part] : undefined;
+    if (!question || !why || !part || used.has(part.id)) return [];
+    const asked = question.toLowerCase();
+    // Short words such as "a" or "of" turn up anywhere, so only longer ones give the answer away.
+    const names = [part.label, ...part.label.split(/\s+/).filter((w) => w.length > (/[a-z]/i.test(w) ? 3 : 2))];
+    if (names.some((w) => asked.includes(w.toLowerCase()))) return [];
+    used.add(part.id);
+    return [{ question, why, answer: part.id }];
+  });
+}
+
+/** What the student explained well and what was missing. A point counts only with the student's own words behind it. */
+export function normalizeTeachback(raw: Record<string, unknown> | null, keyPoints: string[]): Teachback | null {
+  const reply = cleanString(raw?.reply, 400);
+  const points = raw?.points;
+  if (!reply || !Array.isArray(points) || points.length !== keyPoints.length) return null;
+  return {
+    points: keyPoints.map((text, i) => {
+      const p = (points[i] ?? {}) as Record<string, unknown>;
+      return { text, covered: p.covered === true && cleanString(p.student_words, 1500) !== null };
+    }),
+    wrong_idea: cleanString(raw?.wrong_idea, 300) ?? "",
+    reply,
   };
 }

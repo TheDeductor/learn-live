@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { POST } from "@/app/api/lesson/route";
 import { callBody, chatReply, makeSvg, mockFetch, testPlan } from "./fixtures";
 
@@ -12,12 +12,12 @@ function post(body: unknown) {
   );
 }
 
-const planBody = { mode: "plan", classLevel: 7, lang: "hi-IN", input: "Why do plants need sunlight?" };
+const planBody = { mode: "plan", classLevel: 7, lang: "en-IN", input: "Why do plants need sunlight?" };
 
 const drawBase = {
   mode: "draw",
   classLevel: 7,
-  lang: "hi-IN",
+  lang: "en-IN",
   plan: testPlan,
   studentAnswer: "Plant ko soil se food milta hai.",
 };
@@ -33,7 +33,12 @@ describe("POST /api/lesson mode=plan", () => {
     const res = await post(planBody);
     expect(res.status).toBe(200);
     const data = await res.json();
-    expect(data.plan).toEqual(testPlan);
+    const { check, ...rest } = data.plan;
+    const { check: expected, ...expectedRest } = testPlan;
+    expect(rest).toEqual(expectedRest);
+    // The options come back mixed, with the index still on the right one.
+    expect([...check.options].sort()).toEqual([...expected.options].sort());
+    expect(check.options[check.correct_index]).toBe(expected.options[expected.correct_index]);
 
     expect(fn).toHaveBeenCalledTimes(1);
     const url = fn.mock.calls[0][0];
@@ -43,7 +48,7 @@ describe("POST /api/lesson mode=plan", () => {
 
     const body = callBody(fn, 0);
     expect(body.model).toBe("deepseekv4.1-flash-1214");
-    expect(body.max_tokens).toBe(1500);
+    expect(body.max_tokens).toBe(3500);
     const rf = body.response_format as { type: string; json_schema: { name: string } };
     expect(rf.type).toBe("json_schema");
     expect(rf.json_schema.name).toBe("lesson_plan");
@@ -52,7 +57,7 @@ describe("POST /api/lesson mode=plan", () => {
     expect(messages[0].role).toBe("system");
     expect(messages[0].content).toContain("Class 7");
     expect(messages[0].content).toContain("Class 6-8");
-    expect(messages[0].content).toContain("Hindi");
+    expect(messages[0].content).toContain("English");
     expect(messages[1]).toEqual({ role: "user", content: "Why do plants need sunlight?" });
   });
 
@@ -151,7 +156,69 @@ describe("POST /api/lesson mode=plan", () => {
   });
 });
 
-describe("POST /api/lesson mode=draw", () => {
+describe("POST /api/lesson mode=draw with a scene", () => {
+  const scene = {
+    layout: "flow",
+    title: "Plant food",
+    items: [
+      { id: "sun", label: "Sunlight", step: 1, color: "orange" },
+      { id: "leaf", label: "Leaf", step: 2, color: "green" },
+      { id: "food", label: "Food", step: 3, color: "green" },
+    ],
+    links: [{ from: "sun", to: "leaf", step: 2, color: "orange", marker: "thick" }],
+    steps: [{ caption: "One." }, { caption: "Two." }, { caption: "Three." }, { caption: "Four." }],
+  };
+
+  it("lays out the scene from one model call", async () => {
+    const fn = mockFetch([{ body: chatReply(JSON.stringify(scene)) }]);
+    const data = await (await post({ ...drawBase, verdict: "partial", misconceptionId: null })).json();
+    expect(data).toMatchObject({ ok: true, fallback: false });
+    expect(data.steps).toHaveLength(4);
+    expect(data.svg).toContain("Sunlight");
+    expect(fn).toHaveBeenCalledTimes(1);
+    const rf = callBody(fn, 0).response_format as { json_schema: { name: string } };
+    expect(rf.json_schema.name).toBe("board_scene");
+  });
+
+  it("sends a scene back once when English is left in a Hindi lesson, and still draws it", async () => {
+    const fn = mockFetch([{ body: chatReply(JSON.stringify(scene)) }, { body: chatReply(JSON.stringify(scene)) }]);
+    const data = await (await post({ ...drawBase, lang: "hi-IN", verdict: "partial", misconceptionId: null })).json();
+    expect(data).toMatchObject({ ok: true, fallback: false });
+    expect(fn).toHaveBeenCalledTimes(2);
+    expect(JSON.stringify(callBody(fn, 1).messages)).toContain("Devanagari");
+  });
+
+  it("sends a faulty scene back once with the reason", async () => {
+    const fn = mockFetch([
+      { body: chatReply(JSON.stringify({ ...scene, layout: "spiral" })) },
+      { body: chatReply(JSON.stringify(scene)) },
+    ]);
+    const data = await (await post({ ...drawBase, verdict: "partial", misconceptionId: null })).json();
+    expect(data.ok).toBe(true);
+    expect(data.wide).toBeTruthy();
+    expect(fn).toHaveBeenCalledTimes(2);
+  });
+
+  it("falls back to a raw SVG drawing when the scene is not usable twice", async () => {
+    const fn = mockFetch([
+      { body: chatReply(JSON.stringify({ ...scene, layout: "spiral" })) },
+      { body: chatReply(JSON.stringify({ ...scene, layout: "spiral" })) },
+      { body: chatReply(JSON.stringify({ svg: makeSvg(), captions: ["a", "b", "c"] })) },
+    ]);
+    const data = await (await post({ ...drawBase, verdict: "partial", misconceptionId: null })).json();
+    expect(data.ok).toBe(true);
+    expect(fn).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe("POST /api/lesson mode=draw with raw SVG", () => {
+  beforeEach(() => {
+    process.env.DRAW_ENGINE = "svg";
+  });
+  afterEach(() => {
+    delete process.env.DRAW_ENGINE;
+  });
+
   it("returns a validated drawing and asks for the fix step", async () => {
     const fn = mockFetch([{ body: chatReply(goodDraw) }]);
     const res = await post({ ...drawBase, verdict: "misconception", misconceptionId: "soil_food" });

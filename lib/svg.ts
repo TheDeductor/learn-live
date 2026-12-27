@@ -1,4 +1,4 @@
-import DOMPurify from "isomorphic-dompurify";
+import createDOMPurify from "dompurify";
 import { JSDOM } from "jsdom";
 import type { BoardStep, Drawing } from "./types";
 
@@ -104,7 +104,7 @@ function textBoxFor(el: Element, content: string, x: number, y: number, fs: numb
 
 /** Rough rendered width of one text label. Counts glyph clusters, not code points, so
  *  Indic vowel signs (which pile on one consonant) do not inflate the width. */
-function estimateTextWidth(text: string, fontSize: number): number {
+export function estimateTextWidth(text: string, fontSize: number): number {
   const count = Array.from(graphemes.segment(text)).length;
   return (INDIC.test(text) ? 0.62 : 0.56) * fontSize * count;
 }
@@ -151,7 +151,7 @@ function hasRawEventOrUriAttr(input: string): { hasEvent: boolean; hasBadUri: bo
   return { hasEvent, hasBadUri };
 }
 
-function pathInFrame(d: string, frameHeight: number, eps = 1): boolean {
+function pathInFrame(d: string, frameWidth: number, frameHeight: number, eps = 1): boolean {
   const tokens = d.match(/[A-Za-z]|[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?/g);
   if (!tokens || tokens.length === 0) return false;
 
@@ -159,7 +159,7 @@ function pathInFrame(d: string, frameHeight: number, eps = 1): boolean {
     Number.isFinite(x) &&
     Number.isFinite(y) &&
     x >= -eps &&
-    x <= 320 + eps &&
+    x <= frameWidth + eps &&
     y >= -eps &&
     y <= frameHeight + eps;
 
@@ -335,12 +335,16 @@ function textSegmentsFor(t: Element, baseX: number, baseY: number, baseFs: numbe
   return segments;
 }
 
+let purify: ReturnType<typeof createDOMPurify> | null = null;
+const purifier = () => (purify ??= createDOMPurify(new JSDOM("").window));
+
 /**
  * Clean one model-made SVG with DOMPurify, then check its structure and layout.
  * Any failure returns a list of plain errors. The route sends those back to the
  * model for one repair try.
  */
-export function validateSvg(raw: unknown, opts: { fixExpected: boolean }): SvgValidation {
+export function validateSvg(raw: unknown, opts: { fixExpected: boolean; maxTexts?: number; width?: number }): SvgValidation {
+  const frameWidth = opts.width ?? 320;
   if (typeof raw !== "string") return { ok: false, errors: ["svg must be a string"] };
   const input = raw.trim();
   if (input.length < 100) return { ok: false, errors: ["svg is too short"] };
@@ -360,18 +364,20 @@ export function validateSvg(raw: unknown, opts: { fixExpected: boolean }): SvgVa
   if (preErrors.length) return { ok: false, errors: preErrors };
 
   let clean: string;
+  let dom: JSDOM;
   try {
     clean = String(
-      DOMPurify.sanitize(input, {
+      // Broken half-characters can crash this parser (GHSA-wp8c-jm64-5g84), so they are repaired first.
+      purifier().sanitize(input.replace(/\p{Surrogate}/gu, "\uFFFD"), {
         ALLOWED_TAGS: [...SVG_TAGS],
         ALLOW_DATA_ATTR: true,
       }),
     );
+    dom = new JSDOM(`<!doctype html><html><body>${clean}</body></html>`);
   } catch {
     return { ok: false, errors: ["svg could not be cleaned"] };
   }
 
-  const dom = new JSDOM(`<!doctype html><html><body>${clean}</body></html>`);
   const doc = dom.window.document;
   const root = doc.body.querySelector("svg");
   if (!root) return { ok: false, errors: ["svg root element is missing"] };
@@ -423,11 +429,11 @@ export function validateSvg(raw: unknown, opts: { fixExpected: boolean }): SvgVa
     .map(Number);
   let frameHeight = 300;
   if (vb.length !== 4 || vb.some((n) => !Number.isFinite(n))) {
-    errors.push('viewBox must be "0 0 320 300"');
+    errors.push(`viewBox must be "0 0 ${frameWidth} 300"`);
   } else {
     const [minX, minY, w, h] = vb;
     if (minX !== 0 || minY !== 0) errors.push("viewBox must start at 0 0");
-    if (w !== 320) errors.push("viewBox width must be 320");
+    if (w !== frameWidth) errors.push(`viewBox width must be ${frameWidth}`);
     if (h < 240 || h > 360) errors.push("viewBox height must be between 240 and 360");
     frameHeight = h;
   }
@@ -459,13 +465,13 @@ export function validateSvg(raw: unknown, opts: { fixExpected: boolean }): SvgVa
       const w = n("width");
       const h = n("height");
       if ([x, y, w, h].some((v) => !Number.isFinite(v))) return false;
-      return w > 0 && h > 0 && x >= -eps && y >= -eps && x + w <= 320 + eps && y + h <= frameHeight + eps;
+      return w > 0 && h > 0 && x >= -eps && y >= -eps && x + w <= frameWidth + eps && y + h <= frameHeight + eps;
     }
     if (tag === "line") {
       const vals = [n("x1"), n("y1"), n("x2"), n("y2")];
       if (vals.some((v) => !Number.isFinite(v))) return false;
       return (
-        vals[0] >= -eps && vals[0] <= 320 + eps && vals[2] >= -eps && vals[2] <= 320 + eps &&
+        vals[0] >= -eps && vals[0] <= frameWidth + eps && vals[2] >= -eps && vals[2] <= frameWidth + eps &&
         vals[1] >= -eps && vals[1] <= frameHeight + eps && vals[3] >= -eps && vals[3] <= frameHeight + eps
       );
     }
@@ -474,7 +480,7 @@ export function validateSvg(raw: unknown, opts: { fixExpected: boolean }): SvgVa
       const cy = n("cy");
       const r = n("r");
       if ([cx, cy, r].some((v) => !Number.isFinite(v)) || r < 0) return false;
-      return cx - r >= -eps && cy - r >= -eps && cx + r <= 320 + eps && cy + r <= frameHeight + eps;
+      return cx - r >= -eps && cy - r >= -eps && cx + r <= frameWidth + eps && cy + r <= frameHeight + eps;
     }
     if (tag === "ellipse") {
       const cx = n("cx");
@@ -482,7 +488,7 @@ export function validateSvg(raw: unknown, opts: { fixExpected: boolean }): SvgVa
       const rx = n("rx");
       const ry = n("ry");
       if ([cx, cy, rx, ry].some((v) => !Number.isFinite(v)) || rx < 0 || ry < 0) return false;
-      return cx - rx >= -eps && cy - ry >= -eps && cx + rx <= 320 + eps && cy + ry <= frameHeight + eps;
+      return cx - rx >= -eps && cy - ry >= -eps && cx + rx <= frameWidth + eps && cy + ry <= frameHeight + eps;
     }
     if (tag === "polyline" || tag === "polygon") {
       const nums = (el.getAttribute("points") || "")
@@ -492,7 +498,7 @@ export function validateSvg(raw: unknown, opts: { fixExpected: boolean }): SvgVa
         .map(Number);
       if (nums.length < 4 || nums.length % 2 !== 0 || nums.some((v) => !Number.isFinite(v))) return false;
       for (let i = 0; i < nums.length; i += 2) {
-        if (nums[i] < -eps || nums[i] > 320 + eps || nums[i + 1] < -eps || nums[i + 1] > frameHeight + eps) {
+        if (nums[i] < -eps || nums[i] > frameWidth + eps || nums[i + 1] < -eps || nums[i + 1] > frameHeight + eps) {
           return false;
         }
       }
@@ -501,14 +507,14 @@ export function validateSvg(raw: unknown, opts: { fixExpected: boolean }): SvgVa
     if (tag === "path") {
       const d = (el.getAttribute("d") ?? "").trim();
       if (!d) return false;
-      return pathInFrame(d, frameHeight, eps);
+      return pathInFrame(d, frameWidth, frameHeight, eps);
     }
     return true;
   };
 
   for (const el of Array.from(root.querySelectorAll("rect, line, circle, ellipse, polyline, polygon, path"))) {
     if (!shapeInFrame(el)) {
-      errors.push(`a <${el.tagName.toLowerCase()}> shape is outside the 320 x ${frameHeight} frame`);
+      errors.push(`a <${el.tagName.toLowerCase()}> shape is outside the ${frameWidth} x ${frameHeight} frame`);
     }
   }
 
@@ -543,8 +549,9 @@ export function validateSvg(raw: unknown, opts: { fixExpected: boolean }): SvgVa
     if (isFix) fixCount++;
 
     const texts = Array.from(g.querySelectorAll("text"));
-    if (texts.length > MAX_TEXTS_PER_STEP) {
-      errors.push(`step ${i + 1} has more than ${MAX_TEXTS_PER_STEP} text labels`);
+    const maxTexts = opts.maxTexts ?? MAX_TEXTS_PER_STEP;
+    if (texts.length > maxTexts) {
+      errors.push(`step ${i + 1} has more than ${maxTexts} text labels`);
     }
 
     const stepCircles = Array.from(g.querySelectorAll("circle"))
@@ -575,7 +582,7 @@ export function validateSvg(raw: unknown, opts: { fixExpected: boolean }): SvgVa
           errors.push(`step ${i + 1}: text size ${seg.fs} is outside 10 to 26`);
         }
         const estWidth = seg.box.x2 - seg.box.x1;
-        if (seg.box.x1 < 2 || seg.y < 12 || seg.y > frameHeight - 4 || seg.box.x2 > 320) {
+        if (seg.box.x1 < 2 || seg.y < 12 || seg.y > frameHeight - 4 || seg.box.x2 > frameWidth) {
           errors.push(
             `step ${i + 1}: text "${seg.label}" may be outside the frame (x=${seg.x}, y=${seg.y}, estimated width=${Math.round(estWidth)})`,
           );

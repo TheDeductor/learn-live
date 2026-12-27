@@ -24,8 +24,11 @@ type TtsResponse = {
   audios?: unknown;
 };
 
+/** A spoken lesson needs about ten clips, and one classroom can share one address. */
+const TTS_REQUESTS_PER_MINUTE = 90;
+
 export async function POST(req: Request) {
-  const blocked = guardRequest(req, "tts", { checkOrigin: true });
+  const blocked = guardRequest(req, "tts", { checkOrigin: true, max: TTS_REQUESTS_PER_MINUTE });
   if (blocked) return blocked;
 
   try {

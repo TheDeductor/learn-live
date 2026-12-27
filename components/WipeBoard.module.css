@@ -1,0 +1,62 @@
+.page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* Writing that is longer than the board scrolls inside it. */
+@media (min-height: 600px) {
+  .page {
+    min-height: 0;
+    margin: -12px -12px 0;
+    padding: 12px 12px 0;
+    overflow: hidden auto;
+    scrollbar-width: thin;
+  }
+}
+
+.layer {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  overflow: hidden;
+  padding: inherit;
+  padding-top: 0;
+  pointer-events: none;
+}
+
+.old {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: inherit;
+  overflow: hidden;
+  background: radial-gradient(circle, var(--board-dot) 1.1px, transparent 1.6px) 0 0 / 24px 24px, var(--board);
+}
+
+/* Felt pad under a plastic grip, held upright. */
+.eraser {
+  position: absolute;
+  top: calc(50% - 85px);
+  left: 0;
+  width: 64px;
+  height: 170px;
+  border-radius: 9px;
+  background: linear-gradient(90deg, #dfe7eb 0 14px, #35617a 14px 58px, #274b5f 58px);
+  box-shadow: 0 14px 18px -6px rgb(28 39 51 / 0.45);
+}
+
+@media (max-width: 560px) {
+  .eraser {
+    top: calc(50% - 55px);
+    width: 46px;
+    height: 110px;
+  }
+}
+
+@media print {
+  .layer {
+    display: none;
+  }
+}
