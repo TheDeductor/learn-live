@@ -2,6 +2,8 @@
 
 A classroom-whiteboard web app for Indian school students (Class 1–12) built with Next.js App Router and six Sarvam AI products. A student types, speaks, or uploads a textbook page with a doubt; the teacher asks what the student already knows, diagnoses the student's mental model for misconceptions, draws a step-by-step SVG whiteboard explanation with optional narration, and closes with a multiple-choice check question and two-line recap.
 
+**Live app:** https://learn-live-one.vercel.app. See [DEMO.md](DEMO.md) for a 3 minute walkthrough.
+
 Built for the **Sarvam Year-End Hackathon** (*Learn a New Skill* track). See [DESIGN.md](DESIGN.md) for the visual system and [PLAN.md](PLAN.md) for the hackathon plan.
 
 ---
