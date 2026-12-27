@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type Ch
 import Board, { type BoardDrawing } from "./Board";
 import ClickInk from "./ClickInk";
 import Classroom, { DeskThings, WallClock } from "./Classroom";
+import Icon from "./Icon";
+import StartWall, { Belongings, SchoolBell } from "./StartWall";
 import Handwriting from "./Handwriting";
 import MathText from "./MathText";
 import HeroSketch from "./HeroSketch";
@@ -1255,6 +1257,7 @@ export default function LessonApp() {
     setMix(mixed);
     setLevelNow(level);
     setPhase("planning");
+    playSound("bell");
     setLit({ ...EMPTY_LIT, docai: page.length >= 2 });
     setPlan(null);
     setDrawing(null);
@@ -2274,6 +2277,7 @@ export default function LessonApp() {
         </div>
         <button type="submit" className={styles.btnPrimary}>
           {t.start}
+          <NextIcon />
         </button>
       </>
     );
@@ -2349,6 +2353,7 @@ export default function LessonApp() {
           </ol>
           <div className={styles.trayGroup}>
             <button type="button" className={`${styles.btnGhost} ${styles.btnBack}`} onClick={prevStep} disabled={step <= 1}>
+              <Icon name="back" />
               {t.back}
             </button>
             <button data-next type="button" className={`${styles.btnPrimary} ${styles.btnNext} ${stepHeard ? styles.btnReady : ""}`} onClick={nextStep}>
@@ -2417,7 +2422,7 @@ export default function LessonApp() {
             {ideas.map((idea) => (
               <li key={idea.text}>
                 <button type="button" className={styles.quickItem} onClick={() => pickIdea(idea)}>
-                  <MathText text={idea.text} />
+                  <span><MathText text={idea.text} /></span>
                 </button>
               </li>
             ))}
@@ -2444,6 +2449,7 @@ export default function LessonApp() {
         <div className={styles.actions}>
           <button type="submit" className={styles.btnPrimary}>
             {t.sendAnswer}
+            <Icon name="send" />
           </button>
           <MicButton
             lang={talk}
@@ -2746,23 +2752,35 @@ export default function LessonApp() {
           <p><MathText text={plan.check.why} /></p>
           <div className={styles.actions}>
             <button type="button" className={styles.btnPrimary} onClick={startQuiz} disabled={quizLoading}>
+              {!quizLoading && <Icon name="star" />}
               {quizLoading ? t.writingQuiz : t.practise}
             </button>
           </div>
-          <div className={styles.quick}>
-            <button type="button" className={styles.quickItem} onClick={startTeaching}>
+          <div className={styles.tiles}>
+            <button type="button" className={styles.tile} onClick={startTeaching}>
+              <Icon name="teach" />
               {t.teachBack}
             </button>
             {drawing?.kind === "svg" && (
-              <button type="button" className={styles.quickItem} onClick={startSketch}>
+              <button type="button" className={styles.tile} onClick={startSketch}>
+                <Icon name="pencil" />
                 {t.drawStart}
               </button>
             )}
             {classLevel >= 9 && (
-              <button type="button" className={styles.quickItem} onClick={() => void startExam()} disabled={marking}>
+              <button type="button" className={styles.tile} onClick={() => void startExam()} disabled={marking}>
+                <Icon name="exam" />
                 {marking ? t.examMaking : t.examStart}
               </button>
             )}
+            <button type="button" className={styles.tile} onClick={() => setAskOpen(true)}>
+              <Icon name="hand" />
+              {t.askQuestion}
+            </button>
+            <button type="button" className={styles.tile} onClick={() => setNotesOpen(true)}>
+              <Icon name="notes" />
+              {t.notes}
+            </button>
           </div>
           <div className={styles.recap}>
             <h3 className={styles.label}>{t.remember}</h3>
@@ -2782,9 +2800,6 @@ export default function LessonApp() {
             </div>
           </div>
           <div className={styles.again}>
-            <button type="button" className={styles.btnText} onClick={() => setAskOpen(true)}>
-              {t.askQuestion}
-            </button>
             {classLevel > 1 && (
               <button type="button" className={styles.btnText} onClick={() => startLesson(Math.max(1, classLevel - 3))}>
                 {t.simpler}
@@ -2795,9 +2810,6 @@ export default function LessonApp() {
                 {t.deeper}
               </button>
             )}
-            <button type="button" className={styles.btnText} onClick={() => setNotesOpen(true)}>
-              {t.notes}
-            </button>
             <button type="button" className={styles.btnText} onClick={() => resetLesson(false)}>
               {t.another}
             </button>
@@ -3006,6 +3018,7 @@ export default function LessonApp() {
         {panel}
         <div className={styles.actions}>
           <button type="button" className={styles.btnGhost} onClick={() => setAskOpen(true)}>
+            <Icon name="hand" />
             {t.askStep}
           </button>
         </div>
@@ -3084,6 +3097,7 @@ export default function LessonApp() {
       }}
     >
       <Classroom lang={lang} />
+      <Belongings />
       <ClickInk />
       <header className={styles.topbar}>
         <h1 className={styles.brand}>
@@ -3120,10 +3134,12 @@ export default function LessonApp() {
           </ol>
         )}
         <div className={styles.lessonInfo}>
+          <SchoolBell label={t.ringBell} />
           <WallClock />
           <SoundMenu t={t} prefs={prefs} onChange={changePrefs} view={view} onView={changeView} />
           {phase !== "start" && (
             <button type="button" className={styles.btnGhost} onClick={() => resetLesson(false)}>
+              <Icon name="plus" />
               {t.newLesson}
             </button>
           )}
@@ -3136,7 +3152,8 @@ export default function LessonApp() {
           <form onSubmit={(e) => (phase === "start" ? handleStart(e) : e.preventDefault())}>{board}</form>
         </section>
           <section ref={panelRef} className={styles.panel} aria-label={t.yourSide} tabIndex={-1}>
-            {panel}
+            {phase === "start" ? <StartWall lang={lang} /> : null}
+            {phase !== "start" && panel ? <div className={styles.notebook}>{panel}</div> : panel}
             <div className={mood === "happy" || (phase === "done" && outcome === "correct") ? `${styles.teacherSpot} ${styles.teacherCheer}` : styles.teacherSpot}>
               {phase === "start" ? (
                 <p className={`${styles.bubble} ${styles.greeting}`} aria-live="polite">

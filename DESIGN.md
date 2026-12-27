@@ -107,7 +107,10 @@ The drawing is zoomed to fill the board. Each one has two arrangements: nearly s
 ## The classroom (`components/Classroom.tsx`)
 Cream wall above, washable blue-green paint below, light through a barred window that follows the time of day,
 and a clock that shows the real time. The teacher stands on a low cupboard with a wooden top. Hand-drawn charts
-hang beside the board on screens of 1660px and wider. Keep the wall behind the side panel calm.
+hang beside the board on screens of 1660px and wider. Before a lesson, a barred window (sun, evening or moon, by the real
+time) and a slate with the thought for the day hang above the teacher when the window is at least 1101 by 760px. A school bag
+and a cricket bat stand in the side margins from 1500px. The brass bell by the clock rings when pressed and when class starts;
+it is hidden at 1400px and narrower. High contrast hides all of these except the bell. The window and slate leave when the lesson begins.
 
 ## One steady frame
 From 600px tall, on any width, the page fills the window and does not scroll. The board and the panel keep the same
@@ -134,7 +137,11 @@ The tabs in the header set the language of the whole app. Every word on screen c
 component. Errors are kept as keys, not sentences. Product names stay in Latin letters.
 
 ## Buttons
-Inked by hand: a 2px ink outline with uneven corners and a 3px edge. They press down when clicked. Every hover is
+Three weights, in `LessonApp.module.css`. **Blue** with a 4px edge is the one thing to do next. **Paper** with a 2px edge is a
+choice. **Underlined** words are a way out. Icons come from `components/Icon.tsx` and always sit beside words. After a lesson
+the other things to do are equal tiles, two in a row. Ideas to pick have an empty ring, like an answer sheet.
+
+Inked by hand: an ink outline with uneven corners and a solid edge below. They press down when clicked. Every hover is
 the same yellow highlighter swipe. The main action is coloured in with the blue marker. Links have a marker
 underline. A button that cannot be used has a dashed outline and no edge.
 
@@ -148,7 +155,8 @@ leaves four short ink ticks (`ClickInk`); none on touch, on the open board, or w
 - Start: one full-width board. It asks one question; class and language sit above it.
 - Lesson: board on the left, 300 to 380px panel on the right. One column under 900px, board first.
 - When the phase changes on a small screen, the part that changed scrolls into view.
-- The panel sits directly on the wall. Do not put it in a card.
+- The panel is the student's notebook: ruled paper, red margin, punched edge. The teacher writes on the board, the student in
+  the notebook. Everything in it starts at the margin. There is only one notebook; do not put cards inside it.
 
 ## Components
 - **Tray**: slightly wider than the board. It is a thin ledge when there are no controls.
@@ -167,7 +175,7 @@ to learn from, so nothing ambient runs once a lesson starts. With reduced motion
 drawings and words appear at once.
 
 ## Sound
-Made in the browser (`lib/sounds.ts`): magnet, eraser, right answer, try again, finished quiz. All are
+Made in the browser (`lib/sounds.ts`): magnet, eraser, right answer, try again, finished quiz, school bell. All are
 short and quiet, and each answers an action. No background music. The Sound menu holds the teacher's
 voice, slower speech, playing all steps, and classroom sounds. By default the student moves to the next
 step; the Next button nudges once the voice has finished.

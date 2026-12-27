@@ -2181,3 +2181,238 @@
     font-size: 20px;
   }
 }
+
+/* ---------- the student's notebook ---------- */
+
+/* The teacher writes on the board, the student in a school notebook: a red margin and the punched edge. */
+.notebook {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin-inline: -8px;
+  padding: 18px 14px 20px 36px;
+  border: 2px solid var(--ink);
+  border-radius: 6px 14px 16px 6px / 6px 12px 15px 6px;
+  background:
+    linear-gradient(90deg, transparent 24px, rgb(200 60 50 / 0.5) 24px 25.5px, transparent 25.5px),
+    radial-gradient(circle at 12px 14px, #c9d3d2 0 4px, transparent 4.6px) 0 0 / 100% 44px,
+    repeating-linear-gradient(transparent 0 27px, rgb(64 120 176 / 0.13) 27px 28px),
+    #fffef8;
+}
+
+@media (max-width: 900px) {
+  .notebook {
+    margin-inline: 0;
+  }
+}
+
+:global(:root[data-contrast]) .notebook {
+  background: #fff;
+}
+
+/* ---------- buttons ---------- */
+
+/* Three weights. Blue: the one thing to do next. Paper: a choice. Underlined: a way out. */
+.btnPrimary,
+.btnGhost,
+.option,
+.tile {
+  transition: background-size 260ms var(--ease), transform 110ms var(--ease), box-shadow 110ms var(--ease);
+}
+
+.btnPrimary {
+  box-shadow: 0 4px 0 var(--ink);
+}
+
+.btnGhost,
+.option,
+.tile {
+  border-width: 1.75px;
+  box-shadow: 0 2px 0 var(--ink);
+}
+
+@media (hover: hover) {
+  .btnPrimary:hover:not(:disabled) {
+    box-shadow: 0 5px 0 var(--ink);
+    transform: translateY(-1px);
+  }
+
+  .btnGhost:hover:not(:disabled),
+  .option:hover:not(:disabled),
+  .tile:hover:not(:disabled) {
+    box-shadow: 0 3px 0 var(--ink);
+    transform: translateY(-1px);
+  }
+}
+
+.btnPrimary:active:not(:disabled) {
+  box-shadow: 0 0 0 var(--ink);
+  transform: translateY(4px);
+}
+
+.btnGhost:active:not(:disabled),
+.option:active:not(:disabled),
+.tile:active:not(:disabled) {
+  box-shadow: 0 0 0 var(--ink);
+  transform: translateY(2px);
+}
+
+.btnGhost > svg,
+.tile > svg {
+  color: var(--blue);
+}
+
+/* In the notebook every row starts at the margin and ends at the edge of the page. */
+.notebook .actions {
+  gap: 10px;
+}
+
+.notebook .actions > :is(.btnPrimary, .btnGhost) {
+  flex: 1 1 auto;
+}
+
+.notebook .panelTitle {
+  font-size: 22px;
+  line-height: 1.32;
+  text-wrap: pretty;
+}
+
+.notebook .actions > :is(.btnPrimary, .btnGhost) {
+  max-width: 100%;
+  padding-inline: 14px;
+}
+
+@media (min-width: 901px) {
+  .notebook .actions > :is(.btnPrimary, .btnGhost) {
+    white-space: nowrap;
+  }
+}
+
+/* What else to do after a lesson: equal tiles, two in a row. */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.tile {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 56px;
+  padding: 8px 10px;
+  border-style: solid;
+  border-color: var(--ink);
+  border-radius: var(--r-hand);
+  background: var(--swipe) 0 0 / 0 100% no-repeat var(--board);
+  font-size: var(--t-sm);
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.tile:nth-child(even) {
+  border-radius: 9px 15px 10px 16px / 14px 9px 15px 10px;
+}
+
+.tile:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
+.tile:hover:not(:disabled) {
+  background-size: 100% 100%;
+}
+
+/* Ideas to pick from: an empty ring that fills under the pointer, like an answer sheet. */
+.guesses .quickItem {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 48px;
+  padding: 8px 12px;
+  border-width: 1.75px;
+  border-radius: var(--r-hand);
+  line-height: 1.35;
+}
+
+.guesses .quickItem::before {
+  content: "";
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--blue);
+  border-radius: 52% 46% 55% 44% / 46% 54% 45% 55%;
+}
+
+.guesses .quickItem:hover::before,
+.guesses .quickItem:active::before {
+  background: radial-gradient(circle, var(--blue) 0 46%, transparent 50%);
+}
+
+.quickItem {
+  border-width: 1.75px;
+}
+
+.quickItem[aria-pressed="true"] {
+  border-color: var(--blue);
+  color: var(--blue);
+}
+
+/* The notebook hangs level with the top of the board. */
+@media (min-width: 901px) {
+  .main:not(.mainStart) .panel {
+    padding-top: 0;
+  }
+}
+
+/* On a phone the words need the room more than the small drawings do. */
+@media (max-width: 560px) {
+  .lessonInfo > .btnGhost > svg {
+    display: none;
+  }
+}
+
+@media (max-width: 400px) {
+  .tray > .btnPrimary > svg {
+    display: none;
+  }
+}
+
+/* Tamil words are long: one tile in a row, and smaller titles, so no word breaks in the middle. */
+.tiles:lang(ta) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.tiles:lang(ta) .tile {
+  min-height: 48px;
+}
+
+.notebook .panelTitle:lang(ta) {
+  font-size: 19px;
+}
+
+@media (max-width: 400px) {
+  .stages li:lang(ta)[aria-current] {
+    font-size: 12px;
+  }
+}
+
+/* On a laptop the notebook is narrow: Send and Speak share one row, and the page has slimmer edges. */
+@media (min-width: 901px) and (max-width: 1500px) {
+  .notebook {
+    padding: 13px 12px 15px 34px;
+  }
+
+  .notebook .btnPrimary[type="submit"] > svg {
+    display: none;
+  }
+}
+
+@media (max-width: 400px) {
+  .lessonInfo > .btnGhost:lang(ta) {
+    padding-inline: 8px;
+    font-size: 14px;
+  }
+}

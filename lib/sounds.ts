@@ -3,7 +3,7 @@
  * Each one answers something the student did or marks a change on the board. There is no background music.
  */
 
-export type SoundName = "tap" | "stick" | "wipe" | "right" | "again" | "finish";
+export type SoundName = "tap" | "stick" | "wipe" | "right" | "again" | "finish" | "bell";
 
 let enabled = true;
 let context: AudioContext | null = null;
@@ -43,6 +43,24 @@ function note(ac: AudioContext, pitch: number, delay: number, length: number, vo
   }
 }
 
+/** A brass bell struck three times: the overtones of metal, not of a flute. */
+function brass(ac: AudioContext) {
+  for (const strike of [0, 0.24, 0.48]) {
+    for (const [ratio, level, length] of [[1, 0.05, 1.5], [2.01, 0.035, 1.1], [2.74, 0.03, 0.8], [4.07, 0.018, 0.45], [5.4, 0.012, 0.3]]) {
+      const at = ac.currentTime + strike;
+      const osc = ac.createOscillator();
+      const gain = ac.createGain();
+      osc.frequency.value = 740 * ratio;
+      gain.gain.setValueAtTime(0.0001, at);
+      gain.gain.exponentialRampToValueAtTime(level, at + 0.004);
+      gain.gain.exponentialRampToValueAtTime(0.0001, at + length);
+      osc.connect(gain).connect(ac.destination);
+      osc.start(at);
+      osc.stop(at + length + 0.05);
+    }
+  }
+}
+
 /** Filtered noise: felt on a board, or a small click. */
 function brush(ac: AudioContext, from: number, to: number, length: number, volume: number) {
   if (!noise) {
@@ -75,7 +93,8 @@ export function playSound(name: SoundName) {
     else if (name === "stick") {
       brush(ac, 1500, 700, 0.05, 0.22);
       note(ac, 190, 0, 0.09, 0.1);
-    } else if (name === "wipe") brush(ac, 900, 2100, 0.6, 0.05);
+    } else if (name === "bell") brass(ac);
+    else if (name === "wipe") brush(ac, 900, 2100, 0.6, 0.05);
     else if (name === "right") {
       note(ac, 659, 0, 0.35, 0.09);
       note(ac, 988, 0.11, 0.55, 0.09);

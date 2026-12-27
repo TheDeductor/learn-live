@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { askInstall, installWay, watchInstall } from "@/lib/install";
 import type { ViewPrefs } from "@/lib/view";
 import type { Strings } from "@/lib/strings";
+import Icon from "./Icon";
 import styles from "./SoundMenu.module.css";
 
 export type SoundPrefs = { voice: boolean; slow: boolean; auto: boolean; effects: boolean };
@@ -55,16 +56,7 @@ export default function SoundMenu({ t, prefs, onChange, view, onView }: Props) {
         aria-label={`${t.settings}. ${t.sound}: ${prefs.voice ? t.voiceIsOn : t.voiceIsOff}`}
         onClick={() => setOpen(!open)}
       >
-        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor" />
-          <path
-            d={prefs.voice ? "M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" : "M16 9.5l5 5M21 9.5l-5 5"}
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-          />
-        </svg>
+        <Icon name="sliders" />
         <span className={styles.word}>{t.settings}</span>
       </button>
       {open && (
