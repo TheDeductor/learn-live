@@ -1,5 +1,5 @@
 import { isMove, type Move } from "./subjects";
-import { figureFor } from "./figures";
+import { figureFor, partNamed } from "./figures";
 import { plotScene, type Axes } from "./formula";
 import { safeEvalNumber } from "./senior/mathcheck";
 import { iconFor } from "./pictures";
@@ -292,7 +292,14 @@ export function normalizeScene(
     // The figure knows where its parts are. A part it does not have is left out, never guessed.
     const spots = new Map(Object.entries(figure.parts));
     const seen = new Set<string>();
-    const partOf = new Map(list(raw.items).map((r) => [idOf(r.id), typeof r.part === "string" ? r.part : ""]));
+    const names = Object.keys(figure.parts);
+    const partOf = new Map(
+      list(raw.items).map((r) => {
+        const part = (typeof r.part === "string" && r.part) || idOf(r.id);
+        const english = typeof r.english === "string" && r.english ? r.english : String(r.label ?? "");
+        return [idOf(r.id), photo ? part : partNamed(part, english, names)];
+      }),
+    );
     const labels = items.flatMap((it) => {
       const name = partOf.get(it.id) || it.id;
       const at = spots.get(name);

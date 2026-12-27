@@ -66,7 +66,7 @@ const RE = {
   bracketIon: at(String.raw`\](\d?[+\-−])(?=[\s.,;:)]|$)`),
   /** The d orbitals: dxy, dz2, dx2-y2, and the count of electrons in them, d5. */
   orbital: at(String.raw`d(?:_?(x2[-−]y2|x\^2[-−]y\^2|z\^?2|xy|yz|zx|xz)|([4-9]|10))(?![\p{L}\p{M}\d/^])`),
-  lower: at(String.raw`_(?:\(([^()]*)\)|([A-Za-z0-9]{1,4}))`),
+  lower: at(String.raw`_(?:\(([^()]*)\)|([A-Za-z]{5,14}(?![A-Za-z])|[A-Za-z0-9]{1,4}))`),
   /** e^-x^2: the last power belongs to the x. */
   power: at(String.raw`\^([-−]?[A-Za-z0-9]{1,4}(?:(?<=\^[-−]?\d?[a-z])\^[23](?!\d))?)`),
   /** The two parts of a velocity or a force. ax and bx stay as they are: they are products. */
@@ -187,7 +187,8 @@ export function mathParts(source: string, depth = 0): MathPart[] {
     if (c === "_" && i && /[\p{L}∫∑\])|]/u.test(s[i - 1])) {
       const m = test(RE.lower, i);
       if (m) {
-        push("sub", m[1] ?? m[2]);
+        const word = m[1] ?? m[2];
+        push("sub", /^parallel$/i.test(word) ? "∥" : /^perp(?:endicular)?$/i.test(word) ? "⊥" : word);
         i = RE.lower.lastIndex;
         continue;
       }

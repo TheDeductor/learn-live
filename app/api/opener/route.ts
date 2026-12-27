@@ -3,7 +3,7 @@ import { guardRequest } from "@/lib/guard";
 import { strayEnglish } from "@/lib/langs";
 import { pictureSvg } from "@/lib/layout";
 import { inStyle, styleFrom } from "@/lib/mix";
-import { chatJson } from "@/lib/model";
+import { chatJson, hedged } from "@/lib/model";
 import { iconFor } from "@/lib/pictures";
 import { parseJsonObject } from "@/lib/plan";
 import { openerSystemPrompt } from "@/lib/prompts";
@@ -28,8 +28,9 @@ export async function POST(req: Request) {
     if (input.length < 2 || input.length > 4000) return badInput("Topic must be 2 to 4000 characters.");
     const style = styleFrom(b.style, lang);
     const subject = isSubject(b.subject) ? fitSubject(b.subject, classLevel) : null;
+    const deadlineAt = Date.now() + 9_500;
 
-    const payload = await chatJson(
+    const payload = await hedged(() => chatJson(
       [
         { role: "system", content: inStyle(openerSystemPrompt(classLevel, lang, subject), lang, style) },
         { role: "user", content: input },
@@ -39,8 +40,8 @@ export async function POST(req: Request) {
       900,
       9_000,
       "none",
-      Date.now() + 9_500,
-    );
+      deadlineAt,
+    ), 3_500);
     const raw = parseJsonObject(firstMessageContent(payload));
     const topic = line(raw?.topic, 160);
     const ask_first = line(raw?.ask_first, 300);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizePlan, parseJsonObject } from "@/lib/plan";
+import { normalizePlan, normalizeQuiz, parseJsonObject } from "@/lib/plan";
 import { testPlan } from "./fixtures";
 
 describe("parseJsonObject", () => {
@@ -19,8 +19,11 @@ describe("parseJsonObject", () => {
 });
 
 describe("normalizePlan", () => {
-  it("takes a check from the quiz, whose explanation may be 400 characters", () => {
-    expect(normalizePlan({ ...testPlan, check: { ...testPlan.check, why: "a".repeat(390) } }).plan).not.toBeNull();
+  it("takes every question that the quiz lets through as its check", () => {
+    const long = { question: "q".repeat(400), why: "w".repeat(400), options: ["a", "b", "c"].map((o) => o.repeat(140)), correct_index: 1 };
+    const [check] = normalizeQuiz({ questions: [long] });
+    expect(check).toEqual(long);
+    expect(normalizePlan({ ...testPlan, check }).plan?.check).toEqual(long);
   });
 
   it("accepts a valid plan", () => {

@@ -146,7 +146,9 @@ export function layoutScene(scene: Scene, W = TALL_W, spots?: Spot[]): string {
       const sorted = [...column].sort((a, b) => a.at![1] - b.at![1]);
       const slot = areaH / Math.max(sorted.length, 1);
       sorted.forEach((item, i) => {
-        const label = fit(item.label, side, wide ? 16 : 15, 2);
+        const two = fit(item.label, side, wide ? 16 : 15, 2);
+        // A long name gets a third line before any of it is cut.
+        const label = two.lines.join(" ") === item.label.trim() || slot < 48 ? two : fit(item.label, side, 13, 3);
         const top = area.y1 + slot * (i + 0.5) - (label.lines.length * lineHeight(label.size)) / 2;
         const lines = setLines(label, align === "start" ? 8 : W - 8, top, align);
         const box = join(lines.map((l) => l.box));

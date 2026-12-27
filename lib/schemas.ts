@@ -175,7 +175,7 @@ const formOf = (layout: LayoutKind | "figure", form: Form) => {
 /** JSON schema for a scene: what to draw, without board coordinates (see lib/scene.ts). */
 export const SCENE_SCHEMA = {
   anyOf: [
-    formOf("figure", { scene: { figure: { type: "string", enum: FIGURE_NAMES } }, item: { part: string }, items: [1, 8] }),
+    formOf("figure", { scene: { figure: { type: "string", enum: FIGURE_NAMES } }, item: { english: string, part: string }, items: [1, 8] }),
     ...LAYOUTS.map((layout) => formOf(layout, FORMS[layout])),
   ],
 };

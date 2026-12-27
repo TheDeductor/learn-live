@@ -381,7 +381,7 @@ export const FIGURES = {
       p("M 45.6 19.4 L 48 23 M 27.6 53.4 L 30 57 M 36.6 88.0 L 39 91.6", "orange", "thick"),
       p("M 54.4 19.4 L 52 23 M 72.4 53.4 L 70 57 M 63.4 88.0 L 61 91.6", "purple", "thick"),
     ],
-    parts: { homologous_pair: [40, 12], crossing_over: [50, 23], first_division: [65, 35.5], two_cells: [12.5, 48], sister_chromatids: [78, 46], second_division: [18, 69], four_cells: [97.5, 83] },
+    parts: { parent_cell: [63, 7.2], homologous_pair: [40, 12], crossing_over: [50, 23], first_division: [65, 35.5], two_cells: [12.5, 48], sister_chromatids: [78, 46], second_division: [18, 69], four_cells: [97.5, 83] },
   },
   mitosis_stages: {
     paths: [
@@ -534,6 +534,56 @@ export const FIGURES = {
   },
   // f is 24 units in the first one and 20 in the second. Both are to scale: 1/v + 1/u = 1/f.
   // Glass of index 1.5 and light at 40 degrees: the ray inside is at 25.4 degrees, and leaves parallel to the first.
+  // Light above the threshold frequency: one photon frees one electron, and some of its energy is used up in leaving.
+  photoelectric_effect: {
+    paths: [
+      p("M 6 72 L 94 72 L 94 90 L 6 90 Z", "blue", "thick", true),
+      p("M 4 20 q 7.3 -0.9 4.5 5.9 q -2.8 6.8 4.5 5.9 q 7.3 -0.9 4.5 5.9 q -2.8 6.8 4.5 5.9 q 7.3 -0.9 4.5 5.9 q -2.8 6.8 4.5 5.9 M 24 20 q 7.3 -0.9 4.5 5.9 q -2.8 6.8 4.5 5.9 q 7.3 -0.9 4.5 5.9 q -2.8 6.8 4.5 5.9 q 7.3 -0.9 4.5 5.9 q -2.8 6.8 4.5 5.9", "purple", "thick"),
+      p("M 33.2 54.1 L 34 59 L 29.4 57 M 53.2 54.1 L 54 59 L 49.4 57", "purple", "thick"),
+      p("M 62 65 L 72 32 M 67.7 36.2 L 72 32 L 73.2 37.9 M 78 65 L 93 38 M 87.9 41.2 L 93 38 L 93 44", "green", "thick"),
+      p(`${[[61, 68], [77, 68], [20, 81], [36, 81], [52, 81], [68, 81], [84, 81]].map(([x, y]) => oval(x, y, 2.2)).join(" ")}`, "orange", "normal", true),
+    ],
+    parts: { photon: [17.5, 38], metal_surface: [90, 76], free_electron: [77, 68], bound_electron: [36, 81], kinetic_energy: [68, 45] },
+  },
+  // Gravity is the same size and points down at every place, also at the top, where the velocity is zero.
+  ball_thrown_up: {
+    paths: [
+      p("M 4 94 L 96 94", "grey", "thick"),
+      p(`${dashes(30, 86, 30, 20, 8)} ${dashes(70, 20, 70, 86, 8)} M 30 16 Q 50 2 70 16`, "grey"),
+      p(`${oval(30, 88, 4)} ${oval(30, 50, 4)} ${oval(50, 9.5, 4)} ${oval(70, 50, 4)} ${oval(70, 88, 4)}`, "blue", "thick", true),
+      p("M 22 88 L 22 58 M 19.6 62.4 L 22 58 L 24.4 62.4 M 22 50 L 22 36 M 19.6 40.4 L 22 36 L 24.4 40.4 M 78 50 L 78 64 M 80.4 59.6 L 78 64 L 75.6 59.6 M 78 68 L 78 90 M 80.4 85.6 L 78 90 L 75.6 85.6", "green", "thick"),
+      p("M 38 50 L 38 66 M 40.4 61.6 L 38 66 L 35.6 61.6 M 50 15 L 50 31 M 52.4 26.6 L 50 31 L 47.6 26.6 M 62 50 L 62 66 M 64.4 61.6 L 62 66 L 59.6 61.6", "orange", "thick"),
+    ],
+    parts: { velocity_up: [22, 70], slowing_down: [22, 42], highest_point: [50, 5.5], gravity: [50, 24], speeding_up: [78, 58], ground: [92, 94], ball: [30, 88] },
+  },
+  // Supply moves left, demand stays. The meeting point moves up and to the left: a higher price, a smaller amount.
+  supply_falls: {
+    paths: [
+      p("M 10 6 L 10 92 L 96 92 M 7 11 L 10 6 L 13 11 M 91 89 L 96 92 L 91 95", "grey", "thick"),
+      p("M 18 16 L 88 86", "blue", "thick"),
+      p("M 38 86 L 92 32", "green", "thick"),
+      p("M 14 78 L 72 20", "orange", "thick"),
+      p(`${dashes(63, 61, 10, 61, 9)} ${dashes(63, 61, 63, 92, 6)} ${dashes(47, 45, 10, 45, 7)} ${dashes(47, 45, 47, 92, 8)}`, "grey"),
+      p("M 84 37 L 60 37 M 64.8 39.6 L 60 37 L 64.8 34.4", "red", "thick"),
+      p(`${oval(63, 61, 2)} ${oval(47, 45, 2)}`, "purple", "normal", true),
+    ],
+    parts: { demand: [26, 24], old_supply: [88, 36], new_supply: [70, 22], old_price: [10, 61], new_price: [10, 45], old_meeting_point: [63, 61], new_meeting_point: [47, 45], shift_left: [72, 37] },
+  },
+  // Above SN2: attack from behind in one step, and the three bonds turn over. Below SN1: the group leaves first, then a flat ion is attacked.
+  sn1_and_sn2: {
+    paths: [
+      p("M 26 24 L 21 13 M 26 24 L 17 31 M 26 24 L 24 36 M 26 24 L 38 24 M 82 24 L 70 24 M 82 24 L 87 13 M 82 24 L 91 31 M 82 24 L 84 36", "blue", "thick"),
+      p("M 14 76 L 27 76 M 14 76 L 9 65 M 14 76 L 5 83 M 14 76 L 12 88 M 54 76 L 54 64 M 54 76 L 46 84 M 54 76 L 62 84 M 85 76 L 95 76 M 85 76 L 80 65 M 85 76 L 76 83 M 85 76 L 83 88", "blue", "thick"),
+      p(`${oval(26, 24, 3.4)} ${oval(82, 24, 3.4)} ${oval(14, 76, 3.4)} ${oval(54, 76, 3.4)} ${oval(85, 76, 3.4)}`, "blue", "normal", true),
+      p(`${oval(6, 24, 3)} ${oval(67, 24, 3)}`, "green", "normal", true),
+      p(`${oval(41, 24, 3)} ${oval(30, 76, 3)}`, "red", "normal", true),
+      p(`${oval(97, 76, 3)}`, "green", "normal", true),
+      p("M 10 24 L 18.5 24 M 15 22.1 L 18.5 24 L 15 25.9", "green"),
+      p("M 47 24 L 58 24 M 54.5 22.1 L 58 24 L 54.5 25.9 M 35.5 76 L 46 76 M 42.5 74.1 L 46 76 L 42.5 77.9 M 63 72 L 74 72 M 70.5 70.1 L 74 72 L 70.5 73.9", "grey"),
+      p("M 58.5 65 L 63.5 65 M 61 62.5 L 61 67.5", "orange"),
+    ],
+    parts: { nucleophile: [6, 24], leaving_group: [41, 24], carbon: [26, 24], turned_over: [87, 13], flat_carbocation: [54, 76], slow_step: [40, 76], fast_step: [68, 72] },
+  },
   glass_slab: {
     paths: [
       p("M 6 34 L 94 34 L 94 68 L 6 68 Z", "blue", "normal", true),
@@ -728,8 +778,11 @@ const BEST: [RegExp, FigureName][] = [
   [/^(?!.*(?:mitosis|समसूत्री)).*(?:\bmeiosis\b|अर्धसूत्री)/i, "meiosis_stages"],
   [/\bsynap(?:se|tic)\b/i, "synapse"],
   [/\bbenzene\b/i, "benzene_resonance"],
+  [/\bphotoelectric\b|प्रकाश.?विद्युत/i, "photoelectric_effect"],
+  [/\bball\b.*\bthrown (?:straight |vertically )?up/i, "ball_thrown_up"],
+  [/\bSN1\b.*\bSN2\b|\bSN2\b.*\bSN1\b/i, "sn1_and_sn2"],
   [/\bangles? sum\b.*\btriangle|\btriangle\b.*\b(?:angles? sum|180)|\b(?:sum of|angles (?:of|in)) .*\btriangle|त्रिभुज.*कोण.*(?:योग|180)|త్రిభుజ.*కోణా.*(?:మొత్తం|180)|முக்கோண.*கோண.*(?:கூடுதல்|180)/i, "triangle_angles"],
-  [/\bglass slab\b|(?:काँच|कांच).*(?:स्लैब|पट्टिका)/i, "glass_slab"],
+  [/\bglass slab\b|(?:काँच|कांच).*(?:स्लैब|पट्टिका)|గాజు.*(?:దిమ్మ|పలక|స్లాబ్)|கண்ணாடி.*(?:பாளம்|கட்டி|பலகை)/i, "glass_slab"],
   [/\b(?:blocks?|box|forces?)\b.*\b(?:slope|inclined?|incline)\b|\b(?:slope|inclined plane)\b.*\b(?:blocks?|forces?)\b/i, "incline_forces"],
   [/\b(?:capacitor|plates)\b.*\bpulled apart\b/i, "capacitor_pulled_apart"],
 ];
@@ -746,6 +799,10 @@ const ABOUT: Partial<Record<FigureName, RegExp>> = {
   dna_replication: /\bdna\b|replicat/i,
   lcr_circuit: /\blcr\b|\brlc\b|impedance|resonan|reactance|alternating|\bac\b|inductor|capacitor/i,
   induction_coil: /induc|lenz|faraday|magnet|flux/i,
+  photoelectric_effect: /photoelectric|photon|work function|threshold/i,
+  ball_thrown_up: /thrown|upward|free fall|gravity/i,
+  supply_falls: /supply|price|demand/i,
+  sn1_and_sn2: /\bsn\s?[12]\b|nucleophil|substitution/i,
   glass_slab: /slab|refract/i,
   incline_forces: /slope|inclin/i,
   wire_and_charge: /wire/i,
@@ -765,6 +822,25 @@ export const figureSuits = (name: unknown, title: string) => name !== "mitosis_s
 export function figureFits(name: unknown, lesson: string): boolean {
   const about = typeof name === "string" && Object.hasOwn(ABOUT, name) ? ABOUT[name as FigureName] : undefined;
   return !about || about.test(lesson) || (lesson.match(/[\u0900-\u0DFF]/g)?.length ?? 0) > lesson.length / 5;
+}
+
+const wordsOf = (s: string) =>
+  s.toLowerCase().replace(/['’]s\b/g, "").split(/[^a-z0-9]+/).map((w) => (w.length > 3 ? w.replace(/(?<!s)s$/, "") : w)).filter((w) => w && !/^(?:of|the|a|an|in|at|to|and|on|is)$/.test(w));
+
+/**
+ * The part that a label really names. "Weight W = mg" belongs on the weight, also when the model said weight_into_slope.
+ * Only a label with exactly the words of another part is moved: symbols, numbers and units do not count.
+ */
+export function partNamed(chosen: string, english: string, parts: string[]): string {
+  const known = new Set(parts.flatMap(wordsOf));
+  const said = wordsOf(english);
+  const key = (words: string[]) => [...new Set(words)].sort().join(" ");
+  // Any other word, as in "torn copy of angle A", says more than the name of a part.
+  if (said.some((w) => !known.has(w) && w.length > 2 && !/\d/.test(w))) return chosen;
+  const named = key(said.filter((w) => known.has(w)));
+  if (!named || key(wordsOf(chosen)) === named) return chosen;
+  const same = parts.filter((p) => key(wordsOf(p)) === named);
+  return same.length === 1 ? same[0] : chosen;
 }
 
 export function figureFor(name: unknown): Figure | null {
