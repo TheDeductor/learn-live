@@ -232,7 +232,7 @@ export default function Teacher({ mood }: { mood: TeacherMood }) {
       <defs>
         <filter id={`${id}ink`} filterUnits="userSpaceOnUse" x="-40" y="-110" width="290" height="385" colorInterpolationFilters="sRGB">
           <feTurbulence type="fractalNoise" baseFrequency="0.022" numOctaves="1" seed={TRACINGS[0]} />
-          <feDisplacementMap in="SourceGraphic" scale="5" xChannelSelector="R" yChannelSelector="G" />
+          <feDisplacementMap in="SourceGraphic" scale="8" xChannelSelector="R" yChannelSelector="G" />
         </filter>
         <clipPath id={`${id}cap`}>
           <path d={CAP_SHAPE} />
@@ -274,6 +274,7 @@ export default function Teacher({ mood }: { mood: TeacherMood }) {
           <path d="M71 58 C69 98 70 146 69 188 C69 207 74 217 90 219 C104 221 121 221 135 219 C151 216 156 206 156 186 C157 142 156 96 154 58 Z" fill={PAPER} stroke={INK} strokeWidth="4" />
           <g clipPath={`url(#${id}band)`}>
             <path d={scribble(64, 160, 183, 222, 10.5)} stroke={BLUE} strokeWidth="7.6" />
+            <path d="M84 190 L94 218 L106 189 M124 192 L134 216 L145 188" stroke="var(--blue-deep)" strokeWidth="6" opacity="0.4" />
           </g>
           <path d="M70 184 C95 189 130 189 156 183" stroke={INK} strokeWidth="3" />
           <path d="M145 74 C146 104 146 132 145 166 M138 152 C138 158 138 164 137 169" stroke={INK} strokeWidth="1.8" opacity="0.35" />
@@ -309,6 +310,7 @@ export default function Teacher({ mood }: { mood: TeacherMood }) {
             <path d={CAP_SHAPE} fill={PAPER} />
             <g clipPath={`url(#${id}cap)`}>
               <path d={scribble(58, 168, 13, 67, 11.5)} stroke={BLUE} strokeWidth="8.4" />
+              <path d="M70 26 L82 58 L93 22 L101 60 M118 20 L127 58 L139 24" stroke="var(--blue-deep)" strokeWidth="6" opacity="0.4" />
             </g>
             <path d={CAP_SHAPE} stroke={INK} strokeWidth="4" />
             <path d="M157 25 C168 22 175 26 175 36 C176 52 176 66 174 80 C173 86 167 86 166 80 C167 66 167 52 165 41 C164 38 162 37 159 37" fill={PAPER} stroke={INK} strokeWidth="3.4" />

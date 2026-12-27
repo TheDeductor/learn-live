@@ -12,27 +12,37 @@
   gap: var(--space-2);
   min-height: 48px;
   padding: 8px 18px 8px 14px;
-  border: 1.5px solid var(--line-strong);
-  border-radius: var(--r-control);
-  background: var(--board);
+  border: 2px solid var(--ink);
+  border-radius: 10px 15px 9px 16px / 15px 10px 14px 9px;
+  background: var(--swipe) 0 0 / 0 100% no-repeat var(--board);
+  box-shadow: 0 3px 0 var(--ink);
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
-  transition: background-color var(--speed) var(--ease);
+  transition:
+    background-size 260ms var(--ease),
+    transform 90ms var(--ease),
+    box-shadow 90ms var(--ease);
 }
 
 .micBtn:hover:not(:disabled) {
-  background: var(--blue-wash);
+  background-size: 100% 100%;
+}
+
+.micBtn:active:not(:disabled) {
+  box-shadow: none;
+  transform: translateY(3px);
 }
 
 .micBtn:disabled {
+  border-style: dashed;
+  box-shadow: none;
   color: var(--ink-soft);
   background: var(--board-soft);
 }
 
 .micBtnRecording,
 .micBtnRecording:hover:not(:disabled) {
-  border-color: var(--red);
   background: var(--red);
   color: #fff;
 }

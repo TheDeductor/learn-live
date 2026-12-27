@@ -81,7 +81,7 @@ function groupMetrics(g: SVGGElement) {
   }
   const filledBoxes: Box[] = [];
   for (const shape of Array.from(g.querySelectorAll(FILLED_SHAPE_SELECTOR))) {
-    if (!isOpaqueFill(shape)) continue;
+    if (!isOpaqueFill(shape) || shape.closest("[data-pressed]")) continue;
     const b = safeBBox(shape as SVGGraphicsElement);
     if (b) filledBoxes.push(b);
   }

@@ -1,6 +1,7 @@
 import { ICONS, type IconName } from "@/lib/icons";
 import type { LangCode } from "@/lib/langs";
 import type { SketchPath } from "@/lib/scene";
+import { pressure, scribbleIn, wobble } from "@/lib/wobble";
 import { playSound } from "@/lib/sounds";
 import styles from "./StickyNote.module.css";
 
@@ -60,6 +61,7 @@ export default function StickyNote({ art, tag, text, lang, onPick }: Props) {
     <button
       type="button"
       className={styles.note}
+      data-own-sound
       lang={lang}
       onClick={() => {
         playSound("stick");
@@ -69,7 +71,12 @@ export default function StickyNote({ art, tag, text, lang, onPick }: Props) {
       {tag && <span className={styles.tag} lang="en">{tag}</span>}
       {art && <svg className={styles.art} viewBox="0 0 100 100" fill="none" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
         {paths.map((p, i) => (
-          <path key={i} d={p.d} stroke={`var(--${p.color})`} strokeWidth={WIDTH[p.marker]} fill={p.fill ? `var(--${p.color})` : "none"} fillOpacity={0.16} />
+          <g key={i} stroke={`var(--${p.color})`}>
+            {p.fill && <path d={scribbleIn(p.d, 7, 128)} strokeWidth="6.5" strokeOpacity="0.32" />}
+            {p.fill && <path d={scribbleIn(p.d, 17, 141)} strokeWidth="8" strokeOpacity="0.14" />}
+            <path d={wobble(p.d, 1.7)} strokeWidth={WIDTH[p.marker]} />
+            <path d={pressure(wobble(p.d, 1.7), WIDTH[p.marker])} stroke="none" fill={`var(--${p.color})`} />
+          </g>
         ))}
       </svg>}
       <span className={styles.words}>{text}</span>

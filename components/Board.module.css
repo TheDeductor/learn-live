@@ -8,6 +8,7 @@
 
 /* The drawing sits straight on the board: no box around it. */
 .surface {
+  position: relative;
   width: 100%;
   height: max(260px, calc(100dvh - 424px));
   overflow: hidden;

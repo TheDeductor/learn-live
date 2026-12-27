@@ -1,9 +1,11 @@
 /**
  * Marker ink for model-made SVG drawings. Runs in the browser only.
  *
- * inkify() redraws ruler-straight shapes with a slightly unsteady hand.
+ * inkify() redraws every clean shape with an unsteady hand (lib/wobble.ts).
  * playInk() draws one step stroke by stroke, with a marker following the line.
  */
+
+import { pressure, scribbleIn, wobble } from "@/lib/wobble";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const SHAPES = "line, polyline, polygon, rect, circle, ellipse, path";
@@ -17,85 +19,41 @@ const MAX_STEP_MS = 3600;
 
 type Point = [number, number];
 
-/** Repeatable noise from -1 to 1, so a drawing looks the same on every visit. */
-function makeNoise(seed: number) {
-  let s = (Math.abs(Math.floor(seed * 1000)) % 2147483646) + 1;
-  return () => {
-    s = (s * 16807) % 2147483647;
-    return (s / 2147483647) * 2 - 1;
-  };
-}
-
 const f = (n: number) => n.toFixed(2);
 
-/** One straight edge with a small bend. Ends stay exact so corners and arrows still meet. */
-function edge([x1, y1]: Point, [x2, y2]: Point, noise: () => number): string {
-  const length = Math.hypot(x2 - x1, y2 - y1);
-  if (length < 12) return `L ${f(x2)} ${f(y2)}`;
-  const bend = Math.min(1.6, length * 0.012);
-  const nx = -(y2 - y1) / length;
-  const ny = (x2 - x1) / length;
-  const at = (t: number) => {
-    const off = noise() * bend;
-    return `${f(x1 + (x2 - x1) * t + nx * off)} ${f(y1 + (y2 - y1) * t + ny * off)}`;
-  };
-  return `C ${at(0.33)} ${at(0.67)} ${f(x2)} ${f(y2)}`;
-}
+const through = (points: Point[], closed: boolean) =>
+  points.map(([x, y], i) => `${i ? "L" : "M"} ${f(x)} ${f(y)}`).join(" ") + (closed ? " Z" : "");
 
-function polygonPath(points: Point[], closed: boolean, noise: () => number): string {
-  const parts = [`M ${f(points[0][0])} ${f(points[0][1])}`];
-  for (let i = 1; i < points.length; i++) parts.push(edge(points[i - 1], points[i], noise));
-  if (closed) parts.push(edge(points[points.length - 1], points[0], noise), "Z");
-  return parts.join(" ");
-}
-
-function ovalPath(cx: number, cy: number, rx: number, ry: number, noise: () => number): string {
-  const count = 8;
-  const wobble = Math.min(0.012, 0.45 / Math.max(rx, ry, 1));
-  const pts: Point[] = Array.from({ length: count }, (_, i) => {
-    const angle = -Math.PI / 2 + (i / count) * Math.PI * 2;
-    const k = 1 + noise() * wobble;
-    return [cx + Math.cos(angle) * rx * k, cy + Math.sin(angle) * ry * k];
-  });
-  const at = (i: number) => pts[(i + count) % count];
-  let d = `M ${f(pts[0][0])} ${f(pts[0][1])}`;
-  for (let i = 0; i < count; i++) {
-    const [a, b, c, e] = [at(i - 1), at(i), at(i + 1), at(i + 2)];
-    d += ` C ${f(b[0] + (c[0] - a[0]) / 6)} ${f(b[1] + (c[1] - a[1]) / 6)} ${f(c[0] - (e[0] - b[0]) / 6)} ${f(c[1] - (e[1] - b[1]) / 6)} ${f(c[0])} ${f(c[1])}`;
-  }
-  return `${d} Z`;
-}
-
-/** Hand-drawn path data for a basic shape, or null when the shape should stay as it is. */
-export function handPath(tag: string, attr: (name: string) => string | null): string | null {
+/** The outline of a basic shape as a path, or null when it is not one. */
+export function shapePath(tag: string, attr: (name: string) => string | null): string | null {
   const n = (name: string) => Number(attr(name) ?? 0);
+  if (tag === "path") return attr("d");
   if (tag === "line") {
     const v = [n("x1"), n("y1"), n("x2"), n("y2")];
-    if (!v.every(Number.isFinite)) return null;
-    return polygonPath([[v[0], v[1]], [v[2], v[3]]], false, makeNoise(v[0] + v[1] * 3 + v[2] * 7 + v[3] * 11));
+    return v.every(Number.isFinite) ? through([[v[0], v[1]], [v[2], v[3]]], false) : null;
   }
   if (tag === "rect") {
     const [x, y, w, h] = [n("x"), n("y"), n("width"), n("height")];
     if (![x, y, w, h].every(Number.isFinite) || w <= 0 || h <= 0) return null;
-    // Rounded boxes already look soft, and squaring them would change the drawing.
-    if (n("rx") > 0 || n("ry") > 0) return null;
-    return polygonPath([[x, y], [x + w, y], [x + w, y + h], [x, y + h]], true, makeNoise(x + y * 3 + w * 7 + h));
+    const r = Math.min(Math.max(n("rx"), n("ry"), 0) || 0, w / 2, h / 2);
+    if (!r) return through([[x, y], [x + w, y], [x + w, y + h], [x, y + h]], true);
+    const [right, foot] = [x + w, y + h];
+    return (
+      `M ${f(x + r)} ${f(y)} L ${f(right - r)} ${f(y)} Q ${f(right)} ${f(y)} ${f(right)} ${f(y + r)} L ${f(right)} ${f(foot - r)} ` +
+      `Q ${f(right)} ${f(foot)} ${f(right - r)} ${f(foot)} L ${f(x + r)} ${f(foot)} Q ${f(x)} ${f(foot)} ${f(x)} ${f(foot - r)} L ${f(x)} ${f(y + r)} Q ${f(x)} ${f(y)} ${f(x + r)} ${f(y)} Z`
+    );
   }
   if (tag === "circle" || tag === "ellipse") {
     const rx = tag === "circle" ? n("r") : n("rx");
     const ry = tag === "circle" ? n("r") : n("ry");
     const [cx, cy] = [n("cx"), n("cy")];
     if (![cx, cy, rx, ry].every(Number.isFinite) || Math.min(rx, ry) < 4) return null;
-    return ovalPath(cx, cy, rx, ry, makeNoise(cx + cy * 3 + rx * 7 + ry));
+    return `M ${f(cx)} ${f(cy - ry)} A ${f(rx)} ${f(ry)} 0 0 1 ${f(cx)} ${f(cy + ry)} A ${f(rx)} ${f(ry)} 0 0 1 ${f(cx)} ${f(cy - ry)} Z`;
   }
   if (tag === "polyline" || tag === "polygon") {
     const nums = (attr("points") ?? "").trim().split(/[\s,]+/).map(Number);
     if (nums.length < 4 || nums.length % 2 || !nums.every(Number.isFinite)) return null;
-    const pts: Point[] = [];
-    for (let i = 0; i < nums.length; i += 2) pts.push([nums[i], nums[i + 1]]);
-    // Many short edges mean a plotted curve: leave the data exact.
-    if (pts.length > 12) return null;
-    return polygonPath(pts, tag === "polygon", makeNoise(nums[0] + nums[1] * 3 + nums.length));
+    return through(Array.from({ length: nums.length / 2 }, (_, i) => [nums[i * 2], nums[i * 2 + 1]] as Point), tag === "polygon");
   }
   return null;
 }
@@ -117,8 +75,13 @@ export function inkify(root: SVGSVGElement) {
   root.dataset.ink = "true";
   for (const el of Array.from(root.querySelectorAll(SHAPES))) {
     if (el.closest("defs, marker")) continue;
-    const d = handPath(el.tagName.toLowerCase(), (name) => el.getAttribute(name));
-    if (!d) continue;
+    const clean = shapePath(el.tagName.toLowerCase(), (name) => el.getAttribute(name));
+    if (!clean) continue;
+    const d = wobble(clean);
+    if (el.tagName.toLowerCase() === "path") {
+      el.setAttribute("d", d);
+      continue;
+    }
     const path = document.createElementNS(SVG_NS, "path");
     for (const a of Array.from(el.attributes)) {
       if (!GEOMETRY.has(a.name)) path.setAttribute(a.name, a.value);
@@ -130,7 +93,59 @@ export function inkify(root: SVGSVGElement) {
     if (el.closest("defs, marker")) continue;
     const width = parseFloat(el.getAttribute("stroke-width") ?? "");
     if (el.hasAttribute("stroke") && Number.isFinite(width)) el.dataset.marker = markerKind(width);
+    if (el.tagName.toLowerCase() === "path") {
+      colourIn(el);
+      pressDown(el, width);
+    }
   }
+}
+
+/** The extra ink of each stroke, kept back until that stroke has been drawn. */
+const pressed = new WeakMap<Element, SVGGElement>();
+
+/** Lets a line swell and darken a little where the hand presses. */
+function pressDown(el: SVGElement, width: number) {
+  const color = el.getAttribute("stroke") ?? "none";
+  if (color === "none" || !(width >= 1.2 && width < 8) || el.hasAttribute("stroke-dasharray")) return;
+  const d = pressure(el.getAttribute("d") ?? "", width);
+  if (!d) return;
+  const group = document.createElementNS(SVG_NS, "g");
+  group.setAttribute("data-pressed", "");
+  for (const [fill, opacity] of [[color, "1"], ["#0b1630", "0.2"]]) {
+    const path = document.createElementNS(SVG_NS, "path");
+    path.setAttribute("d", d);
+    path.setAttribute("fill", fill);
+    path.setAttribute("fill-opacity", opacity);
+    group.append(path);
+  }
+  el.after(group);
+  pressed.set(el, group);
+}
+
+/** Swaps a flat tint for marker scribble: one pass all over, then a second, looser one that leaves darker bands. */
+function colourIn(el: SVGElement) {
+  const fill = el.getAttribute("fill") ?? "none";
+  const opacity = Number(el.getAttribute("fill-opacity") ?? 1);
+  if (fill === "none" || opacity > 0.35) return;
+  const d = el.getAttribute("d") ?? "";
+  const passes = [
+    [3.1, 128, 3.5, opacity * 1.7],
+    [7.5, 141, 3.8, opacity],
+  ] as const;
+  const scribbles = passes.map(([gap, angle, width, strength]) => {
+    const path = document.createElementNS(SVG_NS, "path");
+    path.setAttribute("d", scribbleIn(d, gap, angle));
+    path.setAttribute("stroke", fill);
+    path.setAttribute("stroke-width", String(width));
+    path.setAttribute("stroke-opacity", strength.toFixed(2));
+    path.setAttribute("stroke-linecap", "round");
+    path.setAttribute("stroke-linejoin", "round");
+    path.setAttribute("fill", "none");
+    return path;
+  });
+  if (!scribbles[0].getAttribute("d")) return;
+  el.setAttribute("fill-opacity", (opacity * 0.5).toFixed(3));
+  el.after(...scribbles.filter((p) => p.getAttribute("d")));
 }
 
 type Item = {
@@ -142,6 +157,7 @@ type Item = {
 };
 
 function clearInk(el: SVGGraphicsElement) {
+  pressed.get(el)?.style.removeProperty("opacity");
   for (const name of ["opacity", "stroke-dasharray", "stroke-dashoffset", "fill-opacity", "marker-start", "marker-end", "clip-path"]) {
     el.style.removeProperty(name);
   }
@@ -205,7 +221,7 @@ function makePen(root: SVGSVGElement): SVGGElement {
 /** Draw one group. Returns a function that finishes the drawing at once. */
 export function playInk(root: SVGSVGElement, group: SVGGElement, onDone?: () => void): () => void {
   const targets = Array.from(group.querySelectorAll<SVGGraphicsElement>(`${SHAPES}, text`)).filter(
-    (el) => !el.closest("defs, marker"),
+    (el) => !el.closest("defs, marker, [data-pressed]"),
   );
   if (!targets.length || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     onDone?.();
@@ -224,7 +240,10 @@ export function playInk(root: SVGSVGElement, group: SVGGElement, onDone?: () => 
     }
   }
   const rate = Math.max(1, total / MAX_STEP_MS);
-  for (const item of items) item.set(0);
+  for (const item of items) {
+    item.set(0);
+    pressed.get(item.el)?.style.setProperty("opacity", "0");
+  }
 
   const pen = makePen(root);
   let frame = 0;

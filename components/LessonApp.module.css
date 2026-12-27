@@ -263,7 +263,11 @@
 }
 
 .step:hover {
-  background: rgb(255 255 255 / 0.5);
+  background: rgb(255 255 255 / 0.6);
+}
+
+.step:active {
+  transform: translateY(2px);
 }
 
 .stepSeen {
@@ -397,9 +401,19 @@
   white-space: nowrap;
 }
 
-.subject:hover span,
 .subject input:checked + span {
   color: var(--blue);
+}
+
+/* A highlighter swipe before choosing, the red ring after. */
+.subject span {
+  background: var(--swipe) 8px 55% / 0 24px no-repeat;
+  transition: background-size 260ms var(--ease);
+}
+
+.subject:hover input:not(:checked) + span {
+  background-size: calc(100% - 16px) 24px;
+  color: var(--ink);
 }
 
 .subject input:checked + span {
@@ -457,6 +471,7 @@
   inset: 0 34% auto 0;
   aspect-ratio: 320 / 300;
 }
+
 
 .askTeacher {
   position: absolute;
@@ -612,8 +627,8 @@
 .textarea {
   width: 100%;
   padding: 12px 14px;
-  border: 1.5px solid var(--line-strong);
-  border-radius: var(--r-control);
+  border: 2px solid var(--ink);
+  border-radius: var(--r-hand);
   background: var(--board);
   line-height: 1.5;
   resize: vertical;
@@ -668,32 +683,55 @@
   list-style: none;
 }
 
+/* Answer slips. */
 .option {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: var(--space-3);
   width: 100%;
   min-height: 56px;
-  padding: 14px 16px;
-  border: 1.5px solid var(--line-strong);
-  border-radius: var(--r-control);
-  background: var(--board);
+  padding: 10px 16px 10px 12px;
+  border: 2px solid var(--ink);
+  border-radius: var(--r-hand);
+  background: var(--swipe) 0 0 / 0 100% no-repeat var(--board);
+  box-shadow: 0 3px 0 var(--ink);
   font-size: var(--t-lg);
   line-height: 1.35;
   text-align: left;
   transition:
-    background-color var(--speed) var(--ease),
-    border-color var(--speed) var(--ease);
+    background-size 300ms var(--ease),
+    transform 90ms var(--ease),
+    box-shadow 90ms var(--ease);
 }
 
-.option:hover {
-  border-color: var(--blue);
-  background: var(--blue-wash);
+.options li:nth-child(even) .option {
+  border-radius: 9px 15px 10px 16px / 14px 9px 15px 10px;
+}
+
+.option:hover:not(:disabled) {
+  background-size: 100% 100%;
+}
+
+.option:disabled {
+  box-shadow: none;
 }
 
 .optionLetter {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 2px solid var(--blue);
+  border-radius: 52% 46% 55% 44% / 46% 54% 45% 55%;
+  font-family: var(--font-hand-stack);
   font-weight: 700;
   color: var(--blue);
+}
+
+.option:hover:not(:disabled) .optionLetter {
+  background: var(--blue);
+  color: #fff;
 }
 
 .recap {
@@ -853,17 +891,20 @@
 .quickItem {
   min-height: 40px;
   padding: 6px 12px;
-  border: 1.5px solid var(--line-strong);
-  border-radius: 20px;
-  background: transparent;
+  border: 2px solid var(--ink);
+  border-radius: 18px 22px 17px 23px / 22px 17px 23px 18px;
+  background: var(--swipe) 0 0 / 0 100% no-repeat var(--board);
   font-size: var(--t-sm);
   font-weight: 600;
+  transition: background-size 260ms var(--ease);
 }
 
 .quickItem:hover:not(:disabled) {
-  border-color: var(--blue);
-  background: var(--board);
-  color: var(--blue);
+  background-size: 100% 100%;
+}
+
+.quickItem:active:not(:disabled) {
+  transform: translateY(1px);
 }
 
 /* ---------- practice quiz ---------- */
@@ -947,6 +988,7 @@
 
 /* ---------- buttons ---------- */
 
+/* Keys inked by hand. They stand a little proud of the surface and press down. */
 .btnPrimary,
 .btnGhost {
   display: inline-flex;
@@ -955,32 +997,56 @@
   gap: var(--space-2);
   min-height: 48px;
   padding: 8px 18px;
-  border: 1.5px solid var(--line-strong);
-  border-radius: var(--r-control);
-  background: var(--board);
-  font-weight: 600;
-  transition: background-color var(--speed) var(--ease);
+  border: 2px solid var(--ink);
+  border-radius: var(--r-hand);
+  background: var(--swipe) 0 0 / 0 100% no-repeat var(--board);
+  box-shadow: 0 3px 0 var(--ink);
+  font-weight: 700;
+  transition:
+    background-size 260ms var(--ease),
+    transform 90ms var(--ease),
+    box-shadow 90ms var(--ease);
+}
+
+.btnGhost:hover:not(:disabled) {
+  background-size: 100% 100%;
 }
 
 .btnPrimary:active:not(:disabled),
 .btnGhost:active:not(:disabled),
-.option:active {
-  transform: translateY(1px);
+.option:active:not(:disabled) {
+  box-shadow: 0 0 0 var(--ink);
+  transform: translateY(3px);
 }
 
-.btnGhost:hover:not(:disabled) {
-  background: var(--blue-wash);
-}
-
+/* Coloured in with the blue marker, streaks and all. */
 .btnPrimary {
   padding-inline: 24px;
-  border-color: var(--blue);
-  background: var(--blue);
+  background:
+    repeating-linear-gradient(101deg, transparent 0 9px, rgb(255 255 255 / 0.13) 10px 11.5px, transparent 13px 21px, rgb(0 10 50 / 0.16) 23px 26px, transparent 28px 34px),
+    var(--blue);
   color: #fff;
 }
 
 .btnPrimary:hover:not(:disabled) {
-  background: var(--blue-deep);
+  background-color: #2a59cc;
+}
+
+.btnPrimary:disabled,
+.btnGhost:disabled {
+  border-style: dashed;
+  border-color: var(--line-strong);
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink-soft);
+}
+
+.nextIcon {
+  transition: transform 200ms var(--ease);
+}
+
+.btnPrimary:hover .nextIcon {
+  transform: translateX(4px);
 }
 
 .btnNext {
@@ -994,33 +1060,34 @@
 
 @keyframes nudge {
   40% {
-    box-shadow: 0 0 0 7px rgb(26 69 176 / 0.28);
-    transform: translateX(3px);
+    box-shadow: 0 3px 0 var(--ink), 0 0 0 8px rgb(255 214 74 / 0.65);
+    transform: translateY(-2px);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .btnReady {
     animation: none;
-    box-shadow: 0 0 0 4px rgb(26 69 176 / 0.28);
+    box-shadow: 0 3px 0 var(--ink), 0 0 0 5px rgb(255 214 74 / 0.65);
   }
 }
 
-.btnGhost:disabled {
-  background: transparent;
-  color: var(--ink-soft);
-}
-
+/* A link is underlined with a marker. */
 .btnText {
   align-self: flex-start;
   min-height: 44px;
-  padding: 0;
+  padding: 0 3px;
   border: 0;
-  background: none;
-  font-weight: 600;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 6' preserveAspectRatio='none'%3E%3Cpath d='M1 3.6C18 1.4 32 4.8 52 3S88 1.8 119 3.8' fill='none' stroke='%231a45b0' stroke-width='1.9' stroke-linecap='round'/%3E%3C/svg%3E") 0 calc(50% + 14px) / 100% 6px no-repeat,
+    var(--swipe) 0 50% / 0 26px no-repeat;
+  font-weight: 700;
   color: var(--blue);
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  transition: background-size 260ms var(--ease);
+}
+
+.btnText:hover {
+  background-size: 100% 6px, 100% 26px;
 }
 
 .speaker {
@@ -1037,8 +1104,12 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-2) var(--space-5);
-  padding: var(--space-4) var(--space-5);
-  background: var(--wall-band);
+  padding: calc(var(--space-3) + 11px) var(--space-5) var(--space-3);
+  /* A low cupboard: a wooden top over painted doors. The teacher stands on it. */
+  background:
+    linear-gradient(#d9a86c, #c08a4d 9px, #7d5429 9px 12px, rgb(16 45 57 / 0.35) 12px, transparent 19px),
+    repeating-linear-gradient(90deg, transparent 0 236px, rgb(14 42 54 / 0.4) 236px 239px, rgb(255 255 255 / 0.09) 239px 241px),
+    var(--wall-band);
   color: var(--wall-band-soft);
   font-size: var(--t-sm);
 }

@@ -2,11 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
 import Board, { type BoardDrawing } from "./Board";
+import Classroom, { DeskThings, WallClock } from "./Classroom";
 import Handwriting from "./Handwriting";
 import HeroSketch from "./HeroSketch";
 import ScoreStars from "./ScoreStars";
 import SoundMenu, { DEFAULT_PREFS, type SoundPrefs } from "./SoundMenu";
-import WindowLight from "./WindowLight";
 import WipeBoard from "./WipeBoard";
 import { bandForClass, paceForClass, type BandId } from "@/lib/bands";
 import MicButton from "./MicButton";
@@ -225,6 +225,22 @@ function CheckIcon() {
         strokeLinecap="round"
         strokeLinejoin="round"
       />
+    </svg>
+  );
+}
+
+function PageIcon() {
+  return (
+    <svg className={styles.speaker} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      <path d="M6 3.2 L14.6 3 L19 7.6 L18.8 20.8 L5.6 21 Z M14.4 3.4 L14.6 8 L18.8 7.8 M12.1 18 V11.8 M9.4 14.2 L12.1 11.4 L14.9 14.1" />
+    </svg>
+  );
+}
+
+function NextIcon() {
+  return (
+    <svg className={`${styles.speaker} ${styles.nextIcon}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      <path d="M3.5 12.6 C9 11.4 14 12.4 20 11.9 M14 5.8 C16 8.4 18 10.2 20.4 11.8 C18 13.6 16 15.6 14.6 18.4" />
     </svg>
   );
 }
@@ -1583,6 +1599,7 @@ export default function LessonApp() {
             disabled={docReading}
             onClick={() => fileInputRef.current?.click()}
           >
+            <PageIcon />
             {docReading ? `Reading page, ${docElapsed} s` : pageText !== null ? "Replace page" : "Upload textbook page"}
           </button>
           {docReading ? (
@@ -1660,6 +1677,7 @@ export default function LessonApp() {
             </button>
             <button type="button" className={`${styles.btnPrimary} ${styles.btnNext} ${stepHeard ? styles.btnReady : ""}`} onClick={nextStep}>
               {step < totalSteps ? "Next" : "Check question"}
+              <NextIcon />
             </button>
           </div>
         </>
@@ -2109,8 +2127,14 @@ export default function LessonApp() {
   );
 
   return (
-    <div className={styles.page}>
-      <WindowLight branch={phase === "start"} />
+    <div
+      className={styles.page}
+      onClickCapture={(e) => {
+        const hit = (e.target as Element).closest("button, input[type=radio]");
+        if (hit && !hit.hasAttribute("data-own-sound")) playSound("tap");
+      }}
+    >
+      <Classroom branch={phase === "start"} />
       <header className={styles.topbar}>
         <h1 className={styles.brand}>
           <svg className={styles.logo} viewBox="0 0 48 48" aria-hidden="true" focusable="false">
@@ -2141,6 +2165,7 @@ export default function LessonApp() {
               <span lang={lang}>{LANGS.find((l) => l.code === lang)?.label}</span>
             </span>
           )}
+          <WallClock />
           <SoundMenu prefs={prefs} onChange={changePrefs} />
           {phase !== "start" && (
             <button type="button" className={styles.btnGhost} onClick={() => resetLesson(false)}>
@@ -2190,6 +2215,7 @@ export default function LessonApp() {
       )}
 
       <footer className={styles.band}>
+        {phase !== "start" && !tray && <DeskThings />}
         <p id="products-label">Sarvam AI used in this lesson</p>
         <ul className={styles.products} aria-labelledby="products-label">
           {PRODUCTS.map((p) => (

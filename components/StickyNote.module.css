@@ -38,16 +38,18 @@
   height: 20px;
   margin-left: -10px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #6f97ff, var(--blue) 55%, var(--blue-deep));
+  background: radial-gradient(circle at 35% 30%, #fff9 6%, transparent 34%), var(--magnet, var(--blue));
   box-shadow: 0 3px 4px rgb(28 39 51 / 0.4);
 }
 
 .note:nth-of-type(2) {
-  --paper: #ffd3da;
+  --magnet: #2e7d55;
+  --paper: #ffd0c4;
   --tilt: 1.2deg;
 }
 
 .note:nth-of-type(3) {
+  --magnet: #c8402f;
   --paper: #c9e8fb;
   --tilt: -0.7deg;
 }

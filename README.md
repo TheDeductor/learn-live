@@ -215,6 +215,7 @@ lib/
   voice.ts                 # Client recorder/timer/caption helpers
   subjects.ts              # Subjects per class, board ruling and teaching rules
   rig.ts                   # Spring skeleton of the marker character
+  wobble.ts                # Makes clean shapes look hand-drawn
   mouth.ts                 # Lip shapes read from the voice clip
   sounds.ts                # Short classroom sounds, made in the browser
   history.ts               # Past lessons kept on this device

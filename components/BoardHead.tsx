@@ -70,7 +70,7 @@ export default function BoardHead({ classLevel, lang, subject, note, onChange }:
         <span className={styles.dateWord}>Date</span> <b>{date}</b>
       </p>
       <svg className={styles.rule} viewBox="0 0 1000 8" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-        <path d="M2 5 C 160 2 330 6 520 4 S 860 3 998 5" />
+        <path d="M2 5 C 90 1.5 170 6.8 262 4.2 C 350 1.8 402 6 498 4.8 C 590 3.4 650 6.6 742 3.6 C 838 1.4 900 6.4 998 4.4" />
       </svg>
     </div>
   );

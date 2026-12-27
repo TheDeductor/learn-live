@@ -50,6 +50,10 @@
   --space-6: 32px;
   --space-7: 48px;
   --r-control: 8px;
+  /* Corners of a box drawn by hand: no two alike. */
+  --r-hand: 14px 9px 16px 10px / 10px 15px 9px 14px;
+  /* A highlighter swipe, used for every hover. */
+  --swipe: linear-gradient(94deg, #ffe58a, #ffec9f 60%, #ffe07a);
   --r-board: 14px;
   --ease: cubic-bezier(0.2, 0.6, 0.2, 1);
   --speed: 200ms;

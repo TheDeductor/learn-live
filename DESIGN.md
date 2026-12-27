@@ -38,6 +38,12 @@ them to the marker colours. If a colour changes in the prompt, change the mappin
 | Chisel tip | 4 | The most important shape or arrow |
 | Highlighter | 14 | The key word of the current step |
 
+### The hand (`lib/wobble.ts`)
+Nothing on the board is ruler-straight. `components/ink.ts` redraws every shape: lines drift and shake a little,
+rings are slightly egg-shaped and overlap where they close, a stroke gets wider and darker where the hand
+presses, and tints are scribbled in. Colours stay at full strength. Arrow heads and small marks stay crisp.
+The same shape always gets the same wobble.
+
 In drawings: blue is for objects, green for living things or results, orange for energy and movement,
 purple for a second thing being compared, grey for notes, and red only for the idea to fix.
 
@@ -87,6 +93,16 @@ White enamel in a thin metal frame with dark corner caps, two bands of window sh
 rubbed-out ink. Ruling every 24px: dots, or squares and lines for some subjects. The top line reads Class,
 Subject and Date, as on a school board, and stays when the board is rubbed clean. A diagram grows across the steps; it is never replaced by a new one.
 The drawing is zoomed to fill the board. Each one has two arrangements: nearly square for phones and tablets, wide for laptops.
+
+## The classroom (`components/Classroom.tsx`)
+Cream wall above, washable blue-green paint below, light through a barred window that follows the time of day,
+and a clock that shows the real time. The teacher stands on a low cupboard with a wooden top. Hand-drawn charts
+hang beside the board on screens of 1660px and wider. Keep the wall behind the side panel calm.
+
+## Buttons
+Inked by hand: a 2px ink outline with uneven corners and a 3px edge. They press down when clicked. Every hover is
+the same yellow highlighter swipe. The main action is coloured in with the blue marker. Links have a marker
+underline. A button that cannot be used has a dashed outline and no edge.
 
 ## Layout
 - Start: one full-width board. It asks one question; class and language sit above it.
