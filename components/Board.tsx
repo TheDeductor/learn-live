@@ -296,19 +296,22 @@ export default function Board({ drawing, step, lang = "en-IN", now = null, plain
 
   // A label lights up as the teacher says it.
   useEffect(() => {
-    if (drawing.kind !== "svg" || now === null) return;
+    // `line` is another sentence, such as a question, so its words do not belong to this step.
+    if (drawing.kind !== "svg" || now === null || line !== undefined) return;
     const root = pageRef.current?.querySelector("svg");
     if (!root) return;
     const caption = drawing.steps[step - 1]?.caption ?? "";
     const labels = Array.from(root.querySelectorAll<SVGTextElement>(":scope > g[data-step] text")).filter(
-      (el) => Number(el.closest("g[data-step]")?.getAttribute("data-step")) <= step,
+      // The title at the top names the whole drawing, so it never lights up.
+      (el, i) => (i > 0 || Number(el.getAttribute("y")) > 36) && Number(el.closest("g[data-step]")?.getAttribute("data-step")) <= step,
     );
-    const said = labelsForWord(caption, now, labels.map((el) => el.textContent ?? "")).map((i) => labels[i]);
+    const fresh = labels.map((el) => el.closest("g[data-step]")?.getAttribute("data-step") === String(step));
+    const said = labelsForWord(caption, now, labels.map((el) => el.textContent ?? ""), fresh).map((i) => labels[i]);
     for (const el of said) el.setAttribute("data-said", "");
     return () => {
       for (const el of said) el.removeAttribute("data-said");
     };
-  }, [drawing, step, now, wide]);
+  }, [drawing, step, now, wide, line]);
 
   const spots = drawing.kind === "svg" ? drawing.spots?.[wide ? "wide" : "tall"] : undefined;
   const { round, open = false, ring = null, onMark } = pointing ?? {};

@@ -30,7 +30,7 @@ import {
 import { examplesFor, EXAMPLES_SHOWN } from "@/lib/examples";
 import { addLesson, loadLessons, saveLessons, type PastLesson } from "@/lib/history";
 import { LANGS, type LangCode } from "@/lib/langs";
-import { speakWith } from "@/lib/mouth";
+import { speakWith, spokenShare } from "@/lib/mouth";
 import type { Mark, PointQuestion } from "@/lib/point";
 import Link from "next/link";
 import { isMixStyle, mixOf, type Mix } from "@/lib/mix";
@@ -527,12 +527,13 @@ export default function LessonApp() {
     const tick = () => {
       if (audioRef.current !== audio) return;
       if (Number.isFinite(audio.duration) && audio.duration > 0) {
-        setWordNow(audio.ended ? null : wordAt(text, audio.currentTime / audio.duration));
+        const heard = spokenShare(audio);
+        setWordNow(audio.ended ? null : heard === null ? wordAt(text, audio.currentTime / audio.duration, talk) : wordAt(text, heard, talk, true));
       }
       if (!audio.ended) window.requestAnimationFrame(tick);
     };
     tick();
-  }, []);
+  }, [talk]);
 
   const fetchTtsAudio = useCallback(
     (text: string, myRun: number): Promise<string | null> => {
@@ -2600,7 +2601,8 @@ export default function LessonApp() {
         drawing={drawing}
         step={step}
         lang={talk}
-        now={(phase === "board" && !askOpen) || phase === "show" ? wordNow : null}
+        // The words follow the voice only while it says this very sentence, not a reason or a hint after it.
+        now={(phase === "board" && !askOpen) || (phase === "show" && spokenLine === pointNow?.question) ? wordNow : null}
         plain={phase === "show" || phase === "check" || phase === "teach" || phase === "quiz" || outcome === "wrong"}
         replay={replayNonce}
         quiet={phase !== "board"}

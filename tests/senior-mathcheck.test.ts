@@ -89,6 +89,7 @@ describe("worked solutions", () => {
   it("compares every root of an equation, in any order", () => {
     const { worked } = normalizeWorked(sum(["a", "b", "x = 2, 3"], "2, 3"));
     expect(["3, 2", "x = 2 or x = 3", "2", "2, 4", "-2, -3"].map((other) => sameAnswer(worked!, other))).toEqual([true, true, false, false, false]);
+    expect(sameAnswer(worked!, "maximum at x = 2, minimum at x = 3")).toBeNull();
   });
 
   it("takes new words, but never new numbers", () => {

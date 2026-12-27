@@ -1,4 +1,5 @@
 import type { LangCode } from "./langs";
+import { UNIT } from "./mathtext";
 
 /**
  * Turns written maths into words. The voice drops a minus between two numbers ("8 - 3" is heard as
@@ -98,6 +99,31 @@ export function aloud(text: string, lang: LangCode): string {
     .trim();
 }
 
+/** English words that are as short as uv or mg. A dash beside one of them is only a pause. */
+const SHORT_WORDS = new Set("a i an as at be by do go he if in is it me my no of on or so to up us we am all and any are but can did few for get got had has her him his how its let man may new not now off old one our out own per put ray red run say see set she six sky sun ten the too top two use was way who why yes yet you air big car cat day dog end far gas hot ice key law leaf low men sea tea try via war wet acid base cell".split(" "));
+const FUNCTION = /^(?:sin|cos|tan|cot|sec|cosec|log|ln|exp|lim)/;
+
+/** uv, 3x, θ, cos, (v, [H+], ∫x: a piece of maths and not a word. */
+function isMaths(token: string): boolean {
+  if (/[\d∫∂Δ√Σπ|[\]^\p{Script=Greek}]/u.test(token)) return true;
+  const core = token.replace(/[^\p{L}\p{M}]/gu, "");
+  if (!core) return /[()]/.test(token);
+  return FUNCTION.test(core) || (/^[A-Za-z]{1,3}$/.test(core) && !SHORT_WORDS.has(core.toLowerCase()));
+}
+
+/** The signs that aloud() leaves: uv - uf, 1 - cos θ, -mg, v/u. */
+function restOfSigns(text: string, w: Words): string {
+  return text
+    .replace(/(\S+) [-–] ?(?=(\S+))/g, (all, a: string, b: string) => (isMaths(a) && isMaths(b) ? `${a} ${w.minus} ` : all))
+    .replace(/(^|[\s([=,:;+×÷*/|])[-–](?=([^\s\d-][^\s]*))/g, (all, before: string, b: string) => (isMaths(b.split(/[-+*/=]/)[0]) ? `${before}${w.minus} ` : all))
+    .replace(/([)\]|²³]|(?<![\p{L}\p{M}])[A-Za-z]{1,2}|\p{Script=Greek})-(?=[([|√∫]|\d|[a-z]{1,2}(?![\p{L}\p{M}])|\p{Script=Greek}|(?:sin|cos|tan|log|ln))/gu, (all, a: string) => (/[=+×÷*/^()]/.test(text) && !SHORT_WORDS.has(a) ? `${a} ${w.minus} ` : all))
+    // v/u and 1/(2a) are "by". km/h is a unit, and and/or are words.
+    .replace(/([\p{L}\p{M}\d)\]]+)\/(?=([([]|[\p{L}\p{M}\d√]+))/gu, (all, a: string, b: string) => {
+      const plain = /^\d+$/.test(a) && /^\d+$/.test(b);
+      return plain || UNIT.test(`${a}/${b}`) || !isMaths(a) || !isMaths(b) ? all : `${a} ${w.over} `;
+    });
+}
+
 const LEGACY_TO_CLASSROOM: Record<LangCode, [RegExp, string][]> = {
   "en-IN": [],
   "hi-IN": [
@@ -121,6 +147,34 @@ const LEGACY_TO_CLASSROOM: Record<LangCode, [RegExp, string][]> = {
   ],
 };
 
+/** About how many syllables the voice needs for one written word: "=" is "equals", and 9.8 is "nine point eight". */
+export function spokenLength(word: string, lang: LangCode): number {
+  const w = SPOKEN_TERMS[lang];
+  const said = word
+    .replace(/\^2(?!\d)|²/g, ` ${w.squared} `)
+    .replace(/\^3(?!\d)|³/g, ` ${w.cubed} `)
+    .replace(/\^/g, ` ${w.power} `)
+    .replace(/^[-–−]|(?<=[\d)(=+/])[-–−]/g, ` ${w.minus} `)
+    .replace(/=/g, ` ${w.equals} `)
+    .replace(/\+/g, ` ${w.plus} `)
+    .replace(/×|\*/g, ` ${w.times} `)
+    .replace(/÷/g, ` ${w.by} `)
+    .replace(/√/g, ` ${w.under} `)
+    .replace(/\//g, ` ${w.over} `)
+    .replace(/</g, ` ${w.less} `)
+    .replace(/>/g, ` ${w.greater} `);
+  let n = 0;
+  for (const part of said.match(/\d+|[A-Za-z]+|[\p{L}\p{M}]+|\./gu) ?? []) {
+    if (/^\d/.test(part)) n += part.length * 1.6;
+    else if (part === ".") n += /\d\.\d/.test(word) ? 1 : 0;
+    // CO, mg and x are said letter by letter.
+    else if (/^(?:[A-Z]+|[A-Za-z]|[^aeiouyAEIOUY]+)$/.test(part) && /^[A-Za-z]/.test(part)) n += part.length;
+    else if (/^[A-Za-z]/.test(part)) n += Math.max(1, (part.toLowerCase().replace(/e$/, "").match(/[aeiouy]+/g) ?? []).length);
+    else n += /\p{Script=Greek}/u.test(part) ? part.length * 2 : Math.max(1, (part.match(/\p{L}/gu)?.length ?? 1) - (part.match(/[\u094D\u0C4D\u0BCD]/g)?.length ?? 0));
+  }
+  return n;
+}
+
 /**
  * Classroom-ready TTS speech normalizer. Runs aloud() (preserving all minus, range,
  * Hinglish, ion, power, and root rules), swaps textbook words for everyday spoken terms,
@@ -129,7 +183,7 @@ const LEGACY_TO_CLASSROOM: Record<LangCode, [RegExp, string][]> = {
 export function spokenMaths(text: string, lang: LangCode): string {
   const effectiveLang: LangCode = lang === "en-IN" || !NATIVE.test(text) ? "en-IN" : lang;
   const w = SPOKEN_TERMS[effectiveLang];
-  let s = aloud(text, lang);
+  let s = restOfSigns(aloud(text, lang), w);
 
   // Swap any legacy textbook terms produced by aloud() to everyday classroom terms.
   for (const [re, rep] of LEGACY_TO_CLASSROOM[effectiveLang]) {

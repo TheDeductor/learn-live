@@ -69,6 +69,17 @@ describe("spokenMaths (everyday Indian classroom TTS)", () => {
     expect(spokenMaths("5 - 3 = 2, √9 = 3 ஆகும்.", "ta-IN")).toBe("5 மைனஸ் 3 சமம் 2, ஸ்கொயர் ரூட் 9 சமம் 3 ஆகும்.");
   });
 
+  it("says every minus and division in harder sums", () => {
+    const said = (text: string, lang: "en-IN" | "hi-IN" = "en-IN") => spokenMaths(aloud(text, lang), lang);
+    expect(said("vf = uv - uf")).toBe("vf equals uv minus uf");
+    expect(said("F = -mg sin θ")).toBe("F equals minus mg sin θ");
+    expect(said("1 - cos θ = 2 and pH = -log C")).toBe("1 minus cos θ equals 2 and pH equals minus log C");
+    expect(said("ΔG = ΔH - TΔS")).toBe("ΔG equals ΔH minus TΔS");
+    expect(said("1/v - 1/u = 1/f")).toBe("1 by v minus 1 by u equals 1 by f");
+    expect(said("यहाँ vf = uv - uf है।", "hi-IN")).toBe("यहाँ vf बराबर uv माइनस uf है।");
+    for (const same of ["The cell - its wall - is thick.", "The x-axis, at 60 km/h and 5 m/s.", "He/she sat in 1914-1918."]) expect(said(same)).toBe(same);
+  });
+
   it("is idempotent when given output from legacy aloud()", () => {
     expect(spokenMaths(aloud("8 - 3 = 5 होता है।", "hi-IN"), "hi-IN")).toBe("8 माइनस 3 बराबर 5 होता है।");
     expect(spokenMaths(aloud("3 × 4 = 12 అవుతుంది.", "te-IN"), "te-IN")).toBe("3 గుణకారం 4 సమానం 12 అవుతుంది.");

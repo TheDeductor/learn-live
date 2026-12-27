@@ -141,12 +141,14 @@ export function slipsIn(w: Worked): string[] {
 export const unitOf = (w: Worked) =>
   w.kind === "number" ? (w.lines[w.lines.length - 1].line.replace(/\s*[x×*]\s*10\s*\^?\s*[-−]?\d+/g, "").match(/[\d)]\s*([\p{L}°%][^=]*)$/u)?.[1] ?? "").trim() : "";
 
-export function sameAnswer(w: Worked, other: string): boolean {
+/** Null when the other answer cannot be compared, such as a whole sentence. That is no reason to doubt the working. */
+export function sameAnswer(w: Worked, other: string): boolean | null {
   // Two right integrals can differ by a constant, so the second one is also tested by its derivative.
   if (w.kind === "integral") return checkAntiderivative(w.integrand, other).ok;
   if (w.kind !== "number") return answersAgree(w.answer, other);
   const [mine, theirs] = [numbersIn(w.answer), numbersIn(other)];
-  return Boolean(mine && theirs && mine.length === theirs.length && mine.every((v, i) => answersAgree(String(v), String(theirs[i]))));
+  if (!theirs) return null;
+  return Boolean(mine && mine.length === theirs.length && mine.every((v, i) => answersAgree(String(v), String(theirs[i]))));
 }
 
 /** The working as a scene for lib/layout.ts. Every line comes with its own spoken step. */
