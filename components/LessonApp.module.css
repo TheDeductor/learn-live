@@ -1991,3 +1991,8 @@
     display: none;
   }
 }
+
+/* Focus is moved here by code between screens; it is not a control, so it has no ring. */
+.panel:focus {
+  outline: none;
+}

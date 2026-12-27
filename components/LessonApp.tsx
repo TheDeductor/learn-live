@@ -1932,6 +1932,20 @@ export default function LessonApp() {
     threadEndRef.current?.scrollIntoView({ block: "nearest" });
   }, [doubts.length, asking]);
 
+  // The button just used is often gone on the next screen. Without this, the keyboard and a screen reader start again
+  // from the top of the page. Focus moves only when it was lost, so typing and open menus are left alone.
+  const lastPhase = useRef(phase);
+  useEffect(() => {
+    if (lastPhase.current === phase) return;
+    lastPhase.current = phase;
+    const timer = window.setTimeout(() => {
+      if (document.activeElement && document.activeElement !== document.body) return;
+      const next = phase === "board" ? boardRef.current?.closest("form, main")?.querySelector<HTMLElement>("[data-next]") : null;
+      (next ?? panelRef.current)?.focus({ preventScroll: true });
+    }, 60);
+    return () => window.clearTimeout(timer);
+  }, [phase]);
+
   // A new question starts at its first line, wherever the last one was left.
   useEffect(() => {
     panelRef.current?.scrollTo(0, 0);
@@ -2303,7 +2317,7 @@ export default function LessonApp() {
             <button type="button" className={`${styles.btnGhost} ${styles.btnBack}`} onClick={prevStep} disabled={step <= 1}>
               {t.back}
             </button>
-            <button type="button" className={`${styles.btnPrimary} ${styles.btnNext} ${stepHeard ? styles.btnReady : ""}`} onClick={nextStep}>
+            <button data-next type="button" className={`${styles.btnPrimary} ${styles.btnNext} ${stepHeard ? styles.btnReady : ""}`} onClick={nextStep}>
               {step < totalSteps ? t.next : theme ? t.themeDone : t.toCheck}
               <NextIcon />
             </button>
@@ -3087,7 +3101,7 @@ export default function LessonApp() {
           {/* One form throughout, so the board itself is never replaced and can be rubbed clean. */}
           <form onSubmit={(e) => (phase === "start" ? handleStart(e) : e.preventDefault())}>{board}</form>
         </section>
-          <section ref={panelRef} className={styles.panel} aria-label={t.yourSide}>
+          <section ref={panelRef} className={styles.panel} aria-label={t.yourSide} tabIndex={-1}>
             {panel}
             <div className={mood === "happy" || (phase === "done" && outcome === "correct") ? `${styles.teacherSpot} ${styles.teacherCheer}` : styles.teacherSpot}>
               {phase === "start" ? (
