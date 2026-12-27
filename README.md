@@ -172,7 +172,7 @@ If the scene fails, the raw SVG path below is used. Set `DRAW_ENGINE=svg` to use
 Every drawing passes `validateSvg()` ([lib/svg.ts](lib/svg.ts)) before reaching the client:
 
 1. **Pre-checks**: rejects strings outside `100..60,000` chars, forbidden tags (`script`, `foreignObject`, `iframe`, `object`, `embed`, `image`, `style`, `a`, `use`), raw event-handler attributes (`on*`), and attribute URI schemes (`javascript:`, `data:`). Attribute-context scanning avoids false positives on normal prose inside `data-caption` (e.g., `"Experiment data: 10 grams"` or `"Turn on one=1 switch"`).
-2. **Sanitization**: `isomorphic-dompurify` + `jsdom` with an explicit allow-list (`svg, g, path, line, polyline, polygon, rect, circle, ellipse, text, tspan, title, desc, defs, marker`) and strict attribute allow-list (no `style`, `transform`, or `href`).
+2. **Sanitization**: `dompurify` + `jsdom` with an explicit allow-list (`svg, g, path, line, polyline, polygon, rect, circle, ellipse, text, tspan, title, desc, defs, marker`) and strict attribute allow-list (no `style`, `transform`, or `href`).
 3. **Structural checks**:
    - Root `<svg>` with `viewBox="0 0 320 <240..360>"` and no stray text outside `<svg>`.
    - `3–7` direct child `<g data-step="N">` groups numbered contiguously from `1`.
@@ -342,7 +342,8 @@ Six lessons are recorded with their drawings, questions and voice: two in Hindi,
 
 1. Import the repository into Vercel.
 2. Add `SARVAM_API_KEY` in Project Settings → Environment Variables (Production and Preview).
-3. Ensure the project runs on the Node.js runtime (`next.config.ts` enables `cacheComponents: true` and `partialPrefetching: true`, with `serverExternalPackages: ["isomorphic-dompurify", "jsdom"]`).
+   `jsdom` is pinned to 26.1.0: version 29 needs `require()` of ES modules, which Vercel functions do not allow, and every drawing fails there.
+3. Ensure the project runs on the Node.js runtime (`next.config.ts` enables `cacheComponents: true` and `partialPrefetching: true`, with `serverExternalPackages: ["jsdom"]`).
 4. Route `maxDuration` exports are configured (`60s` on `/api/lesson`, `/api/quiz` and `/api/judge`; `30s` on `/api/chat`, `/api/document`, `/api/speech/stt`, and `/api/speech/tts`). Verify your Vercel plan supports `60s` serverless function timeouts.
 
 ---

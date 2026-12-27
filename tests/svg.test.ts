@@ -217,3 +217,10 @@ describe("validateSvg: edge regressions", () => {
     expect(errorsOf(raw).join(" ")).toContain("overflows circle");
   });
 });
+
+it("answers with a result, not a crash, when text holds broken half-characters", () => {
+  for (const half of ["\uDC00", "\uD800", "\uDC00\uD800", "\uD83D\uD83D\uDE00"]) {
+    const svg = `<svg viewBox="0 0 320 300"><g data-step="1" data-caption="a"><text x="20" y="40" font-size="14">hi ${half}</text></g></svg>`.padEnd(200);
+    expect(() => validateSvg(svg, { verdict: "correct" } as never)).not.toThrow();
+  }
+});

@@ -1,4 +1,4 @@
-import DOMPurify from "isomorphic-dompurify";
+import createDOMPurify from "dompurify";
 import { JSDOM } from "jsdom";
 import type { BoardStep, Drawing } from "./types";
 
@@ -335,6 +335,9 @@ function textSegmentsFor(t: Element, baseX: number, baseY: number, baseFs: numbe
   return segments;
 }
 
+let purify: ReturnType<typeof createDOMPurify> | null = null;
+const purifier = () => (purify ??= createDOMPurify(new JSDOM("").window));
+
 /**
  * Clean one model-made SVG with DOMPurify, then check its structure and layout.
  * Any failure returns a list of plain errors. The route sends those back to the
@@ -361,18 +364,20 @@ export function validateSvg(raw: unknown, opts: { fixExpected: boolean; maxTexts
   if (preErrors.length) return { ok: false, errors: preErrors };
 
   let clean: string;
+  let dom: JSDOM;
   try {
     clean = String(
-      DOMPurify.sanitize(input, {
+      // Broken half-characters can crash this parser (GHSA-wp8c-jm64-5g84), so they are repaired first.
+      purifier().sanitize(input.replace(/\p{Surrogate}/gu, "\uFFFD"), {
         ALLOWED_TAGS: [...SVG_TAGS],
         ALLOW_DATA_ATTR: true,
       }),
     );
+    dom = new JSDOM(`<!doctype html><html><body>${clean}</body></html>`);
   } catch {
     return { ok: false, errors: ["svg could not be cleaned"] };
   }
 
-  const dom = new JSDOM(`<!doctype html><html><body>${clean}</body></html>`);
   const doc = dom.window.document;
   const root = doc.body.querySelector("svg");
   if (!root) return { ok: false, errors: ["svg root element is missing"] };

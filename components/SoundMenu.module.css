@@ -67,7 +67,7 @@
   justify-content: space-between;
   gap: var(--space-4);
   min-height: 64px;
-  cursor: pointer;
+  cursor: var(--cur-hand);
 }
 
 .row + .row {
@@ -95,7 +95,7 @@
   border-radius: 14px;
   background: var(--line-strong);
   appearance: none;
-  cursor: pointer;
+  cursor: var(--cur-hand);
   transition: background-color var(--speed) var(--ease);
 }
 
@@ -121,12 +121,12 @@
 
 .row:has(input:disabled) {
   color: var(--ink-soft);
-  cursor: not-allowed;
+  cursor: var(--cur-no);
 }
 
 .row input:disabled {
   background: var(--line);
-  cursor: not-allowed;
+  cursor: var(--cur-no);
 }
 
 @media (max-width: 560px) {

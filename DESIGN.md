@@ -128,6 +128,12 @@ Inked by hand: a 2px ink outline with uneven corners and a 3px edge. They press 
 the same yellow highlighter swipe. The main action is coloured in with the blue marker. Links have a marker
 underline. A button that cannot be used has a dashed outline and no edge.
 
+## Cursors (`app/cursors.css`)
+Drawn in the board's ink, 32px, with the tip exactly where the click lands. Arrow for the page, the teacher's glove for anything
+that can be pressed (it presses down too), a blue marker for writing, the purple marker for drawing on the board, a small clock
+while the teacher thinks, a red ring for a control that is off. Use the `--cur-*` tokens, never a plain keyword. A mouse click
+leaves four short ink ticks (`ClickInk`); none on touch, on the open board, or with reduced motion.
+
 ## Layout
 - Start: one full-width board. It asks one question; class and language sit above it.
 - Lesson: board on the left, 300 to 380px panel on the right. One column under 900px, board first.

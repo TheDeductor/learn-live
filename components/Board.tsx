@@ -369,7 +369,7 @@ export default function Board({ drawing, step, lang = "en-IN", now = null, plain
 
   return (
     <div className={styles.wrap}>
-      <div className={open ? `${styles.surface} ${styles.surfaceOpen}` : styles.surface}>
+      <div className={open ? `${styles.surface} ${styles.surfaceOpen}` : styles.surface} data-draw-here={open || undefined}>
         <div
           ref={pageRef}
           className={plain ? `${styles.canvas} ${styles.plain}` : styles.canvas}

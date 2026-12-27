@@ -9,6 +9,7 @@ import {
   Tenali_Ramakrishna,
 } from "next/font/google";
 import "./globals.css";
+import "./cursors.css";
 
 // Interface type: one family drawn for all four scripts.
 const ui = Anek_Latin({ subsets: ["latin"], variable: "--font-ui", display: "swap" });

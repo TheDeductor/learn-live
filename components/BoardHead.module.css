@@ -83,7 +83,7 @@
   line-height: 1;
   color: var(--blue);
   appearance: none;
-  cursor: pointer;
+  cursor: var(--cur-hand);
   transition: background-size 260ms var(--ease);
 }
 

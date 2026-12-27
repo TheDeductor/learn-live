@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
 import Board, { type BoardDrawing } from "./Board";
+import ClickInk from "./ClickInk";
 import Classroom, { DeskThings, WallClock } from "./Classroom";
 import Handwriting from "./Handwriting";
 import HeroSketch from "./HeroSketch";
@@ -2629,12 +2630,14 @@ export default function LessonApp() {
   return (
     <div
       className={styles.page}
+      data-busy={phase === "planning" || phase === "judging" || phase === "drawing" || undefined}
       onClickCapture={(e) => {
         const hit = (e.target as Element).closest("button, input[type=radio]");
         if (hit && !hit.hasAttribute("data-own-sound")) playSound("tap");
       }}
     >
       <Classroom lang={lang} />
+      <ClickInk />
       <header className={styles.topbar}>
         <h1 className={styles.brand}>
           <svg className={styles.logo} viewBox="0 0 48 48" aria-hidden="true" focusable="false">

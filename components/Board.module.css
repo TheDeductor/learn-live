@@ -118,7 +118,7 @@
 
 /* The student's marker, and the ring the teacher adds. */
 .surfaceOpen {
-  cursor: crosshair;
+  cursor: var(--cur-draw);
   touch-action: none;
   user-select: none;
 }

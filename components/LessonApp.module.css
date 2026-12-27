@@ -77,7 +77,7 @@
 
 .lang {
   position: relative;
-  cursor: pointer;
+  cursor: var(--cur-hand);
 }
 
 .lang + .lang {
@@ -91,7 +91,7 @@
   height: 100%;
   margin: 0;
   opacity: 0;
-  cursor: pointer;
+  cursor: var(--cur-hand);
 }
 
 .lang span {
@@ -433,7 +433,7 @@
 
 .subject {
   position: relative;
-  cursor: pointer;
+  cursor: var(--cur-hand);
 }
 
 .subject input {
@@ -443,7 +443,7 @@
   height: 100%;
   margin: 0;
   opacity: 0;
-  cursor: pointer;
+  cursor: var(--cur-hand);
 }
 
 .subject span {
@@ -703,7 +703,7 @@
   gap: var(--space-3);
   color: var(--ink-soft);
   line-height: 1.4;
-  cursor: pointer;
+  cursor: var(--cur-hand);
 }
 
 .consentWarn {
@@ -849,7 +849,7 @@
 }
 
 .teacherButton:disabled {
-  cursor: default;
+  cursor: var(--cur-arrow);
 }
 
 /* What the teacher says about the voice, in a speech bubble overhead. */
@@ -1904,4 +1904,9 @@
     margin-bottom: 4px;
     break-inside: avoid;
   }
+}
+
+/* The teacher is thinking: the pointer carries a small clock. */
+.page[data-busy] {
+  cursor: var(--cur-wait);
 }
