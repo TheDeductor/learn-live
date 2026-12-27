@@ -163,7 +163,7 @@ leaves four short ink ticks (`ClickInk`); none on touch, on the open board, or w
 - **Steps**: numbered marker strokes. Blue is seen, grey is not yet, thick is current, red is the
   step that fixes an idea. Each one can be tapped.
 - **Lesson progress**: Your doubt, Your idea, The drawing, Quick check.
-- **Buttons**: 48px high, 8px radius. One blue button per view.
+- **Buttons**: at least 48px high. One blue button per view. See Buttons above.
 - **Voice consent**: appears when the student first taps the microphone.
 - **Products**: a name gets a check mark only after that product returned a real reply.
 
@@ -189,7 +189,6 @@ No marketing words, emoji or em dashes.
 
 ## Known limits
 - No dark mode: the board is white.
-- The interface is in English. Lesson content follows the chosen language.
 
 ## Photos on the board
 - A photo is a print: white border, soft shadow, a slight tilt and one red push pin. Its credit is always visible under it.
