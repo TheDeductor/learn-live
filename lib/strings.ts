@@ -1,6 +1,6 @@
 import type { BandId } from "./bands";
 import type { LangCode } from "./langs";
-import type { SubjectId } from "./subjects";
+import type { Move, SubjectId } from "./subjects";
 
 /** Every word the app itself shows, in each language. The lesson's own words come from the teacher. */
 const EN = {
@@ -36,6 +36,28 @@ const EN = {
     computer: "Computer Science",
     english: "English",
   } as Record<SubjectId, string>,
+  /** What the teacher is doing in a step, shown before the caption. */
+  moves: {
+    question: "The question",
+    plan: "How to start",
+    work: "Work it out",
+    check: "Check it",
+    see: "What we see",
+    why: "Why it happens",
+    inside: "Look inside",
+    symbols: "In symbols",
+    part: "Part and its job",
+    happened: "What happened",
+    cause: "Cause",
+    effect: "What changed",
+    today: "Today",
+    example: "Example",
+    numbers: "The numbers",
+    trace: "Follow it",
+    notice: "What changes?",
+    rule: "The rule",
+    use: "Use it",
+  } as Record<Move, string>,
   anySubject: "Any subject",
 
   greet: "Hi! What shall we learn today?",
@@ -224,6 +246,7 @@ const EN = {
   voiceDown: "My voice is not working. Please read along.",
   tapAgain: "Tap me to hear it again",
   hearAgain: "Hear the teacher again",
+  photoBy: "Photo:",
   sketchFailed: "My sketch failed. Here is the idea in words.",
 
   sound: "Sound",
@@ -308,6 +331,28 @@ const HI: Strings = {
     economics: "अर्थशास्त्र",
     computer: "कंप्यूटर विज्ञान",
     english: "अंग्रेज़ी",
+  },
+  /** What the teacher is doing in a step, shown before the caption. */
+  moves: {
+    question: "सवाल",
+    plan: "शुरुआत कैसे करें",
+    work: "हल करते हैं",
+    check: "जाँच",
+    see: "क्या दिखता है",
+    why: "ऐसा क्यों",
+    inside: "अंदर क्या होता है",
+    symbols: "सूत्र में",
+    part: "भाग और उसका काम",
+    happened: "क्या हुआ",
+    cause: "कारण",
+    effect: "क्या बदला",
+    today: "आज",
+    example: "उदाहरण",
+    numbers: "संख्याएँ",
+    trace: "एक-एक कदम",
+    notice: "क्या बदल रहा है?",
+    rule: "नियम",
+    use: "अब इस्तेमाल करें",
   },
   anySubject: "कोई भी विषय",
 
@@ -496,6 +541,7 @@ const HI: Strings = {
   voiceDown: "मेरी आवाज़ नहीं आ रही। कृपया साथ-साथ पढ़िए।",
   tapAgain: "फिर से सुनने के लिए मुझे दबाइए",
   hearAgain: "टीचर को फिर से सुनें",
+  photoBy: "फ़ोटो:",
   sketchFailed: "चित्र नहीं बन पाया। आइए इसे शब्दों में समझते हैं।",
 
   sound: "आवाज़",
@@ -577,6 +623,28 @@ const TE: Strings = {
     economics: "అర్థశాస్త్రం",
     computer: "కంప్యూటర్ సైన్స్",
     english: "ఇంగ్లీష్",
+  },
+  /** What the teacher is doing in a step, shown before the caption. */
+  moves: {
+    question: "ప్రశ్న",
+    plan: "ఎలా మొదలుపెట్టాలి",
+    work: "చేసి చూద్దాం",
+    check: "సరిచూద్దాం",
+    see: "ఏం కనిపిస్తుంది",
+    why: "ఎందుకు ఇలా",
+    inside: "లోపల ఏం జరుగుతుంది",
+    symbols: "సంకేతాలలో",
+    part: "భాగం, దాని పని",
+    happened: "ఏం జరిగింది",
+    cause: "కారణం",
+    effect: "ఏం మారింది",
+    today: "ఈ రోజు",
+    example: "ఉదాహరణ",
+    numbers: "సంఖ్యలు",
+    trace: "ఒక్కో అడుగు",
+    notice: "ఏం మారుతోంది?",
+    rule: "నియమం",
+    use: "ఇప్పుడు వాడదాం",
   },
   anySubject: "ఏ విషయమైనా",
 
@@ -765,6 +833,7 @@ const TE: Strings = {
   voiceDown: "నా స్వరం పనిచేయడం లేదు. దయచేసి చదవండి.",
   tapAgain: "మళ్లీ వినడానికి నన్ను నొక్కండి",
   hearAgain: "టీచర్ మాటలు మళ్లీ వినండి",
+  photoBy: "ఫోటో:",
   sketchFailed: "బొమ్మ గీయడం కుదరలేదు. దీనిని మాటల్లో చూద్దాం.",
 
   sound: "ధ్వని",
@@ -846,6 +915,28 @@ const TA: Strings = {
     economics: "பொருளியல்",
     computer: "கணினி அறிவியல்",
     english: "ஆங்கிலம்",
+  },
+  /** What the teacher is doing in a step, shown before the caption. */
+  moves: {
+    question: "கேள்வி",
+    plan: "எப்படித் தொடங்குவது",
+    work: "செய்து பார்ப்போம்",
+    check: "சரிபார்ப்போம்",
+    see: "என்ன தெரிகிறது",
+    why: "ஏன் இப்படி",
+    inside: "உள்ளே என்ன நடக்கிறது",
+    symbols: "குறியீடுகளில்",
+    part: "பகுதியும் வேலையும்",
+    happened: "என்ன நடந்தது",
+    cause: "காரணம்",
+    effect: "என்ன மாறியது",
+    today: "இன்று",
+    example: "எடுத்துக்காட்டு",
+    numbers: "எண்கள்",
+    trace: "ஒவ்வொரு படியாக",
+    notice: "என்ன மாறுகிறது?",
+    rule: "விதி",
+    use: "இப்போது பயன்படுத்துவோம்",
   },
   anySubject: "எந்தப் பாடமும்",
 
@@ -1034,6 +1125,7 @@ const TA: Strings = {
   voiceDown: "என் குரல் வேலை செய்யவில்லை. தயவுசெய்து படியுங்கள்.",
   tapAgain: "மீண்டும் கேட்க என்னைத் தொடுங்கள்",
   hearAgain: "டீச்சர் சொன்னதை மீண்டும் கேள்",
+  photoBy: "புகைப்படம்:",
   sketchFailed: "படம் வரைய முடியவில்லை. இதை வார்த்தைகளில் பார்ப்போம்.",
 
   sound: "ஒலி",

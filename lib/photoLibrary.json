@@ -1,0 +1,2519 @@
+{
+ "rusty_nail": {
+  "shows": "iron covered with bright orange-brown rust",
+  "width": 900,
+  "height": 675,
+  "title": "Nandu River Iron Bridge corrosion - 03",
+  "credit": "Anna Frodesiak",
+  "licence": "CC0",
+  "page": "https://commons.wikimedia.org/wiki/File:Nandu_River_Iron_Bridge_corrosion_-_03.jpg",
+  "parts": [
+   {
+    "at": [
+     45,
+     68
+    ],
+    "en": "orange brown rust",
+    "hi": "नारंगी भूरा जंग",
+    "te": "నారింజ గోధుమ తుప్పు",
+    "ta": "ஆரஞ்சு பழுப்பு துரு"
+   },
+   {
+    "at": [
+     42,
+     45
+    ],
+    "en": "rough flaky surface",
+    "hi": "खुरदरी परतदार सतह",
+    "te": "గరుకు పొరల ఉపరితలం",
+    "ta": "கரடுமுரடான அடுக்கு மேற்பரப்பு"
+   }
+  ]
+ },
+ "glacier_valley": {
+  "shows": "a wide U-shaped valley cut by a glacier",
+  "width": 900,
+  "height": 603,
+  "title": "U-shaped valley at the head of Leh valley, Ladakh",
+  "credit": "DanHobley",
+  "licence": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:U-shaped_valley_at_the_head_of_Leh_valley,_Ladakh.JPG",
+  "parts": [
+   {
+    "at": [
+     41.1,
+     58.1
+    ],
+    "en": "flat valley floor",
+    "hi": "समतल घाटी तल",
+    "te": "చదునైన లోయ అడుగు",
+    "ta": "தட்டையான பள்ளத்தாக்கு அடி"
+   },
+   {
+    "at": [
+     23.1,
+     47.1
+    ],
+    "en": "steep valley side",
+    "hi": "खड़ी घाटी ढलान",
+    "te": "నిటారైన లోయ వైపు",
+    "ta": "செங்குத்தான பள்ளத்தாக்கு பக்கம்"
+   },
+   {
+    "at": [
+     48.7,
+     26.7
+    ],
+    "en": "mountain peak",
+    "hi": "पर्वत शिखर",
+    "te": "పర్వత శిఖరం",
+    "ta": "மலை உச்சி"
+   }
+  ]
+ },
+ "glacier": {
+  "shows": "a glacier flowing between mountains",
+  "width": 900,
+  "height": 675,
+  "title": "Baltoro glacier from air",
+  "credit": "Guilhem Vellut",
+  "licence": "CC BY-SA 2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Baltoro_glacier_from_air.jpg",
+  "parts": [
+   {
+    "at": [
+     31.7,
+     73.7
+    ],
+    "en": "river of ice",
+    "hi": "बर्फ़ की नदी",
+    "te": "మంచు నది",
+    "ta": "பனி ஆறு"
+   },
+   {
+    "at": [
+     23.7,
+     32.7
+    ],
+    "en": "mountain peak",
+    "hi": "पहाड़ की चोटी",
+    "te": "పర్వత శిఖరం",
+    "ta": "மலை உச்சி"
+   }
+  ]
+ },
+ "river_delta": {
+  "shows": "a river delta seen from space",
+  "width": 900,
+  "height": 900,
+  "title": "Amazon River ESA387332",
+  "credit": "European Space Agency",
+  "licence": "CC BY-SA 3.0 igo",
+  "page": "https://commons.wikimedia.org/wiki/File:Amazon_River_ESA387332.jpg",
+  "parts": [
+   {
+    "at": [
+     44.7,
+     51.9
+    ],
+    "en": "main river",
+    "hi": "मुख्य नदी",
+    "te": "ప్రధాన నది",
+    "ta": "முதன்மை ஆறு"
+   },
+   {
+    "at": [
+     26.3,
+     81.4
+    ],
+    "en": "river branches",
+    "hi": "नदी शाखाएँ",
+    "te": "నది శాఖలు",
+    "ta": "ஆற்றுக் கிளைகள்"
+   },
+   {
+    "at": [
+     85,
+     23
+    ],
+    "en": "sea",
+    "hi": "समुद्र",
+    "te": "సముద్రం",
+    "ta": "கடல்"
+   },
+   {
+    "at": [
+     55,
+     56
+    ],
+    "en": "river island",
+    "hi": "नदी द्वीप",
+    "te": "నదీ ద్వీపం",
+    "ta": "ஆற்றுத் தீவு"
+   }
+  ]
+ },
+ "river_meander": {
+  "shows": "a river winding in big bends, from above",
+  "width": 900,
+  "height": 599,
+  "title": "Meandering river aerial photography",
+  "credit": "Hillebrand Steve, U.S. Fish and Wildlife",
+  "licence": "Public domain",
+  "page": "https://commons.wikimedia.org/wiki/File:Meandering_river_aerial_photography.jpg",
+  "parts": [
+   {
+    "at": [
+     40,
+     55
+    ],
+    "en": "river bend",
+    "hi": "नदी का मोड़",
+    "te": "నది మలుపు",
+    "ta": "நதி வளைவு"
+   },
+   {
+    "at": [
+     55,
+     58
+    ],
+    "en": "sand bank",
+    "hi": "रेत का किनारा",
+    "te": "ఇసుక తీరం",
+    "ta": "மணல் கரை"
+   },
+   {
+    "at": [
+     50,
+     5
+    ],
+    "en": "river plain",
+    "hi": "नदी का मैदान",
+    "te": "నది మైదానం",
+    "ta": "நதி சமவெளி"
+   }
+  ]
+ },
+ "waterfall": {
+  "shows": "a tall waterfall",
+  "width": 900,
+  "height": 600,
+  "title": "Tallest plunge waterfall in India",
+  "credit": "Sujan Bandyopadhyay",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Tallest_plunge_waterfall_in_India.jpg",
+  "parts": [
+   {
+    "at": [
+     51,
+     50.5
+    ],
+    "en": "falling water",
+    "hi": "गिरता पानी",
+    "te": "పడే నీరు",
+    "ta": "விழும் நீர்"
+   },
+   {
+    "at": [
+     39.7,
+     35.7
+    ],
+    "en": "rock cliff",
+    "hi": "चट्टान",
+    "te": "రాతి కొండ",
+    "ta": "பாறை மலை"
+   },
+   {
+    "at": [
+     39.6,
+     89.1
+    ],
+    "en": "pool at bottom",
+    "hi": "नीचे का कुंड",
+    "te": "కింద నీటి గుండం",
+    "ta": "அடியில் நீர்த்தேக்கம்"
+   }
+  ]
+ },
+ "volcano_eruption": {
+  "shows": "a volcano erupting",
+  "width": 562,
+  "height": 843,
+  "title": "Mount Anak Krakatau continuous eruption and lava fountain, 5 September 2026",
+  "credit": "Pemprov Lampung",
+  "licence": "Public domain",
+  "page": "https://commons.wikimedia.org/wiki/File:Mount_Anak_Krakatau_continuous_eruption_and_lava_fountain,_5_September_2026.jpg",
+  "parts": [
+   {
+    "at": [
+     62.2,
+     34.4
+    ],
+    "en": "glowing lava",
+    "hi": "चमकता लावा",
+    "te": "మెరిసే లావా",
+    "ta": "ஒளிரும் எரிமலைக்குழம்பு"
+   },
+   {
+    "at": [
+     83.6,
+     23.5
+    ],
+    "en": "ash cloud",
+    "hi": "राख का बादल",
+    "te": "బూడిద మేఘం",
+    "ta": "சாம்பல் மேகம்"
+   },
+   {
+    "at": [
+     66.5,
+     52.4
+    ],
+    "en": "crater",
+    "hi": "ज्वालामुखी मुख",
+    "te": "అగ్నిపర్వత ముఖం",
+    "ta": "எரிமலை வாய்"
+   }
+  ]
+ },
+ "lava_flow": {
+  "shows": "bright red glowing lava flowing over the ground",
+  "width": 800,
+  "height": 500,
+  "title": "Aa large",
+  "credit": "USGS [2]",
+  "licence": "Public domain",
+  "page": "https://commons.wikimedia.org/wiki/File:Aa_large.jpg",
+  "parts": [
+   {
+    "at": [
+     55.3,
+     53.7
+    ],
+    "en": "bright red lava",
+    "hi": "चमकता लाल लावा",
+    "te": "మెరిసే ఎరుపు లావా",
+    "ta": "மின்னும் சிவப்பு லாவா"
+   },
+   {
+    "at": [
+     43,
+     86.7
+    ],
+    "en": "black cooled crust",
+    "hi": "काली ठंडी परत",
+    "te": "నల్లని చల్లని పొర",
+    "ta": "கருப்பு குளிர்ந்த மேலோடு"
+   }
+  ]
+ },
+ "moon_craters": {
+  "shows": "craters on the surface of the Moon",
+  "width": 900,
+  "height": 650,
+  "title": "Webb crater",
+  "credit": "NASA",
+  "licence": "Public domain",
+  "page": "https://commons.wikimedia.org/wiki/File:Webb_crater.png",
+  "parts": [
+   {
+    "at": [
+     48.3,
+     54.4
+    ],
+    "en": "large crater",
+    "hi": "बड़ा गड्ढा",
+    "te": "పెద్ద గుంత",
+    "ta": "பெரிய குழி"
+   },
+   {
+    "at": [
+     31.5,
+     55
+    ],
+    "en": "crater rim",
+    "hi": "गड्ढे का किनारा",
+    "te": "గుంత అంచు",
+    "ta": "குழி விளிம்பு"
+   },
+   {
+    "at": [
+     64.7,
+     58.8
+    ],
+    "en": "crater shadow",
+    "hi": "गड्ढे की छाया",
+    "te": "గుంత నీడ",
+    "ta": "குழி நிழல்"
+   }
+  ]
+ },
+ "full_moon": {
+  "shows": "the full Moon",
+  "width": 900,
+  "height": 855,
+  "title": "FullMoon2010",
+  "credit": "Gregory H. Revera",
+  "licence": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:FullMoon2010.jpg",
+  "parts": [
+   {
+    "at": [
+     68,
+     30
+    ],
+    "en": "dark plain",
+    "hi": "काला मैदान",
+    "te": "నల్ల మైదానం",
+    "ta": "கருப்பு சமவெளி"
+   },
+   {
+    "at": [
+     60,
+     60
+    ],
+    "en": "bright highland",
+    "hi": "चमकीला ऊँचा क्षेत्र",
+    "te": "ప్రకాశమైన ఎత్తైన ప్రాంతం",
+    "ta": "ஒளிரும் உயர்நிலம்"
+   },
+   {
+    "at": [
+     38,
+     76
+    ],
+    "en": "bright ray crater",
+    "hi": "चमकीला किरण क्रेटर",
+    "te": "ప్రకాశవంతమైన కిరణ క్రేటర్",
+    "ta": "ஒளிரும் கதிர் பள்ளம்"
+   }
+  ]
+ },
+ "solar_eclipse": {
+  "shows": "a total solar eclipse",
+  "width": 900,
+  "height": 900,
+  "title": "2024 Total Solar Eclipse (NHQ202404080102)",
+  "credit": "NASA Headquarters / NASA/Keegan Barber",
+  "licence": "Public domain",
+  "page": "https://commons.wikimedia.org/wiki/File:2024_Total_Solar_Eclipse_(NHQ202404080102).jpg",
+  "parts": [
+   {
+    "at": [
+     49.9,
+     49.6
+    ],
+    "en": "Moon's dark disc",
+    "hi": "काली चंद्र चकती",
+    "te": "చంద్రుని నల్లటి వృత్తం",
+    "ta": "நிலாவின் கருப்பு வட்டு"
+   },
+   {
+    "at": [
+     49.9,
+     25.8
+    ],
+    "en": "Sun's glowing corona",
+    "hi": "सूर्य का कोरोना",
+    "te": "సూర్యుని ప్రకాశించే కరోనా",
+    "ta": "சூரியனின் ஒளிரும் கொரோனா"
+   }
+  ]
+ },
+ "earth_from_space": {
+  "shows": "the whole Earth from space",
+  "width": 900,
+  "height": 600,
+  "title": "Earth From the Perspective of Artemis II",
+  "credit": "Reid Wiseman /NASA",
+  "licence": "Public domain",
+  "page": "https://commons.wikimedia.org/wiki/File:Earth_From_the_Perspective_of_Artemis_II.jpg",
+  "parts": [
+   {
+    "at": [
+     32.2,
+     28.9
+    ],
+    "en": "white clouds",
+    "hi": "सफ़ेद बादल",
+    "te": "తెల్ల మేఘాలు",
+    "ta": "வெள்ளை மேகங்கள்"
+   },
+   {
+    "at": [
+     55.1,
+     46.6
+    ],
+    "en": "blue ocean",
+    "hi": "नीला महासागर",
+    "te": "నీలి సముద్రం",
+    "ta": "நீல கடல்"
+   },
+   {
+    "at": [
+     33.8,
+     53.4
+    ],
+    "en": "brown land",
+    "hi": "भूरी भूमि",
+    "te": "గోధుమ భూమి",
+    "ta": "பழுப்பு நிலம்"
+   }
+  ]
+ },
+ "saturn": {
+  "shows": "Saturn with its rings",
+  "width": 900,
+  "height": 460,
+  "title": "Saturn from Cassini Orbiter (2004-10-06)",
+  "credit": "NASA/JPL/Space Science Institute",
+  "licence": "Public domain",
+  "page": "https://commons.wikimedia.org/wiki/File:Saturn_from_Cassini_Orbiter_(2004-10-06).jpg",
+  "parts": [
+   {
+    "at": [
+     81.5,
+     43.8
+    ],
+    "en": "ring",
+    "hi": "वलय",
+    "te": "వలయం",
+    "ta": "வளையம்"
+   },
+   {
+    "at": [
+     54.3,
+     57.1
+    ],
+    "en": "planet's body",
+    "hi": "ग्रह का शरीर",
+    "te": "గ్రహ శరీరం",
+    "ta": "கோள் உடல்"
+   },
+   {
+    "at": [
+     25.3,
+     50.2
+    ],
+    "en": "shadow",
+    "hi": "छाया",
+    "te": "నీడ",
+    "ta": "நிழல்"
+   }
+  ]
+ },
+ "lightning": {
+  "shows": "lightning striking the ground",
+  "width": 900,
+  "height": 506,
+  "title": "Port and lighthouse overnight storm with lightning in Port-la-Nouvelle",
+  "credit": "Maxime Raynal",
+  "licence": "CC BY 2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Port_and_lighthouse_overnight_storm_with_lightning_in_Port-la-Nouvelle.jpg",
+  "parts": [
+   {
+    "at": [
+     11,
+     45
+    ],
+    "en": "main bolt",
+    "hi": "मुख्य तड़ित",
+    "te": "ప్రధాన పిడుగు",
+    "ta": "முதன்மை மின்னல்"
+   },
+   {
+    "at": [
+     24.5,
+     46.1
+    ],
+    "en": "bolt branch",
+    "hi": "तड़ित शाखा",
+    "te": "పిడుగు శాఖ",
+    "ta": "மின்னல் கிளை"
+   },
+   {
+    "at": [
+     42,
+     16.5
+    ],
+    "en": "dark cloud",
+    "hi": "काला बादल",
+    "te": "నల్ల మేఘం",
+    "ta": "கருமேகம்"
+   }
+  ]
+ },
+ "rainbow": {
+  "shows": "a rainbow in the sky",
+  "width": 900,
+  "height": 479,
+  "title": "PikiWiki Israel 41259 Israeli Rainbow",
+  "credit": "ניר בן רש\"י",
+  "licence": "CC BY 2.5",
+  "page": "https://commons.wikimedia.org/wiki/File:PikiWiki_Israel_41259_Israeli_Rainbow.jpg",
+  "parts": [
+   {
+    "at": [
+     24.3,
+     55.8
+    ],
+    "en": "red outer edge",
+    "hi": "लाल बाहरी किनारा",
+    "te": "ఎరుపు బయటి అంచు",
+    "ta": "சிவப்பு வெளி விளிம்பு"
+   },
+   {
+    "at": [
+     49.9,
+     32.2
+    ],
+    "en": "grey cloud",
+    "hi": "धूसर बादल",
+    "te": "బూడిద రంగు మేఘం",
+    "ta": "சாம்பல் நிற மேகம்"
+   }
+  ]
+ },
+ "rain_cloud": {
+  "shows": "a tall storm cloud",
+  "width": 900,
+  "height": 505,
+  "title": "Storm cloud",
+  "credit": "Pitero 86",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Storm_cloud.jpg",
+  "parts": [
+   {
+    "at": [
+     46.5,
+     14.9
+    ],
+    "en": "flat top",
+    "hi": "चपटा शीर्ष",
+    "te": "చదునైన శిఖరం",
+    "ta": "தட்டையான உச்சி"
+   },
+   {
+    "at": [
+     41.6,
+     68.4
+    ],
+    "en": "dark base",
+    "hi": "काला आधार",
+    "te": "నల్లని ఆధారం",
+    "ta": "கருப்பு அடி"
+   },
+   {
+    "at": [
+     54.7,
+     42.1
+    ],
+    "en": "puffy side",
+    "hi": "फूला किनारा",
+    "te": "ఉబ్బిన వైపు",
+    "ta": "வீங்கிய பக்கம்"
+   }
+  ]
+ },
+ "desert_dunes": {
+  "shows": "sand dunes in a desert",
+  "width": 900,
+  "height": 600,
+  "title": "Thar Desert, India, Sand dunes",
+  "credit": "Vyacheslav Argenberg",
+  "licence": "CC BY 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Thar_Desert,_India,_Sand_dunes.jpg",
+  "parts": [
+   {
+    "at": [
+     50,
+     14.4
+    ],
+    "en": "dune crest",
+    "hi": "टिब्बे का शिखर",
+    "te": "ఇసుక దిబ్బ శిఖరం",
+    "ta": "மணல் குன்றின் உச்சி"
+   },
+   {
+    "at": [
+     50,
+     30
+    ],
+    "en": "sand ripples",
+    "hi": "रेत की लहरें",
+    "te": "ఇసుక ముడతలు",
+    "ta": "மணல் சிற்றலைகள்"
+   },
+   {
+    "at": [
+     10,
+     6
+    ],
+    "en": "shaded steep side",
+    "hi": "छाया में ढाल",
+    "te": "నీడలో నిటారు వాలు",
+    "ta": "நிழலில் செங்குத்து சரிவு"
+   }
+  ]
+ },
+ "soil_layers": {
+  "shows": "a cut in the ground with clearly different coloured soil layers",
+  "width": 675,
+  "height": 900,
+  "title": "Soil profile with silt, loam, and clay",
+  "credit": "Rivadavia.vila",
+  "licence": "CC0",
+  "page": "https://commons.wikimedia.org/wiki/File:Soil_profile_with_silt,_loam,_and_clay.jpg",
+  "parts": [
+   {
+    "at": [
+     47.6,
+     11.4
+    ],
+    "en": "dark top soil",
+    "hi": "गहरी ऊपरी मिट्टी",
+    "te": "నల్ల పై మట్టి",
+    "ta": "கருப்பு மேல் மண்"
+   },
+   {
+    "at": [
+     45.3,
+     38.2
+    ],
+    "en": "lighter layer below",
+    "hi": "नीचे हल्की परत",
+    "te": "కింద తేలికైన పొర",
+    "ta": "கீழே இலகுவான அடுக்கு"
+   },
+   {
+    "at": [
+     47.3,
+     85
+    ],
+    "en": "lowest layer",
+    "hi": "सबसे नीची परत",
+    "te": "అత్యంత కింది పొర",
+    "ta": "மிகக் கீழ் அடுக்கு"
+   }
+  ]
+ },
+ "soil_erosion": {
+  "shows": "land cut by gullies after rain",
+  "width": 900,
+  "height": 584,
+  "title": "CSIRO ScienceImage 4571 Gully erosion near Aldinga Beach south of Adelaide South Australia 1992",
+  "credit": "John Coppi, CSIRO",
+  "licence": "CC BY 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:CSIRO_ScienceImage_4571_Gully_erosion_near_Aldinga_Beach_south_of_Adelaide_South_Australia_1992.jpg",
+  "parts": [
+   {
+    "at": [
+     35,
+     65
+    ],
+    "en": "water gully",
+    "hi": "पानी से बनी नाली",
+    "te": "నీటి కోత గాడి",
+    "ta": "நீர் அரித்த பள்ளம்"
+   },
+   {
+    "at": [
+     30,
+     55
+    ],
+    "en": "bare soil",
+    "hi": "नंगी मिट्टी",
+    "te": "మొక్కలు లేని నేల",
+    "ta": "வெற்று மண்"
+   },
+   {
+    "at": [
+     90,
+     44
+    ],
+    "en": "plants hold soil",
+    "hi": "पौधे मिट्टी रोकते",
+    "te": "మొక్కలు మట్టి పట్టుకున్నాయి",
+    "ta": "செடிகள் மண்ணைப் பிடிக்கும்"
+   }
+  ]
+ },
+ "terrace_farm": {
+  "shows": "terrace farms on a hillside",
+  "width": 900,
+  "height": 600,
+  "title": "RiceTerracesVietnam",
+  "credit": "Jeff Caylor",
+  "licence": "CC BY 2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:RiceTerracesVietnam.jpg",
+  "parts": [
+   {
+    "at": [
+     76.2,
+     67.8
+    ],
+    "en": "flat step",
+    "hi": "समतल सीढ़ी",
+    "te": "సమతల మెట్టు",
+    "ta": "தட்டையான படி"
+   },
+   {
+    "at": [
+     47.2,
+     86.7
+    ],
+    "en": "green crop",
+    "hi": "हरी फसल",
+    "te": "పచ్చని పంట",
+    "ta": "பசுமைப் பயிர்"
+   }
+  ]
+ },
+ "paddy_field": {
+  "shows": "farmers planting rice in a flooded field",
+  "width": 900,
+  "height": 600,
+  "title": "Paddy Planting",
+  "credit": "Skrissh2013",
+  "licence": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Paddy_Planting.JPG",
+  "parts": [
+   {
+    "at": [
+     39,
+     82
+    ],
+    "en": "standing water",
+    "hi": "खड़ा पानी",
+    "te": "నిలిచిన నీరు",
+    "ta": "தேங்கிய நீர்"
+   },
+   {
+    "at": [
+     78,
+     63
+    ],
+    "en": "rice seedlings",
+    "hi": "धान के पौधे",
+    "te": "వరి మొక్కలు",
+    "ta": "நெல் நாற்றுகள்"
+   },
+   {
+    "at": [
+     32,
+     66
+    ],
+    "en": "person planting",
+    "hi": "रोपाई करता व्यक्ति",
+    "te": "మొక్కలు నాటే వ్యక్తి",
+    "ta": "நாற்று நடும் நபர்"
+   }
+  ]
+ },
+ "coral_reef": {
+  "shows": "a coral reef under water",
+  "width": 900,
+  "height": 675,
+  "title": "Coral Outcrop Flynn Reef",
+  "credit": "Toby Hudson",
+  "licence": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Coral_Outcrop_Flynn_Reef.jpg",
+  "parts": [
+   {
+    "at": [
+     47,
+     46
+    ],
+    "en": "coral",
+    "hi": "मूँगा",
+    "te": "పగడం",
+    "ta": "பவளம்"
+   },
+   {
+    "at": [
+     31,
+     48.5
+    ],
+    "en": "fish",
+    "hi": "मछली",
+    "te": "చేప",
+    "ta": "மீன்"
+   },
+   {
+    "at": [
+     15,
+     15
+    ],
+    "en": "blue sea water",
+    "hi": "नीला समुद्री पानी",
+    "te": "నీలి సముద్ర నీరు",
+    "ta": "நீல கடல் நீர்"
+   }
+  ]
+ },
+ "mangrove": {
+  "shows": "mangrove trees with roots above the mud",
+  "width": 900,
+  "height": 675,
+  "title": "Mangrove roots at low tide",
+  "credit": "Dan Lundberg",
+  "licence": "CC BY-SA 2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Mangrove_roots_at_low_tide.jpg",
+  "parts": [
+   {
+    "at": [
+     41.3,
+     63.8
+    ],
+    "en": "roots above ground",
+    "hi": "ज़मीन से ऊपर जड़ें",
+    "te": "నేల పైన వేర్లు",
+    "ta": "நிலத்திற்கு மேல் வேர்கள்"
+   },
+   {
+    "at": [
+     40.2,
+     92.5
+    ],
+    "en": "muddy ground",
+    "hi": "कीचड़ भरी ज़मीन",
+    "te": "బురద నేల",
+    "ta": "சேற்று நிலம்"
+   },
+   {
+    "at": [
+     73.7,
+     56.9
+    ],
+    "en": "green leaves",
+    "hi": "हरी पत्तियाँ",
+    "te": "పచ్చని ఆకులు",
+    "ta": "பச்சை இலைகள்"
+   }
+  ]
+ },
+ "rainforest": {
+  "shows": "a dense rainforest",
+  "width": 584,
+  "height": 900,
+  "title": "CSIRO ScienceImage 3829 Tropical rainforest canopy near Cairns QLD",
+  "credit": "Willem van Aken, CSIRO",
+  "licence": "CC BY 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:CSIRO_ScienceImage_3829_Tropical_rainforest_canopy_near_Cairns_QLD.jpg",
+  "parts": [
+   {
+    "at": [
+     48.4,
+     13.9
+    ],
+    "en": "tall tree crown",
+    "hi": "ऊँचा वृक्ष शिखर",
+    "te": "ఎత్తైన చెట్టు కిరీటం",
+    "ta": "உயரமான மர உச்சி"
+   },
+   {
+    "at": [
+     48.8,
+     71.1
+    ],
+    "en": "thick undergrowth",
+    "hi": "घनी झाड़ियाँ",
+    "te": "దట్టమైన పొదలు",
+    "ta": "அடர்ந்த புதர்கள்"
+   },
+   {
+    "at": [
+     45.3,
+     4.5
+    ],
+    "en": "mist",
+    "hi": "कोहरा",
+    "te": "పొగమంచు",
+    "ta": "மூடுபனி"
+   }
+  ]
+ },
+ "cactus": {
+  "shows": "a cactus standing in dry desert ground",
+  "width": 600,
+  "height": 900,
+  "title": "Saguaro Cactus With Desert Butte In Background At Springtime In AZ",
+  "credit": "Ray Redstone",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Saguaro_Cactus_With_Desert_Butte_In_Background_At_Springtime_In_AZ.jpg",
+  "parts": [
+   {
+    "at": [
+     67,
+     52.1
+    ],
+    "en": "thick green stem",
+    "hi": "मोटा हरा तना",
+    "te": "మందపాటి పచ్చ కాండం",
+    "ta": "தடித்த பச்சை தண்டு"
+   },
+   {
+    "at": [
+     66.3,
+     73.4
+    ],
+    "en": "spines",
+    "hi": "काँटे",
+    "te": "ముళ్ళు",
+    "ta": "முட்கள்"
+   },
+   {
+    "at": [
+     19.4,
+     96.7
+    ],
+    "en": "dry ground",
+    "hi": "सूखी जमीन",
+    "te": "ఎండిన నేల",
+    "ta": "வறண்ட நிலம்"
+   }
+  ]
+ },
+ "flower_parts": {
+  "shows": "a hibiscus flower with its parts showing",
+  "width": 720,
+  "height": 900,
+  "title": "Pink Hibiscus Flower",
+  "credit": "RASHMIKANT PUROHIT",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Pink_Hibiscus_Flower.png",
+  "parts": [
+   {
+    "at": [
+     25,
+     55
+    ],
+    "en": "petal",
+    "hi": "पंखुड़ी",
+    "te": "రేకు",
+    "ta": "இதழ்"
+   },
+   {
+    "at": [
+     68,
+     33
+    ],
+    "en": "stamens",
+    "hi": "पुंकेसर",
+    "te": "కేసరాలు",
+    "ta": "மகரந்தத் தாள்"
+   },
+   {
+    "at": [
+     76,
+     23
+    ],
+    "en": "stigma",
+    "hi": "वर्तिकाग्र",
+    "te": "కీలాగ్రం",
+    "ta": "சூலக முடி"
+   }
+  ]
+ },
+ "bee_flower": {
+  "shows": "a bee on a flower carrying pollen",
+  "width": 900,
+  "height": 675,
+  "title": "Bee pollinating a rose",
+  "credit": "Debivort",
+  "licence": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Bee_pollinating_a_rose.jpg",
+  "parts": [
+   {
+    "at": [
+     48.9,
+     71.8
+    ],
+    "en": "pollen on leg",
+    "hi": "पैर पर पराग",
+    "te": "కాలిపై పరాగం",
+    "ta": "காலில் மகரந்தம்"
+   },
+   {
+    "at": [
+     56.8,
+     55.6
+    ],
+    "en": "bee's wing",
+    "hi": "मधुमक्खी का पंख",
+    "te": "తేనెటీగ రెక్క",
+    "ta": "தேனீ சிறகு"
+   },
+   {
+    "at": [
+     24.9,
+     61.5
+    ],
+    "en": "flower centre",
+    "hi": "फूल का केंद्र",
+    "te": "పువ్వు కేంద్రం",
+    "ta": "பூ மையம்"
+   }
+  ]
+ },
+ "honeycomb": {
+  "shows": "bees on a honeycomb",
+  "width": 900,
+  "height": 685,
+  "title": "Western honey bee on a honeycomb",
+  "credit": "Matthew T Rader",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Western_honey_bee_on_a_honeycomb.jpg",
+  "parts": [
+   {
+    "at": [
+     32.1,
+     74.8
+    ],
+    "en": "six-sided cell",
+    "hi": "षट्कोणीय कोशिका",
+    "te": "షట్కోణ కణం",
+    "ta": "அறுகோணக் கூடு"
+   },
+   {
+    "at": [
+     48.6,
+     41.2
+    ],
+    "en": "honey bee",
+    "hi": "मधुमक्खी",
+    "te": "తేనెటీగ",
+    "ta": "தேனீ"
+   }
+  ]
+ },
+ "butterfly": {
+  "shows": "a butterfly on a flower",
+  "width": 900,
+  "height": 600,
+  "title": "Common brimstone butterfly (Gonepteryx rhamni) male in flight",
+  "credit": "Charles J. Sharp",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Common_brimstone_butterfly_(Gonepteryx_rhamni)_male_in_flight.jpg",
+  "parts": [
+   {
+    "at": [
+     53.5,
+     54.4
+    ],
+    "en": "wing",
+    "hi": "पंख",
+    "te": "రెక్క",
+    "ta": "இறக்கை"
+   },
+   {
+    "at": [
+     56.8,
+     29.6
+    ],
+    "en": "antenna",
+    "hi": "स्पर्शक",
+    "te": "స్పర్శకం",
+    "ta": "உணர்வி"
+   },
+   {
+    "at": [
+     46.1,
+     45.4
+    ],
+    "en": "body",
+    "hi": "शरीर",
+    "te": "శరీరం",
+    "ta": "உடல்"
+   },
+   {
+    "at": [
+     92.7,
+     43.1
+    ],
+    "en": "flower",
+    "hi": "फूल",
+    "te": "పువ్వు",
+    "ta": "பூ"
+   }
+  ]
+ },
+ "caterpillar": {
+  "shows": "a caterpillar eating a leaf",
+  "width": 900,
+  "height": 414,
+  "title": "Euthalia aconthea caterpillar",
+  "credit": "Prasoonvp",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Euthalia_aconthea_caterpillar.jpg",
+  "parts": [
+   {
+    "at": [
+     48,
+     42
+    ],
+    "en": "spiny body",
+    "hi": "काँटेदार शरीर",
+    "te": "ముళ్ల శరీరం",
+    "ta": "முட்கள் உள்ள உடல்"
+   },
+   {
+    "at": [
+     75,
+     45
+    ],
+    "en": "green leaf",
+    "hi": "हरी पत्ती",
+    "te": "పచ్చని ఆకు",
+    "ta": "பச்சை இலை"
+   }
+  ]
+ },
+ "frog": {
+  "shows": "a frog",
+  "width": 900,
+  "height": 548,
+  "title": "Rana clamitans melanota (Northern Green Frog)",
+  "credit": "Michael J. Bennett",
+  "licence": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Rana_clamitans_melanota_(Northern_Green_Frog).jpg",
+  "parts": [
+   {
+    "at": [
+     68.5,
+     38.5
+    ],
+    "en": "eye",
+    "hi": "आँख",
+    "te": "కన్ను",
+    "ta": "கண்"
+   },
+   {
+    "at": [
+     28.6,
+     51.2
+    ],
+    "en": "back leg",
+    "hi": "पिछला पैर",
+    "te": "వెనుక కాలు",
+    "ta": "பின்னங்கால்"
+   },
+   {
+    "at": [
+     46.1,
+     46.7
+    ],
+    "en": "moist skin",
+    "hi": "नम त्वचा",
+    "te": "తేమ చర్మం",
+    "ta": "ஈரமான தோல்"
+   }
+  ]
+ },
+ "bird_flight": {
+  "shows": "a bird flying with wings spread",
+  "width": 900,
+  "height": 600,
+  "title": "Kea in Flight MC",
+  "credit": "Christian Mehlführer, User:Chmehl",
+  "licence": "CC BY 2.5",
+  "page": "https://commons.wikimedia.org/wiki/File:Kea_in_Flight_MC.jpg",
+  "parts": [
+   {
+    "at": [
+     26.4,
+     36.6
+    ],
+    "en": "long wing feathers",
+    "hi": "लंबे पंख",
+    "te": "పొడవైన రెక్క ఈకలు",
+    "ta": "நீண்ட இறக்கை இறகுகள்"
+   },
+   {
+    "at": [
+     43.7,
+     73.4
+    ],
+    "en": "tail",
+    "hi": "पूँछ",
+    "te": "తోక",
+    "ta": "வால்"
+   },
+   {
+    "at": [
+     45.7,
+     53.1
+    ],
+    "en": "body",
+    "hi": "शरीर",
+    "te": "శరీరం",
+    "ta": "உடல்"
+   }
+  ]
+ },
+ "bird_nest": {
+  "shows": "a nest with eggs or chicks",
+  "width": 900,
+  "height": 675,
+  "title": "Bird-Nest-Chicks-Sitia-Lasithi-Crete-Greece",
+  "credit": "Petro Stelte",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Bird-Nest-Chicks-Sitia-Lasithi-Crete-Greece.jpg",
+  "parts": [
+   {
+    "at": [
+     44,
+     80
+    ],
+    "en": "chick",
+    "hi": "चूजा",
+    "te": "పిల్ల",
+    "ta": "குஞ்சு"
+   },
+   {
+    "at": [
+     15,
+     23
+    ],
+    "en": "dry grass",
+    "hi": "सूखी घास",
+    "te": "ఎండు గడ్డి",
+    "ta": "உலர் புல்"
+   }
+  ]
+ },
+ "fish": {
+  "shows": "a fish seen from the side",
+  "width": 900,
+  "height": 600,
+  "title": "Labeo rohita at traditional holiday market",
+  "credit": "Wasiul Bahar",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Labeo_rohita_at_traditional_holiday_market.jpg",
+  "parts": [
+   {
+    "at": [
+     26.4,
+     87.3
+    ],
+    "en": "tail fin",
+    "hi": "पूँछ पंख",
+    "te": "తోక రెక్క",
+    "ta": "வால் துடுப்பு"
+   },
+   {
+    "at": [
+     33.5,
+     28.8
+    ],
+    "en": "gill cover",
+    "hi": "क्लोम आवरण",
+    "te": "క్లోమ మూత",
+    "ta": "செவுள் மூடி"
+   },
+   {
+    "at": [
+     28.6,
+     53.1
+    ],
+    "en": "scales",
+    "hi": "शल्क",
+    "te": "పొలుసులు",
+    "ta": "செதில்கள்"
+   }
+  ]
+ },
+ "spider_web": {
+  "shows": "a spider's web",
+  "width": 900,
+  "height": 599,
+  "title": "A classic circular form spider's web",
+  "credit": "Stephencdickson",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:A_classic_circular_form_spider%27s_web.jpg",
+  "parts": [
+   {
+    "at": [
+     49.6,
+     47.8
+    ],
+    "en": "centre of web",
+    "hi": "जाले का केंद्र",
+    "te": "సాలెగూడు మధ్యభాగం",
+    "ta": "வலையின் மையம்"
+   },
+   {
+    "at": [
+     31.4,
+     39.6
+    ],
+    "en": "sticky round thread",
+    "hi": "चिपचिपा गोल धागा",
+    "te": "అతుక్కునే గుండ్రని దారం",
+    "ta": "ஒட்டும் வட்ட நூல்"
+   },
+   {
+    "at": [
+     52.1,
+     66.5
+    ],
+    "en": "straight thread",
+    "hi": "सीधा धागा",
+    "te": "నేరుగా దారం",
+    "ta": "நேரான நூல்"
+   }
+  ]
+ },
+ "elephant": {
+  "shows": "an Asian elephant",
+  "width": 900,
+  "height": 600,
+  "title": "Asian elephant walking in Tad Lo river at golden hour, Bolaven Plateau, Laos",
+  "credit": "Basile Morin",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Asian_elephant_walking_in_Tad_Lo_river_at_golden_hour,_Bolaven_Plateau,_Laos.jpg",
+  "parts": [
+   {
+    "at": [
+     66.7,
+     48.1
+    ],
+    "en": "trunk",
+    "hi": "सूंड",
+    "te": "తొండం",
+    "ta": "தும்பிக்கை"
+   },
+   {
+    "at": [
+     46.6,
+     32
+    ],
+    "en": "ear",
+    "hi": "कान",
+    "te": "చెవి",
+    "ta": "காது"
+   },
+   {
+    "at": [
+     56.1,
+     73.7
+    ],
+    "en": "front leg",
+    "hi": "अगला पैर",
+    "te": "ముందు కాలు",
+    "ta": "முன் கால்"
+   }
+  ]
+ },
+ "tiger": {
+  "shows": "a Bengal tiger",
+  "width": 900,
+  "height": 600,
+  "title": "Bengal tiger in Sanjay Dubri Tiger Reserve December 2024 by Tisha Mukherjee 11",
+  "credit": "Tisha Mukherjee",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Bengal_tiger_in_Sanjay_Dubri_Tiger_Reserve_December_2024_by_Tisha_Mukherjee_11.jpg",
+  "parts": [
+   {
+    "at": [
+     45,
+     41
+    ],
+    "en": "stripes",
+    "hi": "धारियाँ",
+    "te": "చారలు",
+    "ta": "கோடுகள்"
+   },
+   {
+    "at": [
+     33.4,
+     64.6
+    ],
+    "en": "paw",
+    "hi": "पंजा",
+    "te": "పంజా",
+    "ta": "கால்"
+   },
+   {
+    "at": [
+     26.5,
+     42.2
+    ],
+    "en": "whiskers",
+    "hi": "मूँछें",
+    "te": "మీసాలు",
+    "ta": "மீசை"
+   }
+  ]
+ },
+ "onion_cells": {
+  "shows": "onion skin cells under a microscope",
+  "width": 900,
+  "height": 675,
+  "title": "Onion Epidermis Cells W.M. 40x - 137",
+  "credit": "loganrickert",
+  "licence": "CC BY 2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Onion_Epidermis_Cells_W.M._40x_-_137.jpg",
+  "parts": [
+   {
+    "at": [
+     23.6,
+     52.5
+    ],
+    "en": "cell wall",
+    "hi": "कोशिका भित्ति",
+    "te": "కణ కవచం",
+    "ta": "கலச் சுவர்"
+   },
+   {
+    "at": [
+     34.3,
+     35.8
+    ],
+    "en": "cytoplasm",
+    "hi": "कोशिका द्रव्य",
+    "te": "కణద్రవ్యం",
+    "ta": "கலக்குழம்பு"
+   }
+  ]
+ },
+ "stomata": {
+  "shows": "stomata on a leaf under a microscope",
+  "width": 900,
+  "height": 600,
+  "title": "Garden mint (Mentha sp) leaf underside",
+  "credit": "GrahamInHorsham",
+  "licence": "CC BY 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Garden_mint_(Mentha_sp)_leaf_underside.jpg",
+  "parts": [
+   {
+    "at": [
+     61.7,
+     42.5
+    ],
+    "en": "stomatal pore",
+    "hi": "रंध्र",
+    "te": "పత్ర రంధ్రం",
+    "ta": "இலைத் துளை"
+   },
+   {
+    "at": [
+     46.1,
+     24
+    ],
+    "en": "leaf cell",
+    "hi": "पत्ती कोशिका",
+    "te": "ఆకు కణం",
+    "ta": "இலை உயிரணு"
+   }
+  ]
+ },
+ "mushroom": {
+  "shows": "a mushroom in the wild",
+  "width": 900,
+  "height": 675,
+  "title": "Lactarius indigo 48568",
+  "credit": "Dan Molter",
+  "licence": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Lactarius_indigo_48568.jpg",
+  "parts": [
+   {
+    "at": [
+     57.2,
+     55.8
+    ],
+    "en": "cap",
+    "hi": "टोपी",
+    "te": "టోపీ",
+    "ta": "தொப்பி"
+   },
+   {
+    "at": [
+     46.6,
+     42.4
+    ],
+    "en": "stalk",
+    "hi": "डंठल",
+    "te": "కాండం",
+    "ta": "தண்டு"
+   }
+  ]
+ },
+ "germination": {
+  "shows": "a seed growing into a seedling",
+  "width": 900,
+  "height": 788,
+  "title": "Sunflower seedlings",
+  "credit": "Wikimedia Commons",
+  "licence": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Sunflower_seedlings.jpg",
+  "parts": [
+   {
+    "at": [
+     55.3,
+     54.9
+    ],
+    "en": "stem",
+    "hi": "तना",
+    "te": "కాండం",
+    "ta": "தண்டு"
+   },
+   {
+    "at": [
+     48,
+     18.1
+    ],
+    "en": "seed",
+    "hi": "बीज",
+    "te": "విత్తనం",
+    "ta": "விதை"
+   }
+  ]
+ },
+ "autumn_leaves": {
+  "shows": "leaves changing from green to yellow and red",
+  "width": 900,
+  "height": 699,
+  "title": "Green and yellow Japanese Maple leaves in Winkworth Arboretum - Flickr - Leimenide",
+  "credit": "Leimenide",
+  "licence": "CC BY 2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Green_and_yellow_Japanese_Maple_leaves_in_Winkworth_Arboretum_-_Flickr_-_Leimenide.jpg",
+  "parts": [
+   {
+    "at": [
+     46,
+     26
+    ],
+    "en": "green part",
+    "hi": "हरा भाग",
+    "te": "ఆకుపచ్చ భాగం",
+    "ta": "பச்சை பகுதி"
+   },
+   {
+    "at": [
+     24.2,
+     61.1
+    ],
+    "en": "yellow part",
+    "hi": "पीला भाग",
+    "te": "పసుపు భాగం",
+    "ta": "மஞ்சள் பகுதி"
+   },
+   {
+    "at": [
+     86.6,
+     45.3
+    ],
+    "en": "red part",
+    "hi": "लाल भाग",
+    "te": "ఎరుపు భాగం",
+    "ta": "சிவப்பு பகுதி"
+   }
+  ]
+ },
+ "leaf_veins": {
+  "shows": "a green leaf close up with its veins",
+  "width": 900,
+  "height": 675,
+  "title": "Leaf 1 web",
+  "credit": "Jon Sullivan",
+  "licence": "Public domain",
+  "page": "https://commons.wikimedia.org/wiki/File:Leaf_1_web.jpg",
+  "parts": [
+   {
+    "at": [
+     50,
+     63.3
+    ],
+    "en": "middle vein",
+    "hi": "मध्य शिरा",
+    "te": "మధ్య ఈనె",
+    "ta": "நடு நரம்பு"
+   },
+   {
+    "at": [
+     46.6,
+     45.3
+    ],
+    "en": "side vein",
+    "hi": "पार्श्व शिरा",
+    "te": "పార్శ్వ ఈనె",
+    "ta": "பக்க நரம்பு"
+   },
+   {
+    "at": [
+     25.5,
+     34.1
+    ],
+    "en": "leaf blade",
+    "hi": "पत्ती का फलक",
+    "te": "ఆకు ఫలకం",
+    "ta": "இலைத் தகடு"
+   }
+  ]
+ },
+ "salt_crystals": {
+  "shows": "crystals of salt",
+  "width": 576,
+  "height": 600,
+  "title": "Halite-Nahcolite-60710",
+  "credit": "Robert M. Lavinsky",
+  "licence": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Halite-Nahcolite-60710.jpg",
+  "parts": [
+   {
+    "at": [
+     32.3,
+     46.9
+    ],
+    "en": "crystal face",
+    "hi": "क्रिस्टल का फलक",
+    "te": "స్ఫటిక ముఖం",
+    "ta": "படிக முகம்"
+   },
+   {
+    "at": [
+     26.4,
+     42.6
+    ],
+    "en": "sharp edge",
+    "hi": "नुकीला किनारा",
+    "te": "పదునైన అంచు",
+    "ta": "கூர்மையான விளிம்பு"
+   }
+  ]
+ },
+ "candle_flame": {
+  "shows": "a burning candle",
+  "width": 900,
+  "height": 675,
+  "title": "Yahrtzeit candle",
+  "credit": "Elipongo",
+  "licence": "Public domain",
+  "page": "https://commons.wikimedia.org/wiki/File:Yahrtzeit_candle.JPG",
+  "parts": [
+   {
+    "at": [
+     63,
+     20
+    ],
+    "en": "bright yellow flame",
+    "hi": "चमकीली पीली लौ",
+    "te": "ప్రకాశవంతమైన పసుపు జ్వాల",
+    "ta": "பிரகாசமான மஞ்சள் சுடர்"
+   },
+   {
+    "at": [
+     67,
+     33
+    ],
+    "en": "melted wax",
+    "hi": "पिघला मोम",
+    "te": "కరిగిన మైనం",
+    "ta": "உருகிய மெழுகு"
+   }
+  ]
+ },
+ "water_strider": {
+  "shows": "an insect standing on water",
+  "width": 900,
+  "height": 600,
+  "title": "Water strider (Gerridae sp.) Makiling",
+  "credit": "Charles J. Sharp",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Water_strider_(Gerridae_sp.)_Makiling.jpg",
+  "parts": [
+   {
+    "at": [
+     54.6,
+     64.5
+    ],
+    "en": "leg on water",
+    "hi": "पानी पर पैर",
+    "te": "నీటిపై కాలు",
+    "ta": "நீரில் கால்"
+   },
+   {
+    "at": [
+     39.7,
+     24.1
+    ],
+    "en": "surface dent",
+    "hi": "सतह का गड्ढा",
+    "te": "ఉపరితల గుంట",
+    "ta": "மேற்பரப்பு பள்ளம்"
+   },
+   {
+    "at": [
+     56.4,
+     46.1
+    ],
+    "en": "body",
+    "hi": "शरीर",
+    "te": "శరీరం",
+    "ta": "உடல்"
+   }
+  ]
+ },
+ "magnet_filings": {
+  "shows": "iron filings around a magnet",
+  "width": 900,
+  "height": 495,
+  "title": "Bar-magnet-iron-filings max",
+  "credit": "MikeRun , Vera Wurmsdobler",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Bar-magnet-iron-filings_max.jpg",
+  "parts": [
+   {
+    "at": [
+     34,
+     50
+    ],
+    "en": "magnet pole",
+    "hi": "चुंबक का ध्रुव",
+    "te": "అయస్కాంత ధ్రువం",
+    "ta": "காந்த முனை"
+   },
+   {
+    "at": [
+     50,
+     25
+    ],
+    "en": "lines of filings",
+    "hi": "बुरादे की रेखाएँ",
+    "te": "రజన రేఖలు",
+    "ta": "துகள்களின் கோடுகள்"
+   },
+   {
+    "at": [
+     50,
+     50
+    ],
+    "en": "middle of magnet",
+    "hi": "चुंबक का मध्य",
+    "te": "అయస్కాంత మధ్య",
+    "ta": "காந்த நடுப்பகுதி"
+   }
+  ]
+ },
+ "wind_turbine": {
+  "shows": "wind turbines",
+  "width": 686,
+  "height": 900,
+  "title": "Lamma wind turbine",
+  "credit": "Patrickmak",
+  "licence": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Lamma_wind_turbine.jpg",
+  "parts": [
+   {
+    "at": [
+     34.1,
+     33.3
+    ],
+    "en": "blade",
+    "hi": "ब्लेड",
+    "te": "బ్లేడ్",
+    "ta": "இறக்கை"
+   },
+   {
+    "at": [
+     55.2,
+     32.2
+    ],
+    "en": "hub",
+    "hi": "हब",
+    "te": "హబ్",
+    "ta": "ஹப்"
+   },
+   {
+    "at": [
+     57.2,
+     62.8
+    ],
+    "en": "tower",
+    "hi": "टावर",
+    "te": "టవర్",
+    "ta": "கோபுரம்"
+   }
+  ]
+ },
+ "dam": {
+  "shows": "a large dam across a river, seen from the front",
+  "width": 900,
+  "height": 675,
+  "title": "NagarjunaSagarDam",
+  "credit": "Sumanthk at English Wikipedia",
+  "licence": "Public domain",
+  "page": "https://commons.wikimedia.org/wiki/File:NagarjunaSagarDam.JPG",
+  "parts": [
+   {
+    "at": [
+     65.8,
+     35.7
+    ],
+    "en": "dam wall",
+    "hi": "बाँध की दीवार",
+    "te": "ఆనకట్ట గోడ",
+    "ta": "அணை சுவர்"
+   },
+   {
+    "at": [
+     31.8,
+     69.9
+    ],
+    "en": "rushing water",
+    "hi": "तेज़ बहता पानी",
+    "te": "వేగంగా పారే నీరు",
+    "ta": "பாயும் நீர்"
+   }
+  ]
+ },
+ "pulley": {
+  "shows": "a pulley with a rope",
+  "width": 599,
+  "height": 900,
+  "title": "Palans",
+  "credit": "Ludovic Péron",
+  "licence": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Palans.jpg",
+  "parts": [
+   {
+    "at": [
+     64.4,
+     76.1
+    ],
+    "en": "grooved wheel",
+    "hi": "खाँचेदार पहिया",
+    "te": "గాడి చక్రం",
+    "ta": "காடி சக்கரம்"
+   },
+   {
+    "at": [
+     51.3,
+     56.4
+    ],
+    "en": "rope",
+    "hi": "रस्सी",
+    "te": "తాడు",
+    "ta": "கயிறு"
+   },
+   {
+    "at": [
+     48.9,
+     19.8
+    ],
+    "en": "hook",
+    "hi": "हुक",
+    "te": "కొక్కెం",
+    "ta": "கொக்கி"
+   }
+  ]
+ },
+ "bicycle_gears": {
+  "shows": "the chain and gears of a bicycle",
+  "width": 900,
+  "height": 675,
+  "title": "Half-step plus granny crankset on a Trek 620 Touring Bicycle",
+  "credit": "AndrewDressel",
+  "licence": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Half-step_plus_granny_crankset_on_a_Trek_620_Touring_Bicycle.JPG",
+  "parts": [
+   {
+    "at": [
+     15.8,
+     30.2
+    ],
+    "en": "chain",
+    "hi": "श्रृंखला",
+    "te": "గొలుసు",
+    "ta": "சங்கிலி"
+   },
+   {
+    "at": [
+     54.5,
+     59.7
+    ],
+    "en": "toothed wheel",
+    "hi": "दाँतदार पहिया",
+    "te": "దంత చక్రం",
+    "ta": "பல்லுள்ள சக்கரம்"
+   },
+   {
+    "at": [
+     74.2,
+     65
+    ],
+    "en": "pedal arm",
+    "hi": "पैडल भुजा",
+    "te": "పెడల్ భుజం",
+    "ta": "மிதிவு கை"
+   }
+  ]
+ },
+ "great_bath": {
+  "shows": "the Great Bath at Mohenjo-daro",
+  "width": 900,
+  "height": 675,
+  "title": "Great Bath, Mohenjo-daro 20160806 JYN-03",
+  "credit": "Aakashaliraza",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Great_Bath,_Mohenjo-daro_20160806_JYN-03.jpg",
+  "parts": [
+   {
+    "at": [
+     45,
+     45
+    ],
+    "en": "sunken tank",
+    "hi": "गहरा कुंड",
+    "te": "లోతైన కుండం",
+    "ta": "ஆழமான குளம்"
+   },
+   {
+    "at": [
+     53,
+     16
+    ],
+    "en": "steps",
+    "hi": "सीढ़ियाँ",
+    "te": "మెట్లు",
+    "ta": "படிக்கட்டுகள்"
+   },
+   {
+    "at": [
+     81,
+     44
+    ],
+    "en": "brick wall",
+    "hi": "ईंट की दीवार",
+    "te": "ఇటుక గోడ",
+    "ta": "செங்கல் சுவர்"
+   }
+  ]
+ },
+ "harappa_seal": {
+  "shows": "an Indus Valley seal",
+  "width": 894,
+  "height": 900,
+  "title": "Shiva Pashupati",
+  "credit": "unknown Indus Valley Civilization sealma",
+  "licence": "Public domain",
+  "page": "https://commons.wikimedia.org/wiki/File:Shiva_Pashupati.jpg",
+  "parts": [
+   {
+    "at": [
+     83.3,
+     24.2
+    ],
+    "en": "carved figure",
+    "hi": "उकेरी आकृति",
+    "te": "చెక్కిన ఆకృతి",
+    "ta": "செதுக்கிய உருவம்"
+   },
+   {
+    "at": [
+     51.4,
+     6.5
+    ],
+    "en": "Indus script signs",
+    "hi": "सिंधु लिपि चिह्न",
+    "te": "సింధు లిపి గుర్తులు",
+    "ta": "சிந்து எழுத்து குறிகள்"
+   },
+   {
+    "at": [
+     49.8,
+     97
+    ],
+    "en": "seal edge",
+    "hi": "मुहर का किनारा",
+    "te": "ముద్ర అంచు",
+    "ta": "முத்திரை விளிம்பு"
+   }
+  ]
+ },
+ "taj_mahal": {
+  "shows": "the Taj Mahal from the front",
+  "width": 900,
+  "height": 742,
+  "title": "Taj Mahal in March 2004",
+  "credit": "Dhirad , picture edited by J. A. Knudsen",
+  "licence": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Taj_Mahal_in_March_2004.jpg",
+  "parts": [
+   {
+    "at": [
+     50,
+     23
+    ],
+    "en": "main dome",
+    "hi": "मुख्य गुंबद",
+    "te": "ప్రధాన గుమ్మటం",
+    "ta": "பிரதான குவிமாடம்"
+   },
+   {
+    "at": [
+     90.3,
+     41.8
+    ],
+    "en": "minaret",
+    "hi": "मीनार",
+    "te": "మినార్",
+    "ta": "மினார்"
+   },
+   {
+    "at": [
+     50,
+     52.4
+    ],
+    "en": "arched doorway",
+    "hi": "मेहराबी द्वार",
+    "te": "కమాను ద్వారం",
+    "ta": "வளைவு வாசல்"
+   },
+   {
+    "at": [
+     50,
+     66.5
+    ],
+    "en": "platform",
+    "hi": "चबूतरा",
+    "te": "వేదిక",
+    "ta": "மேடை"
+   }
+  ]
+ },
+ "ashoka_pillar": {
+  "shows": "a pillar of Ashoka",
+  "width": 900,
+  "height": 675,
+  "title": "Ashoka pillar at Vaishali, Bihar, India",
+  "credit": "Bpilgrim ( talk · contribs )",
+  "licence": "CC BY-SA 2.5",
+  "page": "https://commons.wikimedia.org/wiki/File:Ashoka_pillar_at_Vaishali,_Bihar,_India.jpg",
+  "parts": [
+   {
+    "at": [
+     51.1,
+     15.4
+    ],
+    "en": "lion capital",
+    "hi": "सिंह शीर्ष",
+    "te": "సింహ శీర్షం",
+    "ta": "சிங்க முகடு"
+   },
+   {
+    "at": [
+     51.2,
+     55.3
+    ],
+    "en": "smooth stone shaft",
+    "hi": "चिकना पत्थर स्तंभ",
+    "te": "నున్నని రాతి స్తంభం",
+    "ta": "மெருகு கல் தூண்"
+   }
+  ]
+ },
+ "sanchi_stupa": {
+  "shows": "the Great Stupa at Sanchi",
+  "width": 900,
+  "height": 506,
+  "title": "Eastern Gateway of The Great stupa, Sanchi 02",
+  "credit": "Rohit Sharma",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Eastern_Gateway_of_The_Great_stupa,_Sanchi_02.jpg",
+  "parts": [
+   {
+    "at": [
+     69,
+     27
+    ],
+    "en": "dome",
+    "hi": "गुंबद",
+    "te": "గుమ్మటం",
+    "ta": "குவிமாடம்"
+   },
+   {
+    "at": [
+     41.6,
+     53.5
+    ],
+    "en": "railing",
+    "hi": "वेदिका",
+    "te": "వేదిక",
+    "ta": "வேதிகை"
+   }
+  ]
+ },
+ "ajanta_caves": {
+  "shows": "the Ajanta caves cut into a cliff",
+  "width": 900,
+  "height": 600,
+  "title": "Ajanta Caves, India, Panoramic view of Ajanta basalt cliffs and caves",
+  "credit": "Vyacheslav Argenberg",
+  "licence": "CC BY 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Ajanta_Caves,_India,_Panoramic_view_of_Ajanta_basalt_cliffs_and_caves.jpg",
+  "parts": [
+   {
+    "at": [
+     40.6,
+     41.2
+    ],
+    "en": "cave entrance",
+    "hi": "गुफा प्रवेश",
+    "te": "గుహ ద్వారం",
+    "ta": "குகை வாயில்"
+   },
+   {
+    "at": [
+     64.3,
+     23.8
+    ],
+    "en": "rock cliff",
+    "hi": "चट्टान",
+    "te": "రాతి కొండ",
+    "ta": "பாறை மலை"
+   },
+   {
+    "at": [
+     33.7,
+     54.3
+    ],
+    "en": "path",
+    "hi": "रास्ता",
+    "te": "దారి",
+    "ta": "பாதை"
+   }
+  ]
+ },
+ "red_fort": {
+  "shows": "the Red Fort in Delhi",
+  "width": 900,
+  "height": 413,
+  "title": "Delhi fort",
+  "credit": "PerSona77",
+  "licence": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Delhi_fort.jpg",
+  "parts": [
+   {
+    "at": [
+     25,
+     63.5
+    ],
+    "en": "red sandstone wall",
+    "hi": "लाल बलुआ दीवार",
+    "te": "ఎర్ర రాతి గోడ",
+    "ta": "சிவப்பு மணற்கல் சுவர்"
+   },
+   {
+    "at": [
+     40,
+     35
+    ],
+    "en": "gateway",
+    "hi": "द्वार",
+    "te": "ద్వారం",
+    "ta": "நுழைவாயில்"
+   }
+  ]
+ },
+ "hampi": {
+  "shows": "the Virupaksha temple at Hampi",
+  "width": 900,
+  "height": 506,
+  "title": "Complex of Virupaksha Temple, Hampi (04)",
+  "credit": "iMahesh",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Complex_of_Virupaksha_Temple,_Hampi_(04).jpg",
+  "parts": [
+   {
+    "at": [
+     86,
+     40
+    ],
+    "en": "gateway tower",
+    "hi": "गोपुरम",
+    "te": "గోపురం",
+    "ta": "கோபுரம்"
+   },
+   {
+    "at": [
+     86,
+     87
+    ],
+    "en": "stone pillars",
+    "hi": "पत्थर के खंभे",
+    "te": "రాతి స్తంభాలు",
+    "ta": "கல் தூண்கள்"
+   },
+   {
+    "at": [
+     51.3,
+     36.1
+    ],
+    "en": "hills",
+    "hi": "पहाड़ियाँ",
+    "te": "కొండలు",
+    "ta": "குன்றுகள்"
+   }
+  ]
+ },
+ "konark_wheel": {
+  "shows": "a stone wheel of the Konark Sun Temple",
+  "width": 900,
+  "height": 598,
+  "title": "Closeup of the center of a stone wheel - Konark Sun Temple, Orissa, India",
+  "credit": "Subhrajyoti07",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Closeup_of_the_center_of_a_stone_wheel_-_Konark_Sun_Temple,_Orissa,_India.jpg",
+  "parts": [
+   {
+    "at": [
+     49.5,
+     48.7
+    ],
+    "en": "wheel hub",
+    "hi": "पहिये का केंद्र",
+    "te": "చక్రం కేంద్రం",
+    "ta": "சக்கர மையம்"
+   },
+   {
+    "at": [
+     23.1,
+     20.7
+    ],
+    "en": "spoke",
+    "hi": "तिल्ली",
+    "te": "ఆర",
+    "ta": "ஆரம்"
+   }
+  ]
+ },
+ "dandi_march": {
+  "shows": "Gandhi and others walking on the Salt March of 1930",
+  "width": 900,
+  "height": 581,
+  "title": "Gandhi during the Salt March 30 C2-12-105 n",
+  "credit": "Wikimedia Commons",
+  "licence": "Public domain",
+  "page": "https://commons.wikimedia.org/wiki/File:Gandhi_during_the_Salt_March_30_C2-12-105_n.jpg",
+  "parts": [
+   {
+    "at": [
+     51.3,
+     44.3
+    ],
+    "en": "Gandhi with stick",
+    "hi": "लाठीधारी गांधी",
+    "te": "కర్రతో గాంధీ",
+    "ta": "கைத்தடியுடன் காந்தி"
+   },
+   {
+    "at": [
+     11.2,
+     48.4
+    ],
+    "en": "followers walking",
+    "hi": "चलते अनुयायी",
+    "te": "నడుస్తున్న అనుచరులు",
+    "ta": "நடக்கும் பின்தொடர்வோர்"
+   }
+  ]
+ },
+ "parliament": {
+  "shows": "the round Parliament House in Delhi",
+  "width": 900,
+  "height": 593,
+  "title": "Sansad Bhavan, Delhi, BNK",
+  "credit": "Nikhilb239",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Sansad_Bhavan,_Delhi,_BNK.jpg",
+  "parts": [
+   {
+    "at": [
+     75.4,
+     49.1
+    ],
+    "en": "round pillars",
+    "hi": "गोल स्तंभ",
+    "te": "గుండ్రని స్తంభాలు",
+    "ta": "வட்டத் தூண்கள்"
+   },
+   {
+    "at": [
+     40.8,
+     89.8
+    ],
+    "en": "lawn",
+    "hi": "घास का मैदान",
+    "te": "పచ్చిక మైదానం",
+    "ta": "புல்வெளி"
+   }
+  ]
+ },
+ "stepwell": {
+  "shows": "a stepwell",
+  "width": 900,
+  "height": 675,
+  "title": "Chand Baori, stepwell",
+  "credit": "Pablo Nicolás Taibi Cicare",
+  "licence": "CC BY 2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Chand_Baori,_stepwell.jpg",
+  "parts": [
+   {
+    "at": [
+     30.8,
+     46.3
+    ],
+    "en": "flight of steps",
+    "hi": "सीढ़ियों की पंक्ति",
+    "te": "మెట్ల వరుస",
+    "ta": "படிக்கட்டு வரிசை"
+   },
+   {
+    "at": [
+     89.8,
+     38
+    ],
+    "en": "pavilion",
+    "hi": "मंडप",
+    "te": "మండపం",
+    "ta": "மண்டபம்"
+   }
+  ]
+ },
+ "plastic_waste": {
+  "shows": "plastic waste on a beach",
+  "width": 900,
+  "height": 600,
+  "title": "004 Beach pollution in Tenerife - Atlantic Ocean beach plastic garbage debris",
+  "credit": "Marek Ślusarczyk ( Tupungato ) Photo por",
+  "licence": "CC BY 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:004_Beach_pollution_in_Tenerife_-_Atlantic_Ocean_beach_plastic_garbage_debris.jpg",
+  "parts": [
+   {
+    "at": [
+     51,
+     90
+    ],
+    "en": "plastic waste",
+    "hi": "प्लास्टिक कचरा",
+    "te": "ప్లాస్టిక్ చెత్త",
+    "ta": "பிளாஸ்டிக் கழிவு"
+   },
+   {
+    "at": [
+     14.2,
+     14.2
+    ],
+    "en": "sea",
+    "hi": "समुद्र",
+    "te": "సముద్రం",
+    "ta": "கடல்"
+   }
+  ]
+ },
+ "rock_layers": {
+  "shows": "layers of sedimentary rock in a cliff",
+  "width": 900,
+  "height": 556,
+  "title": "Blue lias cliffs at Lyme Regis",
+  "credit": "MichaelMaggs",
+  "licence": "CC BY-SA 2.5",
+  "page": "https://commons.wikimedia.org/wiki/File:Blue_lias_cliffs_at_Lyme_Regis.jpg",
+  "parts": [
+   {
+    "at": [
+     75.3,
+     35.5
+    ],
+    "en": "one layer",
+    "hi": "एक परत",
+    "te": "ఒక పొర",
+    "ta": "ஒரு அடுக்கு"
+   },
+   {
+    "at": [
+     43.2,
+     0
+    ],
+    "en": "cliff top",
+    "hi": "चट्टान का शीर्ष",
+    "te": "కొండచరియ పైభాగం",
+    "ta": "பாறை உச்சி"
+   }
+  ]
+ },
+ "fossil": {
+  "shows": "a fossil in rock",
+  "width": 842,
+  "height": 900,
+  "title": "Pleuroceras solare, Little Switzerland, Bavaria, Germany",
+  "credit": "Llez (H. Zell) .",
+  "licence": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Pleuroceras_solare,_Little_Switzerland,_Bavaria,_Germany.jpg",
+  "parts": [
+   {
+    "at": [
+     48.4,
+     48.4
+    ],
+    "en": "spiral shell",
+    "hi": "सर्पिल शंख",
+    "te": "సర్పిల శంఖం",
+    "ta": "சுருள் ஓடு"
+   },
+   {
+    "at": [
+     84.1,
+     62.2
+    ],
+    "en": "rock around it",
+    "hi": "चारों ओर चट्टान",
+    "te": "చుట్టూ ఉన్న రాయి",
+    "ta": "சுற்றியுள்ள பாறை"
+   },
+   {
+    "at": [
+     27.9,
+     33.7
+    ],
+    "en": "shell ridge",
+    "hi": "शंख की धारी",
+    "te": "శంఖం వెన్ను",
+    "ta": "ஓட்டின் முகடு"
+   }
+  ]
+ },
+ "prism_light": {
+  "shows": "light split into colours by a glass prism",
+  "width": 900,
+  "height": 611,
+  "title": "Dispersive prism",
+  "credit": "Kelvinsong",
+  "licence": "CC0",
+  "page": "https://commons.wikimedia.org/wiki/File:Dispersive_prism.png",
+  "parts": [
+   {
+    "at": [
+     47.3,
+     38.5
+    ],
+    "en": "glass prism",
+    "hi": "काँच का प्रिज्म",
+    "te": "గాజు ప్రిజం",
+    "ta": "கண்ணாடிப் பிரிசம்"
+   },
+   {
+    "at": [
+     18.5,
+     40.4
+    ],
+    "en": "coloured light",
+    "hi": "रंगीन प्रकाश",
+    "te": "రంగుల కాంతి",
+    "ta": "வண்ண ஒளி"
+   }
+  ]
+ }
+}

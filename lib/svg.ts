@@ -276,7 +276,9 @@ type TextSegment = { label: string; x: number; y: number; fs: number; box: Box }
 
 function textSegmentsFor(t: Element, baseX: number, baseY: number, baseFs: number): TextSegment[] {
   const tspans = Array.from(t.children).filter((el) => el.tagName.toLowerCase() === "tspan");
-  if (tspans.length === 0) {
+  // Raised and lowered numbers (lib/mathtext.ts) stay in the line, so the line is measured as one.
+  const inline = tspans.every((el) => !el.hasAttribute("x") && !el.hasAttribute("y") && !el.hasAttribute("dx") && Math.abs(parseNumber(el.getAttribute("dy") ?? "0")) < baseFs * 0.7);
+  if (inline) {
     const content = (t.textContent ?? "").trim();
     if (!content) return [];
     return [

@@ -26,6 +26,7 @@ Live app: https://learn-live-one.vercel.app
 ## If there is time, or someone asks
 - **Notes picture:** after the check question, "Save or share my notes".
 - **Same idea through cricket:** tap Cricket on the result screen (about 5 to 15 seconds).
+- **A real photo, pinned and labelled:** ask *What was the Great Bath of Mohenjo-daro?* Things a camera can show get a photo with its credit. How something works gets a drawing: try *How does a bimetallic strip bend when heated?*
 - **Exam practice:** Class 9 and above, "Write a 3-mark answer".
 - **Mixed language:** type *Bijli kaise banti hai?*
 - **The teacher's clothes:** change the subject or class on the first screen.
@@ -37,6 +38,7 @@ Live app: https://learn-live-one.vercel.app
 
 ## Likely questions
 - **Is the drawing a stored picture?** The model describes a scene; our code places it, checks it and draws it. Ready lessons are recorded, with a drawing for each common wrong idea. Every other lesson is drawn live.
+- **Where do the photos come from?** A library of 67 that we checked by eye, then Wikipedia, Wikimedia Commons, Openverse, NASA and iNaturalist, only under open licences, with the credit on the board. Cluttered photos are refused, and labels that fail a second look are dropped.
 - **What if the AI is wrong?** Quiz and "show me" questions are answered a second time without seeing the marked answer, and dropped if the two disagree. Facts can still be wrong sometimes.
 - **Where is each Sarvam product used?** Open **How it works** at the foot of the page.
 - **What do you store?** No accounts and no database. Past lessons stay on the student's own device.

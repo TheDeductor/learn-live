@@ -66,7 +66,8 @@ async function makeLesson(note: ReadyNote, base: Base): Promise<Draft> {
   const asked = { ...base, subject: note.subject, input: note.topic };
   const opener = await post<Opener>("/api/opener", asked);
   const made = await post<{ plan: LessonPlan }>("/api/lesson", { mode: "plan", ...asked });
-  const plan = { ...made.plan, topic: opener.topic, ask_first: opener.ask_first };
+  const { topic, ask_first, start_from, start_answer, subject = made.plan.subject } = opener;
+  const plan = { ...made.plan, topic, ask_first, start_from, start_answer, subject };
   const first = await draw(base, plan, null);
   const quiz = await post<{ questions: ReadyLesson["quiz"] }>("/api/quiz", { ...base, plan, asked: [] });
   const recap = await say(base, plan, `The student answered the check question correctly: "${plan.check.question}". Give a two-line recap of the main idea in very simple words. Start with a kind word.`);

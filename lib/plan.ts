@@ -84,6 +84,10 @@ export function normalizePlan(raw: unknown): { plan: LessonPlan | null; errors: 
   const ask_first = cleanString(r.ask_first, 300);
   if (!ask_first) errors.push("ask_first must be 1 to 300 characters");
 
+  // Older lessons have neither, and a lesson can do without them.
+  const start_from = cleanString(r.start_from, 400);
+  const start_answer = cleanString(r.start_answer, 300);
+
   const confidence = r.confidence === "solid" || r.confidence === "rough" ? r.confidence : null;
   if (!confidence) errors.push('confidence must be "solid" or "rough"');
 
@@ -178,7 +182,7 @@ export function normalizePlan(raw: unknown): { plan: LessonPlan | null; errors: 
   }
 
   return {
-    plan: { topic, school_topic, ...(isSubject(r.subject) && { subject: r.subject }), key_points, ask_first, common_misconceptions: misconceptions, check, confidence },
+    plan: { topic, school_topic, ...(isSubject(r.subject) && { subject: r.subject }), key_points, ask_first, ...(start_from && { start_from }), ...(start_answer && { start_answer }), common_misconceptions: misconceptions, check, confidence },
     errors: [],
   };
 }

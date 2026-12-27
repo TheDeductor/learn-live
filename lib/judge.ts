@@ -42,6 +42,7 @@ export function buildPrismBody(
         plan.common_misconceptions.map((m) => [m.id, m.desc]),
       ),
       question: plan.ask_first,
+      ...(plan.start_answer && { right_answer: plan.start_answer }),
       student_answer: studentAnswer,
     },
     questions: {
@@ -50,7 +51,9 @@ export function buildPrismBody(
         instructions:
           "Judge the idea in the student's answer, not the grammar, spelling, or language. Use the class level. Pick exactly one.",
         criteria: {
-          correct: "Shows the right idea, includes at least 2 key points, and has no wrong idea",
+          correct: plan.start_answer
+            ? "Gives the right answer to the question, or shows the right idea with at least 2 key points, and has no wrong idea. For a sum, the right result alone is enough."
+            : "Shows the right idea, includes at least 2 key points, and has no wrong idea",
           partial: "Partly right. Missing points only. No wrong idea.",
           misconception: "Contains a wrong idea from the misconception list",
           unclear: "Too short, off-topic, or cannot be judged",

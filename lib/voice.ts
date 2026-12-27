@@ -1,4 +1,5 @@
 import { aloud } from "./aloud";
+import { fromLatex } from "./mathtext";
 import type { LangCode } from "./langs";
 import type { BoardStep, LessonPlan } from "./types";
 
@@ -105,4 +106,4 @@ export function wordAt(text: string, ratio: number): number {
 export const MAX_SPOKEN_CHARS = 300;
 
 /** The text as sent to the voice, with its maths in words. */
-export const spokenText = (text: string, lang: LangCode) => aloud(text, lang).slice(0, MAX_SPOKEN_CHARS).trim();
+export const spokenText = (text: string, lang: LangCode) => aloud(fromLatex(text), lang).slice(0, MAX_SPOKEN_CHARS).trim();

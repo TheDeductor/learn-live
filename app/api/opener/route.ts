@@ -36,7 +36,7 @@ export async function POST(req: Request) {
       ],
       "lesson_opener",
       OPENER_SCHEMA,
-      600,
+      900,
       9_000,
       "none",
       Date.now() + 9_500,
@@ -44,14 +44,17 @@ export async function POST(req: Request) {
     const raw = parseJsonObject(firstMessageContent(payload));
     const topic = line(raw?.topic, 160);
     const ask_first = line(raw?.ask_first, 300);
-    const englishFine = style || subject === "english" || subject === "computer";
-    if (!raw || !topic || !ask_first || (!englishFine && strayEnglish([topic, ask_first], lang).length)) {
+    const found = isSubject(raw?.subject) ? (fitSubject(raw.subject, classLevel) ?? subject) : subject;
+    const start_from = line(raw?.start_from, 400);
+    const start_answer = line(raw?.start_answer, 300);
+    const englishFine = style || found === "english" || found === "computer";
+    if (!raw || !topic || !ask_first || (!englishFine && strayEnglish([topic, ask_first, start_from], lang).length)) {
       // The full plan is on its way and brings its own question.
       throw new SarvamError("UPSTREAM", "No opening question this time.", { status: 502 });
     }
     const names = Array.isArray(raw.picture) ? raw.picture : [];
     const sketch = names.reduce<ReturnType<typeof iconFor>>((found, name) => found ?? iconFor(name), null);
-    const opener: Opener = { topic, ask_first, school_topic: raw.school_topic !== false, picture: sketch && pictureSvg(sketch) };
+    const opener: Opener = { topic, ask_first, ...(start_from && { start_from }), ...(start_answer && { start_answer }), ...(found && { subject: found }), school_topic: raw.school_topic !== false, picture: sketch && pictureSvg(sketch) };
     return Response.json(opener);
   } catch (err) {
     return apiErrorResponse(err);

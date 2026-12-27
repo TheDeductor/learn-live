@@ -144,6 +144,8 @@ All routes apply `guardRequest()` (`60 req/min` per IP+bucket, `400` for speech 
 | `/api/chat` | `POST` | `30s` | `deadlineAt +27s`; `retries: 1`, `timeoutMs: 12.5s` | `{ classLevel, lang, plan?, messages }` (`1–8` `user`/`assistant` msgs, max `2000` each / `4000` total) | `{ reply }` |
 | `/api/quiz` | `POST` | `60s` | `deadlineAt +54s`; up to 2 rounds of write + blind solve | `{ classLevel, lang, plan, asked? }` | `{ questions }` (2 or 3) |
 | `/api/opener` | `POST` | `20s` | `9s`, no second round: the plan has its own question | `{ classLevel, lang, subject?, input }` | `{ topic, school_topic, ask_first, picture }` |
+| `/api/photo` | `POST` | `30s` | `22s` in all | `{ classLevel, lang, topic, subject?, start_from? }` | `{ photo }`, or `null` when a drawing is better or nothing fits |
+| `/api/photo/image` | `GET` | default | `9s` | `?u=<picture address>` (only the libraries in `lib/pinned.ts`) | the picture, at most 4 MB |
 | `/api/point` | `POST` | `45s` | `deadlineAt +40s`; write + blind answer | `{ classLevel, lang, plan, parts: [{ id, label }], captions }` | `{ questions: [{ question, why, answer }] }` (0 to 2; `answer` is a part id) |
 | `/api/teachback` | `POST` | `45s` | `deadlineAt +42s`; up to 2 rounds | `{ classLevel, lang, plan, explanation }` (`1–2000` chars) | `{ points: [{ text, covered }], wrong_idea, reply }` |
 | `/api/exam` | `POST` | `45s` | `deadlineAt +42s`; up to 2 rounds | `{ mode: "ask", classLevel (9 to 12), lang, plan }` or `{ mode: "mark", ..., exam, answer }` (`1–2500` chars) | `{ question, points[3], model }` or `{ points: [{ text, got, note }], wrong_idea, tip }` |
@@ -171,6 +173,26 @@ Note: `POST /api/document` requests `output_format: "md"` on parse, and `GET /ap
 - `components/ink.ts` draws each step stroke by stroke in the browser.
 
 If the scene fails, the raw SVG path below is used. Set `DRAW_ENGINE=svg` to use only that path.
+
+### Taught the way teachers teach
+
+[lib/subjects.ts](lib/subjects.ts) holds a method for each subject: what the lesson starts from, and the moves of its steps. Maths starts from one problem that the student tries, and works it out line by line. Science starts from something to observe and predict, history from an event, grammar from sentences to compare, programming from code to read. The opening question gives the example (`start_from`), and the board teaches through that same example. Each step shows its move above the caption.
+
+### Maths writing
+
+[lib/mathtext.ts](lib/mathtext.ts) turns simple LaTeX and plain text (`x^2`, `(a+b)/2`, `H2O`, `\frac{1}{2}`) into real powers, fractions, roots and formulas, in captions, questions and drawings. [lib/aloud.ts](lib/aloud.ts) says them in words.
+
+### Photos on the board
+
+For lessons about real things, a photo is pinned to the board and the teacher labels its parts.
+
+1. While the student answers the first question, `/api/photo` asks the model whether a photo helps. It writes the searches, tags, words to avoid and the parts to point at.
+2. If the ready library ([lib/photoLibrary.json](lib/photoLibrary.json), `public/photos/`) has the right photo, it is used at once. `scripts/build-photos.mts` builds it from `scripts/photo-list.txt`.
+3. If not, [lib/photoSearch.ts](lib/photoSearch.ts) searches Wikipedia, Wikimedia Commons, Openverse, NASA (space) and iNaturalist (animals and plants). Only public domain, CC0, CC BY and CC BY-SA pictures are kept, ranked by their tags.
+4. `gemma4` looks at the best five and picks one or none. Then it finds each part on the photo. A part that cannot be seen gets no label.
+5. The scene may only point at those parts. The layout leaves an empty frame that passes the same checks as every drawing, and the server then hangs the photo in it. A model can never put a picture address on the board.
+
+The photographer and licence are shown under the photo and on the notes picture. Openverse gives registered apps more searches: `npx tsx scripts/photo-key.mts "App name" you@example.com`.
 
 ### Checks on every drawing
 
@@ -345,6 +367,7 @@ The app can be put on the home screen (`app/manifest.ts`, **Settings** in the he
 
 - **Key isolation**: `SARVAM_API_KEY` is read exclusively in `lib/sarvam.ts` (and `scripts/smoke.mjs`). Never bundled into `.next/static`.
 - **No accounts or data storage**: No database, no login, no name/age/photo collection. Uploaded pages and voice clips are processed strictly in memory and discarded after the request finishes.
+- **Photo search**: only a few English search words leave the server, never the student's answer. The browser gets pictures from this site, not from the libraries.
 - **Session-only client state**: Non-audio lesson state is stored in browser `sessionStorage` and cleared on **New lesson** or **Try another topic**.
 - **Consent gate**: Voice recording requires checking the parent/guardian consent checkbox, shown on the first tap of the microphone, before the microphone opens. With **Talk freely** on, the microphone stays open, but sound leaves the device only when someone is heard talking.
 - **Upload hardening**: `/api/document` validates extension/MIME type, `4 MB` cap (the host refuses more than 4.5 MB; photos are made smaller in the browser first, `lib/photo.ts`), and actual file magic bytes (`%PDF-`, JPEG, PNG, TIFF, WebP) before calling Sarvam, and uses `retries: 0` on job creation.
@@ -392,5 +415,7 @@ Rough estimates from Sarvam pricing documented in [PLAN.md](PLAN.md) §9:
 - **Voice QA**: Native-speaker listening checks across all four languages (`hi-IN`, `te-IN`, `ta-IN`, `en-IN`) should be recorded before final submission.
 
 ## Credits
+
+Photos: every photo names its photographer, licence and source. For the ready ones, see [lib/photoLibrary.json](lib/photoLibrary.json). They were made smaller, and are cropped on the board.
 
 Many board pictures are adapted from [OpenMoji](https://openmoji.org) 15.1.0, the open-source emoji and icon project, licensed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). We changed them: lines became marker strokes, and colours became light tints. The adapted pictures in `lib/pictures.json` are shared under the same licence. `scripts/build-pictures.mts` rebuilds the file.

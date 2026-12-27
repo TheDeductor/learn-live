@@ -1,4 +1,5 @@
 import { langInfo, type LangCode } from "./langs";
+import { mathSvg } from "./mathtext";
 import type { Strings } from "./strings";
 
 /**
@@ -14,6 +15,8 @@ export type Notes = {
   facts: string[];
   /** The drawing as it stands on the board. Null for a lesson in words. */
   board: SVGSVGElement | null;
+  /** Who took the photo on the board. */
+  photo?: string;
   steps: string[];
   remember: string;
   /** A wrong idea the lesson put right. */
@@ -70,13 +73,7 @@ async function fontCss(families: string[], text: string): Promise<string> {
       .map(async (f) => {
         const url = f.style.getPropertyValue("src").match(/url\(["']?([^"')]+)/)?.[1];
         if (!url) return "";
-        const blob = await (await fetch(new URL(url, f.parentStyleSheet?.href ?? location.href))).blob();
-        const data = await new Promise<string>((done, fail) => {
-          const reader = new FileReader();
-          reader.onload = () => done(String(reader.result));
-          reader.onerror = () => fail(reader.error);
-          reader.readAsDataURL(blob);
-        });
+        const data = await asData(new URL(url, f.parentStyleSheet?.href ?? location.href).href);
         return `@font-face{font-family:${f.style.getPropertyValue("font-family")};font-weight:${f.style.getPropertyValue("font-weight") || "400"};src:url(${data})}`;
       }),
   );
@@ -87,6 +84,26 @@ async function fontCss(families: string[], text: string): Promise<string> {
 function plainColours(markup: string): string {
   const root = getComputedStyle(document.documentElement);
   return markup.replace(/var\((--[\w-]+)\)/g, (_, name: string) => root.getPropertyValue(name).trim() || INK);
+}
+
+const asData = async (url: string) => {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error("no photo");
+  const blob = await res.blob();
+  return new Promise<string>((done, fail) => {
+    const reader = new FileReader();
+    reader.onload = () => done(String(reader.result));
+    reader.onerror = () => fail(reader.error);
+    reader.readAsDataURL(blob);
+  });
+};
+
+/** A picture file cannot load other files, so the photo goes inside it. */
+async function withPhotos(markup: string): Promise<string> {
+  const href = /<image\b[^>]*?\bhref="([^"]+)"/.exec(markup)?.[1];
+  if (!href || href.startsWith("data:")) return markup;
+  const data = await asData(href.replace(/&amp;/g, "&")).catch(() => "");
+  return data ? markup.replace(href, () => data) : markup.replace(/<image\b[^>]*?(?:\/>|><\/image>)/, "");
 }
 
 function boardMarkup(board: SVGSVGElement, hand: string, top: number): { markup: string; height: number } {
@@ -142,7 +159,7 @@ export async function notesSvg(n: Notes): Promise<{ svg: string; height: number 
   const ui = `${stack(["--font-ui", "--font-ui-devanagari", "--font-ui-telugu", "--font-ui-tamil"])}, sans-serif`;
   const { t } = n;
 
-  const all = [n.title, ...n.facts, ...n.steps, n.remember, n.fixed?.before, n.fixed?.now, n.score, n.site, t.app, t.teacherSaid, t.remember, t.firstThought, t.nowKnow, n.board?.textContent].join(" ");
+  const all = [n.title, ...n.facts, ...n.steps, n.remember, n.fixed?.before, n.fixed?.now, n.score, n.site, n.photo, t.app, t.teacherSaid, t.remember, t.firstThought, t.nowKnow, n.board?.textContent].join(" ");
   // One family at a time: a stand-in font that this computer lacks must not stop the real ones.
   const families = `${hand},${ui}`.split(",").map((f) => f.trim().replace(/["']/g, ""));
   await Promise.allSettled(families.flatMap((f) => ["400", "700"].map((weight) => document.fonts.load(`${weight} 24px "${f}"`, all))));
@@ -159,7 +176,7 @@ export async function notesSvg(n: Notes): Promise<{ svg: string; height: number 
   const write = (lines: string[], x: number, size: number, gap: number, look = `fill="${INK}"`, font = hand) => {
     for (const line of lines) {
       y += gap;
-      out.push(`<text x="${x}" y="${y.toFixed(1)}" font-size="${size}" font-family="${esc(font)}" ${look}>${esc(line)}</text>`);
+      out.push(`<text x="${x}" y="${y.toFixed(1)}" font-size="${size}" font-family="${esc(font)}" ${look}>${mathSvg(line, size)}</text>`);
     }
   };
   /** A note with uneven corners. The text is measured first, so the paper always fits it. */
@@ -191,8 +208,9 @@ export async function notesSvg(n: Notes): Promise<{ svg: string; height: number 
 
   if (n.board) {
     const drawn = boardMarkup(n.board, hand, y);
-    out.push(drawn.markup);
+    out.push(await withPhotos(drawn.markup));
     y += drawn.height + 16;
+    if (n.photo) out.push(`<text x="${PAGE_WIDTH - EDGE}" y="${y}" text-anchor="end" font-size="14" font-family="${esc(ui)}" fill="#4d5c69">${esc(n.photo)}</text>`);
   }
 
   y += 6;

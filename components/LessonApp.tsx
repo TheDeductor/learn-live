@@ -5,6 +5,7 @@ import Board, { type BoardDrawing } from "./Board";
 import ClickInk from "./ClickInk";
 import Classroom, { DeskThings, WallClock } from "./Classroom";
 import Handwriting from "./Handwriting";
+import MathText from "./MathText";
 import HeroSketch from "./HeroSketch";
 import ScoreStars from "./ScoreStars";
 import ExamSheet from "./ExamSheet";
@@ -31,6 +32,7 @@ import type { Mark, PointQuestion } from "@/lib/point";
 import Link from "next/link";
 import { isMixStyle, mixOf, type Mix } from "@/lib/mix";
 import type { Notes } from "@/lib/notePage";
+import type { Photo } from "@/lib/pinned";
 import { isInstalled, keepLessons, setUpOffline, watchOnline } from "@/lib/install";
 import { applyView, DEFAULT_VIEW, loadView, saveView, type ViewPrefs } from "@/lib/view";
 import { questionsIn, shrinkPhoto } from "@/lib/photo";
@@ -39,7 +41,7 @@ import { ideasOf, missLine, questionAloud, READY, readyFor, toldLine, type Idea,
 import { errorKeyFor, STRINGS, type ErrorKey } from "@/lib/strings";
 import { playSound, setSounds } from "@/lib/sounds";
 import { fitSubject, isSubject, SUBJECTS, subjectsForClass, type SubjectId } from "@/lib/subjects";
-import type { LessonPlan, Opener, Spots, ExamQuestion, ExamResult, Teachback, Verdict, CheckQuestion } from "@/lib/types";
+import type { BoardStep, LessonPlan, Opener, PhotoCredit, Spots, ExamQuestion, ExamResult, Teachback, Verdict, CheckQuestion } from "@/lib/types";
 import {
   base64ToAudioUrl,
   extractKeytermsFromPlan,
@@ -58,6 +60,10 @@ const SLOW_RATE = 0.8;
 const TTS_CLIENT_CACHE_MAX = 50;
 /** With a recorded lesson at hand, live answers get this long before the saved one is used. */
 const LIVE_LIMIT_MS = 12_000;
+/** A photo that is still being looked for when the drawing starts gets a little longer. */
+const PHOTO_WAIT_MS = 5000;
+/** These are taught with drawings and lines of working, never from a photo. */
+const NO_PHOTO: (SubjectId | undefined)[] = ["maths", "english", "computer", "economics"];
 const MAX_MISSES = 2;
 /** After a spoken answer, a moment for one more question before the lesson goes on. */
 const RESUME_MS = 1400;
@@ -131,7 +137,7 @@ type Exam = ExamQuestion & { result: ExamResult | null };
 type Quiz = { questions: CheckQuestion[]; at: number; picks: number[] };
 
 type DrawResponse =
-  | { ok: true; fallback: false; svg: string; wide?: string; steps: { step: number; caption: string; fix: boolean }[]; spots?: Spots }
+  | { ok: true; fallback: false; svg: string; wide?: string; steps: BoardStep[]; spots?: Spots; photo?: PhotoCredit }
   | { ok: false; fallback: true; captions: string[] };
 
 type JudgeResponse = {
@@ -227,6 +233,17 @@ async function postJson<T>(url: string, body: unknown): Promise<T> {
 const showQuestions = (el: HTMLElement | null) => el?.scrollIntoView({ block: "nearest" });
 
 /** Gives up waiting after a while, so a saved answer can be used instead. */
+/** A real photo that fits the lesson, already loaded so that it hangs on the board at once. */
+async function seekPhoto({ topic, subject, start_from }: Pick<LessonPlan, "topic" | "subject" | "start_from">, classLevel: number, lang: LangCode): Promise<Photo | null> {
+  if (NO_PHOTO.includes(subject)) return null;
+  const { photo } = await postJson<{ photo: Photo | null }>("/api/photo", { classLevel, lang, topic, subject, start_from });
+  if (!photo) return null;
+  const picture = new Image();
+  picture.src = photo.src;
+  await picture.decode();
+  return photo;
+}
+
 function within<T>(work: Promise<T>, ms: number): Promise<T> {
   return new Promise((done, fail) => {
     const timer = window.setTimeout(() => fail(new ShownError("slow")), ms);
@@ -319,7 +336,7 @@ function TrayPens() {
 function Writing({ topic, title, note }: { topic?: string; title: string; note?: string }) {
   return (
     <div className={styles.written} role="status">
-      {topic && <p className={styles.writtenTopic}>{topic}</p>}
+      {topic && <p className={styles.writtenTopic}><MathText text={topic} /></p>}
       <p className={styles.writtenMain}>
         <Handwriting text={title} />
       </p>
@@ -412,6 +429,7 @@ export default function LessonApp() {
   /** The opening question, shown while the full plan is still being written. */
   const [opening, setOpening] = useState<Opener | null>(null);
   const planRef = useRef<Promise<LessonPlan> | null>(null);
+  const photoRef = useRef<Promise<Photo | null>>(Promise.resolve(null));
   /** The recorded lesson being played, if any. */
   const [readyId, setReadyId] = useState<string | null>(null);
   const readyRef = useRef<ReadyLesson | null>(null);
@@ -703,6 +721,7 @@ export default function LessonApp() {
     quizReadyRef.current = null;
     setOpening(null);
     planRef.current = null;
+    photoRef.current = Promise.resolve(null);
     readyRef.current = null;
     setReadyId(null);
     setIdeas([]);
@@ -1228,6 +1247,7 @@ export default function LessonApp() {
     const combinedInput = rawCombined.slice(0, COMBINED_INPUT_MAX);
 
     const myRun = ++runId.current;
+    photoRef.current = Promise.resolve(null);
     setError(null);
     setConsentWarn(false);
     clearPractice();
@@ -1260,12 +1280,21 @@ export default function LessonApp() {
       })
       .then(({ plan: made }): LessonPlan => {
         planned = true;
-        return first ? { ...made, topic: first.topic, ask_first: first.ask_first } : made;
+        if (!first) return made;
+        // The student is already trying the opening example, so the lesson is taught through that one.
+        const { topic: name, ask_first, start_from, start_answer, subject = made.subject } = first;
+        return { ...made, topic: name, ask_first, start_from, start_answer, subject };
       });
     planRef.current = whole;
 
     // The opening question takes about two seconds. The full plan can take fifteen.
-    postJson<Opener>("/api/opener", asked).then(
+    const opens = postJson<Opener>("/api/opener", asked);
+    // A real photo is looked for while the student answers. The drawing does not wait long for it.
+    photoRef.current = opens
+      .catch(() => whole)
+      .then((p) => (p.school_topic ? seekPhoto(p, asked.classLevel, asked.lang) : null))
+      .catch(() => null);
+    opens.then(
       (opener) => {
         if (runId.current !== myRun || planned || !opener.school_topic) return;
         first = opener;
@@ -1302,6 +1331,7 @@ export default function LessonApp() {
     const note = READY.find((n) => n.id === id);
     if (!note) return;
     const myRun = ++runId.current;
+    photoRef.current = Promise.resolve(null);
     stopStepPlayback();
     stopDocPolling();
     clearPractice();
@@ -1381,6 +1411,8 @@ export default function LessonApp() {
     if (made) return show(made.drawing, made.points);
 
     try {
+      const photo = await within(photoRef.current, PHOTO_WAIT_MS).catch(() => null);
+      if (runId.current !== myRun) return;
       const drawn = postJson<DrawResponse>("/api/lesson", {
         mode: "draw",
         classLevel,
@@ -1389,6 +1421,7 @@ export default function LessonApp() {
         verdict: v,
         misconceptionId: misId,
         studentAnswer: spoken.join(" ").slice(0, 2000),
+        photo: photo ?? undefined,
       });
       const res = await (saved ? within(drawn, LIVE_LIMIT_MS) : drawn);
       if (runId.current !== myRun) return;
@@ -1396,7 +1429,7 @@ export default function LessonApp() {
       light("deepseek");
       show(
         res.ok
-          ? { kind: "svg", svg: res.svg, wide: res.wide, steps: res.steps, spots: res.spots }
+          ? { kind: "svg", svg: res.svg, wide: res.wide, steps: res.steps, spots: res.spots, photo: res.photo }
           : { kind: "text", captions: res.captions },
       );
     } catch (err) {
@@ -1655,6 +1688,7 @@ export default function LessonApp() {
         new Intl.DateTimeFormat(lang, { day: "numeric", month: "long", year: "numeric" }).format(new Date()),
       ],
       board: page,
+      photo: drawing?.kind === "svg" && drawing.photo ? `${t.photoBy} ${[drawing.photo.credit, drawing.photo.licence].filter(Boolean).join(", ")}` : undefined,
       steps: Array.from({ length: totalSteps }, (_, i) => stepCaptionAt(drawing, i + 1)),
       remember: recap ?? plan?.check.why ?? "",
       fixed: fix && lastAnswer ? { before: lastAnswer, now: rightIdea || fix.caption } : null,
@@ -2338,7 +2372,7 @@ export default function LessonApp() {
     // collect and notice: the teacher's own words are the main thing on the board.
     surface = (
       <div className={styles.written} aria-live="polite" data-long={(teacherLine ?? "").length > 85 || undefined}>
-        {(plan ?? opening) && <p className={styles.writtenTopic}>{(plan ?? opening)?.topic}</p>}
+        {(plan ?? opening) && <p className={styles.writtenTopic}><MathText text={(plan ?? opening)?.topic ?? ""} /></p>}
         {opening?.picture && probeCount === 0 && phase === "collect" && <Sketch svg={opening.picture} className={styles.openerPicture} />}
         <p className={styles.writtenMain}>
           <Handwriting text={teacherLine ?? ""} now={wordNow} />
@@ -2383,7 +2417,7 @@ export default function LessonApp() {
             {ideas.map((idea) => (
               <li key={idea.text}>
                 <button type="button" className={styles.quickItem} onClick={() => pickIdea(idea)}>
-                  {idea.text}
+                  <MathText text={idea.text} />
                 </button>
               </li>
             ))}
@@ -2445,7 +2479,7 @@ export default function LessonApp() {
       ) : verdict === "misconception" ? (
         <>
           <h2 className={`${styles.panelTitle} ${styles.textRed}`}>{t.fixTitle}</h2>
-          <p>{t.fixNote}</p>
+          <p className={styles.aside}>{t.fixNote}</p>
           <div>
             <p className={styles.label}>{t.youSaid}</p>
             <p className={`${styles.quote} ${styles.quoteFix}`}>{lastAnswer}</p>
@@ -2454,17 +2488,17 @@ export default function LessonApp() {
       ) : verdict === "correct" ? (
         <>
           <h2 className={`${styles.panelTitle} ${styles.textGreen}`}>{t.gotIt}</h2>
-          <p>{t.gotItNote}</p>
+          <p className={styles.aside}>{t.gotItNote}</p>
         </>
       ) : verdict === "partial" ? (
         <>
           <h2 className={styles.panelTitle}>{t.goodStart}</h2>
-          <p>{t.goodStartNote}</p>
+          <p className={styles.aside}>{t.goodStartNote}</p>
         </>
       ) : (
         <>
           <h2 className={styles.panelTitle}>{t.together}</h2>
-          <p>{t.togetherNote}</p>
+          <p className={styles.aside}>{t.togetherNote}</p>
         </>
       );
   } else if (phase === "show" && pointNow && drawing?.kind === "svg") {
@@ -2475,10 +2509,10 @@ export default function LessonApp() {
           {showing.state === "right" ? t.showRight : t.showTitle}
         </h2>
         {settled ? (
-          <p role="status">{showing.state === "told" ? toldLine(talk, pointNow.why) : pointNow.why}</p>
+          <p role="status"><MathText text={showing.state === "told" ? toldLine(talk, pointNow.why) : pointNow.why} /></p>
         ) : (
           <>
-            <p className={styles.showAsk}>{pointNow.question}</p>
+            <p className={styles.showAsk}><MathText text={pointNow.question} /></p>
             <p className={showing.said ? styles.showSaid : styles.hint} role="status">
               {showing.said ?? (byName ? t.showNamesHow : t.showHow)}
             </p>
@@ -2618,7 +2652,7 @@ export default function LessonApp() {
         {result.tip && <p>{result.tip}</p>}
         <details className={styles.model}>
           <summary>{t.examModel}</summary>
-          <p>{exam.model}</p>
+          <p><MathText text={exam.model} /></p>
         </details>
         <div className={styles.actions}>
           <button type="button" className={styles.btnPrimary} onClick={() => void startExam()}>
@@ -2681,7 +2715,7 @@ export default function LessonApp() {
   } else if (phase === "check" && plan) {
     panel = (
       <>
-        <h2 className={styles.panelTitle}>{plan.check.question}</h2>
+        <h2 className={styles.panelTitle}><MathText text={plan.check.question} /></h2>
         <ol className={styles.options}>
           {plan.check.options.map((opt, i) => (
             <li key={`${opt}-${i}`}>
@@ -2692,7 +2726,7 @@ export default function LessonApp() {
                 onClick={() => chooseOption(i)}
               >
                 <span className={styles.optionLetter}>{t.letters[i]}</span>
-                <span>{opt}</span>
+                <span><MathText text={opt} /></span>
               </button>
             </li>
           ))}
@@ -2709,7 +2743,7 @@ export default function LessonApp() {
             </svg>
             {t.right}
           </h2>
-          <p>{plan.check.why}</p>
+          <p><MathText text={plan.check.why} /></p>
           <div className={styles.actions}>
             <button type="button" className={styles.btnPrimary} onClick={startQuiz} disabled={quizLoading}>
               {quizLoading ? t.writingQuiz : t.practise}
@@ -2733,7 +2767,7 @@ export default function LessonApp() {
           <div className={styles.recap}>
             <h3 className={styles.label}>{t.remember}</h3>
             <p className={styles.recapText} aria-live="polite">
-              {recap ?? t.recapWait}
+              <MathText text={recap ?? t.recapWait} />
             </p>
           </div>
           {errorLine}
@@ -2808,7 +2842,7 @@ export default function LessonApp() {
             />
           ))}
         </ol>
-        <h2 className={styles.panelTitle}>{quizNow.question}</h2>
+        <h2 className={styles.panelTitle}><MathText text={quizNow.question} /></h2>
         <ol className={styles.options}>
           {quizNow.options.map((opt, i) => {
             const answered = quizPick !== undefined;
@@ -2824,7 +2858,7 @@ export default function LessonApp() {
                 >
                   <span className={styles.optionLetter}>{t.letters[i]}</span>
                   <span>
-                    {opt}
+                    <MathText text={opt} />
                     {right && <span className={styles.srOnly}> ({t.rightAnswer})</span>}
                     {wrong && <span className={styles.srOnly}> ({t.yourWrongAnswer})</span>}
                   </span>
@@ -2836,7 +2870,7 @@ export default function LessonApp() {
         {quizPick !== undefined && (
           <div className={quizPick === quizNow.correct_index ? `${styles.verdict} ${styles.verdictRight}` : styles.verdict} role="status">
             <p className={styles.label}>{quizPick === quizNow.correct_index ? t.thatsRight : t.notThisTime}</p>
-            <p>{quizNow.why}</p>
+            <p><MathText text={quizNow.why} /></p>
           </div>
         )}
         {quizPick !== undefined && (
@@ -2863,7 +2897,7 @@ export default function LessonApp() {
             {quiz.questions.map((q, i) =>
               quiz.picks[i] === q.correct_index ? null : (
                 <li key={q.question}>
-                  <p className={styles.label}>{q.question}</p>
+                  <p className={styles.label}><MathText text={q.question} /></p>
                   <p>{q.options[q.correct_index]}</p>
                 </li>
               ),
@@ -2903,7 +2937,7 @@ export default function LessonApp() {
           <ol className={styles.thread} aria-live="polite">
             {doubts.map((d, i) => (
               <li key={i} className={styles.turn} ref={i === doubts.length - 1 ? threadEndRef : undefined}>
-                <p className={styles.said}>{d.q}</p>
+                <p className={styles.said}><MathText text={d.q} /></p>
                 <p className={styles.reply}>
                   <Handwriting text={d.a} now={i === doubts.length - 1 ? wordNow : null} />
                 </p>
@@ -3142,7 +3176,7 @@ export default function LessonApp() {
             ))}
           </ol>
           <h2>{t.remember}</h2>
-          <p>{recap ?? plan.check.why}</p>
+          <p><MathText text={recap ?? plan.check.why} /></p>
         </div>
       )}
 

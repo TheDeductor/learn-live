@@ -9,13 +9,14 @@ import { inStyle, styleFrom } from "@/lib/mix";
 import { chatJson } from "@/lib/model";
 import { guardRequest } from "@/lib/guard";
 import { bandForClass, normalizeClassLevel } from "@/lib/bands";
-import { fitSubject, isSubject, type SubjectId } from "@/lib/subjects";
+import { fitSubject, isSubject, moveFor, type SubjectId } from "@/lib/subjects";
 import { isLangCode, LANG_CODES, langInfo, strayEnglish, type LangCode } from "@/lib/langs";
 import { layoutScene, MAX_SCENE_TEXTS, WIDE_W } from "@/lib/layout";
 import { normalizeScene } from "@/lib/scene";
-import { DRAW_SCHEMA, PLAN_SCHEMA, SCENE_SCHEMA } from "@/lib/schemas";
+import { hangPhoto, readPhoto, type Photo } from "@/lib/pinned";
+import { DRAW_SCHEMA, photoSchema, PLAN_SCHEMA, SCENE_SCHEMA } from "@/lib/schemas";
 import { mixOptions, normalizePlan, parseJsonObject } from "@/lib/plan";
-import { drawSystemPrompt, drawUserContent, planSystemPrompt, sceneSystemPrompt } from "@/lib/prompts";
+import { drawSystemPrompt, drawUserContent, photoTask, planSystemPrompt, sceneSystemPrompt } from "@/lib/prompts";
 import { TTS_MAX_CHARS } from "@/lib/speech";
 import { validateSvg } from "@/lib/svg";
 import { isTheme } from "@/lib/themes";
@@ -34,16 +35,25 @@ function drawingFromScene(
   raw: Record<string, unknown> | null,
   classLevel: number,
   fixExpected: boolean,
+  subject?: SubjectId,
+  photo?: Photo | null,
 ): { drawing: Drawing; errors: [] } | { drawing: null; errors: string[] } {
   const band = bandForClass(classLevel);
-  const { scene, errors } = normalizeScene(raw, { fixExpected, stepsMin: band.stepsMin, stepsMax: band.stepsMax });
+  const { scene, errors } = normalizeScene(raw, { fixExpected, stepsMin: band.stepsMin, stepsMax: band.stepsMax, photo });
   if (!scene) return { drawing: null, errors };
   // The layout output still goes through the same safety checks as model SVG.
   const spots: Spots = { tall: [], wide: [] };
   const check = validateSvg(layoutScene(scene, undefined, spots.tall), { fixExpected, maxTexts: MAX_SCENE_TEXTS });
   if (!check.ok) return { drawing: null, errors: check.errors };
   const wide = validateSvg(layoutScene(scene, WIDE_W, spots.wide), { fixExpected, maxTexts: MAX_SCENE_TEXTS, width: WIDE_W });
-  return { drawing: { ...check.drawing, wide: wide.ok ? wide.drawing.svg : undefined, spots }, errors: [] };
+  const steps = check.drawing.steps.map((s, i) => {
+    const move = moveFor(subject, scene.steps[i]?.move, i === 0);
+    return { ...s, ...(move && { move }) };
+  });
+  const hang = (svg: string) => (photo ? hangPhoto(svg, photo) : svg);
+  const drawing: Drawing = { ...check.drawing, svg: hang(check.drawing.svg), steps, wide: wide.ok ? hang(wide.drawing.svg) : undefined, spots };
+  if (photo) drawing.photo = { credit: photo.credit, licence: photo.licence, page: photo.page };
+  return { drawing, errors: [] };
 }
 
 function capCaptionForTts(text: string): string {
@@ -133,7 +143,7 @@ async function handlePlan(
       const ready: LessonPlan = { ...plan, subject, check: mixOptions(plan.check) };
       const stray = style || keepsEnglish(subject)
         ? []
-        : strayEnglish([plan.topic, plan.ask_first, ...plan.key_points, plan.check.question, plan.check.why, ...plan.check.options], lang);
+        : strayEnglish([plan.topic, plan.ask_first, plan.start_from ?? "", ...plan.key_points, plan.check.question, plan.check.why, ...plan.check.options], lang);
       if (!stray.length || attempt > 0) return Response.json({ plan: ready });
       spare = ready;
       errors.push(englishLeft(stray, lang));
@@ -178,6 +188,7 @@ async function handleDraw(
 
   const style = styleFrom(body.style, lang);
   const theme = isTheme(body.theme) ? body.theme : null;
+  const photo = theme ? null : readPhoto(body.photo);
   const system = inStyle(drawSystemPrompt(classLevel, lang, plan.subject), lang, style);
   const task = drawUserContent({ plan, classLevel, lang, verdict, misconceptionId, studentAnswer, theme });
 
@@ -194,17 +205,18 @@ async function handleDraw(
     try {
       const messages: ChatMessage[] = [
         { role: "system", content: inStyle(sceneSystemPrompt(classLevel, lang, plan.subject), lang, style) },
-        { role: "user", content: task },
+        { role: "user", content: photo ? task + photoTask(photo) : task },
       ];
+      const schema = photo ? photoSchema(photo.parts.map((p) => p.label)) : SCENE_SCHEMA;
       // A scene with a mistake goes back once with the reason. Scenes are quick, and better than raw SVG.
       for (let attempt = 0; attempt < 2; attempt++) {
-        const payload = await chatJson(messages, "board_scene", SCENE_SCHEMA, 4000, 18_000, "none", deadlineAt);
+        const payload = await chatJson(messages, "board_scene", schema, 4000, 18_000, "none", deadlineAt);
         const reply = firstMessageContent(payload);
-        const result = drawingFromScene(parseJsonObject(reply), classLevel, verdict === "misconception");
+        const result = drawingFromScene(parseJsonObject(reply), classLevel, verdict === "misconception", plan.subject, photo);
         const { drawing } = result;
         const sceneErrors: string[] = [...result.errors];
         if (drawing) {
-          const done = Response.json({ ok: true, fallback: false, svg: drawing.svg, wide: drawing.wide, steps: drawing.steps, spots: drawing.spots });
+          const done = Response.json({ ok: true, fallback: false, svg: drawing.svg, wide: drawing.wide, steps: drawing.steps, spots: drawing.spots, photo: drawing.photo });
           const words = [...drawing.svg.matchAll(/>([^<>]+)</g)].map((m) => m[1]);
           const stray = style || keepsEnglish(plan.subject) ? [] : strayEnglish([...words, ...drawing.steps.map((s) => s.caption)], lang);
           if (!stray.length || attempt > 0) return done;

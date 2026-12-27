@@ -1,5 +1,5 @@
 import {
-  arrowHead, clamp, fit, H, HEX, inside, join, leftTextSvg, lineHeight, n, overlap, pad, pathSvg, quad, sketchSvg, textSvg,
+  arrowHead, clamp, estimateTextWidth, fit, H, HEX, inside, join, leftTextSvg, lineHeight, n, overlap, pad, pathSvg, quad, sketchSvg, textSvg,
   type Align, type Box, type Line, type Placed,
 } from "./ink";
 import type { LayoutKind, Pt, Scene, SceneItem } from "./scene";
@@ -242,7 +242,9 @@ function numberline({ scene, items, W, wide, area, put, taken, placed, setLines,
   const y = area.y1 + (area.y2 - area.y1) * (jumps ? 0.55 : 0.48);
   const at = (v: number) => x1 + ((v - lo) / (hi - lo)) * (x2 - x1);
   put(1, pathSvg(`M ${n(x1 - 12)} ${n(y)} L ${n(x2 + 12)} ${n(y)}${arrowHead([x2 + 12, y], [x1, y], 7)}${arrowHead([x1 - 12, y], [x2, y], 7)}`, HEX.blue, 2.6));
-  const tick = tickOf(hi - lo, wide ? 12 : 10);
+  // Long numbers need more room, so there are fewer of them.
+  const widest = Math.max(estimateTextWidth(String(lo), 14), estimateTextWidth(String(hi), 14)) + 9;
+  const tick = tickOf(hi - lo, clamp(Math.floor((x2 - x1) / widest) - 1, 2, wide ? 12 : 10));
   const asNumber = (label: string) => (/^[-−+]?\d+(\.\d+)?$/.test(label) ? Number(label.replace("−", "-")) : NaN);
   const marks = new Map<number, Line[]>();
   for (let k = Math.ceil(lo / tick - 1e-9); k * tick <= hi + 1e-9; k++) {
@@ -487,6 +489,78 @@ function table({ items, area, put, taken, placed, setLines }: BoardTools) {
     placed.set(it.id, { center: middle(box), box, label: text.length ? [text[0]] : [] });
   });
   for (let c = 1; c < cols; c++) put(1, pathSvg(`M ${n(lefts[c])} ${n(top + 4)} L ${n(lefts[c])} ${n(top + row * items.length - 4)}`, "#9aa3ab", 1.4));
+}
+
+/** The part of the photo that is shown: all of it, or a little less at the top or bottom so that it fills the board. */
+function cropped(real: number, room: number, heights: number[]) {
+  const seen = Math.max(66, (real / room) * 100);
+  if (seen < 100) {
+    for (const [side, start] of [["Mid", (100 - seen) / 2], ["Max", 100 - seen], ["Min", 0]] as const) {
+      // No part being taught is cut off.
+      if (heights.every((h) => h > start + 5 && h < start + seen - 5)) return { shape: (real * 100) / seen, start, seen, side };
+    }
+  }
+  return { shape: real, start: 0, seen: 100, side: "Mid" as const };
+}
+
+/** A photo hung on the board, as large as it can be. The words are on strips of paper stuck to it, each with an arrow to its part. */
+export function pinnedPhoto({ scene, items, W, area, put, taken, placed, setLines }: BoardTools) {
+  const [main, ...parts] = items;
+  const space: Box = { x1: area.x1 + 6, y1: area.y1 + 8, x2: area.x2 - 6, y2: area.y2 - 8 };
+  const [roomW, roomH] = [space.x2 - space.x1, space.y2 - space.y1];
+  const { shape, start, seen, side } = cropped(scene.photo!.width / scene.photo!.height, roomW / roomH, parts.map((it) => it.at![1]));
+  const width = Math.min(roomW, roomH * shape);
+  const height = width / shape;
+  const x = W / 2 - width / 2;
+  const y = (space.y1 + space.y2 - height) / 2;
+  const print: Box = { x1: x, y1: y, x2: x + width, y2: y + height };
+  put(main.step, `<rect class="photo y${side}" x="${n(x)}" y="${n(y)}" width="${n(width)}" height="${n(height)}" fill="#e8edf0"/>`);
+  placed.set(main.id, { center: middle(print), box: print, label: [] });
+
+  const targets = new Map(parts.map((it): [string, Pt] => [it.id, [x + (it.at![0] / 100) * width, y + ((it.at![1] - start) / seen) * height]]));
+  const strips: Box[] = [{ x1: W / 2 - 9, y1: y - 9, x2: W / 2 + 9, y2: y + 9 }];
+  const arrows: Pt[][] = [];
+  const along = (a: Pt, b: Pt): Pt[] => Array.from({ length: 9 }, (_, i) => [a[0] + ((b[0] - a[0]) * i) / 8, a[1] + ((b[1] - a[1]) * i) / 8]);
+  for (const item of parts) {
+    const target = targets.get(item.id)!;
+    const words = fit(item.label, 124, 18, 2);
+    const w = Math.max(...words.lines.map((l) => estimateTextWidth(l, words.size))) + 12;
+    const h = tall(words) + 5;
+    let best: { score: number; box: Box; from: Pt } | null = null;
+    // Every direction and a few distances: the nearest strip that covers no other word, arrow or part wins.
+    for (const far of [20, 32, 46, 64, 86]) {
+      for (let turn = 0; turn < 16; turn++) {
+        const angle = (turn / 16) * Math.PI * 2;
+        const [ux, uy] = [Math.cos(angle), Math.sin(angle)];
+        const cx = clamp(target[0] + ux * (far + w / 2), print.x1 + w / 2 + 3, print.x2 - w / 2 - 3);
+        const cy = clamp(target[1] + uy * (far + h / 2), print.y1 + h / 2 + 3, print.y2 - h / 2 - 3);
+        const box: Box = { x1: cx - w / 2, y1: cy - h / 2, x2: cx + w / 2, y2: cy + h / 2 };
+        const from: Pt = [clamp(target[0], box.x1 + 4, box.x2 - 4), clamp(target[1], box.y1, box.y2)];
+        const reach = Math.hypot(from[0] - target[0], from[1] - target[1]);
+        const line = along(from, target);
+        let score = Math.abs(reach - 24) + far * 0.2;
+        if (reach < 13) score += 400;
+        for (const s of strips) {
+          if (overlap(pad(box, 3), s)) score += 1000;
+          score += line.filter((p) => inside(p, pad(s, 2))).length * 120;
+        }
+        for (const [id, t] of targets) if (id !== item.id && inside(t, pad(box, 8))) score += 500;
+        for (const a of arrows) score += a.filter((p) => inside(p, pad(box, 3))).length * 150 + a.filter((p) => line.some((q) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 7)).length * 40;
+        if (!best || score < best.score) best = { score, box, from };
+      }
+    }
+    const { box, from } = best!;
+    strips.push(box);
+    arrows.push(along(from, target));
+    const arrow = `M ${n(from[0])} ${n(from[1])} L ${n(target[0])} ${n(target[1])}${arrowHead(target, from, 8)}`;
+    put(item.step, `<rect class="strip" x="${n(box.x1)}" y="${n(box.y1)}" width="${n(w)}" height="${n(h)}" fill="#ffffff" fill-opacity="0.94"/>`);
+    put(item.step, `<path class="halo" d="${arrow}" stroke="#ffffff" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>`);
+    put(item.step, pathSvg(arrow, HEX[item.color], 3.2));
+    const lines = setLines(words, (box.x1 + box.x2) / 2, box.y1 + 2, "middle");
+    lines.forEach((l) => put(item.step, textSvg(l, HEX.blue)));
+    taken.push(box);
+    placed.set(item.id, { center: target, box, label: lines });
+  }
 }
 
 export const BOARDS: Partial<Record<LayoutKind, (tools: BoardTools) => void>> = { place, geometry, numberline, lines, timeline, tree, groups, table };

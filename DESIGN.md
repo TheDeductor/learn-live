@@ -182,3 +182,13 @@ No marketing words, emoji or em dashes.
 ## Known limits
 - No dark mode: the board is white.
 - The interface is in English. Lesson content follows the chosen language.
+
+## Photos on the board
+- A photo is a print: white border, soft shadow, a slight tilt and one red push pin. Its credit is always visible under it.
+- Labels are strips of paper on the photo, each with one arrow. Two to four labels, never more.
+- Use a photo only when a child understands it at one glance. How a thing works is always a drawing.
+
+## Phones in a lesson
+- One header row: dots for the steps of the lesson, with only the current one named.
+- The board keeps one size. The drawing takes what the words leave, and a long explanation is written smaller so labels stay readable.
+- On short phones the date row and side hints go first. The question and the drawing never do.

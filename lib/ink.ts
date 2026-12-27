@@ -1,3 +1,4 @@
+import { mathSvg } from "./mathtext";
 import { placePath, type Pt, type SceneColor, type SceneMarker, type SketchPath } from "./scene";
 import { estimateTextWidth as roughWidth } from "./svg";
 
@@ -79,10 +80,10 @@ export function placeLines(W: number, fitted: { lines: string[]; size: number },
 }
 
 export const textSvg = (l: Line, color: string) =>
-  `<text x="${n(l.x)}" y="${n(l.y)}" font-size="${l.size}" text-anchor="middle" fill="${color}">${esc(l.text)}</text>`;
+  `<text x="${n(l.x)}" y="${n(l.y)}" font-size="${l.size}" text-anchor="middle" fill="${color}">${mathSvg(l.text, l.size)}</text>`;
 /** Starts exactly at the left edge, so that lines of writing line up. */
 export const leftTextSvg = (l: Line, color: string) =>
-  `<text x="${n(l.box.x1)}" y="${n(l.y)}" font-size="${l.size}" text-anchor="start" fill="${color}">${esc(l.text)}</text>`;
+  `<text x="${n(l.box.x1)}" y="${n(l.y)}" font-size="${l.size}" text-anchor="start" fill="${color}">${mathSvg(l.text, l.size)}</text>`;
 export const pathSvg = (d: string, color: string, width: number, extra = "") =>
   `<path d="${d}" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"${extra}/>`;
 

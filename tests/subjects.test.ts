@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { EXAMPLES, examplesFor, EXAMPLES_SHOWN } from "@/lib/examples";
 import { normalizePlan } from "@/lib/plan";
-import { planSystemPrompt, sceneSystemPrompt } from "@/lib/prompts";
-import { fitSubject, SUBJECT_IDS, SUBJECTS, subjectsForClass } from "@/lib/subjects";
+import { drawUserContent, openerSystemPrompt, planSystemPrompt, sceneSystemPrompt } from "@/lib/prompts";
+import { fitSubject, moveFor, SUBJECT_IDS, SUBJECTS, subjectsForClass } from "@/lib/subjects";
 import { testPlan } from "./fixtures";
 
 const CLASSES = Array.from({ length: 12 }, (_, i) => i + 1);
@@ -43,5 +43,28 @@ describe("subjects", () => {
     for (const id of SUBJECT_IDS) expect(sceneSystemPrompt(11, "en-IN", id)).toContain(SUBJECTS[id].rule);
     expect(planSystemPrompt(7, "en-IN", "maths")).toContain("opened the Maths board");
     expect(planSystemPrompt(7, "en-IN")).not.toContain("opened the");
+  });
+
+  it("opens every lesson the way the subject is taught", () => {
+    for (const id of SUBJECT_IDS) {
+      const { method } = SUBJECTS[id];
+      expect(planSystemPrompt(11, "en-IN", id)).toContain(method.start);
+      expect(openerSystemPrompt(11, "en-IN", id)).toContain(method.ask);
+      const scene = sceneSystemPrompt(11, "en-IN", id);
+      for (const [move, what] of method.moves) expect(scene).toContain(`${move}: ${what}`);
+    }
+  });
+
+  it("gives a step only a heading that belongs to the subject", () => {
+    expect(moveFor("computer", "see", true)).toBe("example");
+    expect(moveFor("computer", "see", false)).toBeUndefined();
+    expect(moveFor("maths", "work", false)).toBe("work");
+  });
+
+  it("teaches through the very question the student tried", () => {
+    const plan = { ...testPlan, start_from: "A pot of soil.", ask_first: "A plant grew in a pot of soil. Where did its food come from?" };
+    const input = { plan, classLevel: 7, lang: "en-IN" as const, verdict: "unclear" as const, misconceptionId: null, studentAnswer: "?" };
+    expect(JSON.parse(drawUserContent(input)).teach_through).toBe(plan.ask_first);
+    expect(drawUserContent({ ...input, plan: testPlan })).not.toContain("teach_through");
   });
 });

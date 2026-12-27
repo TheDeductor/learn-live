@@ -1,7 +1,8 @@
 import { bandForClass, bandRule, studentDepth } from "./bands";
 import { FIGURES } from "./figures";
+import type { Photo } from "./pinned";
 import { langInfo, languageRule, type LangCode } from "./langs";
-import { SUBJECTS, subjectRule, subjectsForClass, type SubjectId } from "./subjects";
+import { moveRule, startRule, SUBJECTS, subjectRule, subjectsForClass, turnRule, type SubjectId } from "./subjects";
 import { THEMES, type Theme } from "./themes";
 import { PICTURE_LIST } from "./pictures";
 import type { MixStyle } from "./mix";
@@ -26,10 +27,12 @@ export function planSystemPrompt(classLevel: number, lang: LangCode, chosen: Sub
     `- subject: the subject this doubt belongs to. This class studies: ${subjectsForClass(classLevel).join(", ")}. Use one of these.`,
     "- Simple must still be true. Never explain a word with a false everyday stand-in: water vapour is water as a gas we cannot see, not smoke or steam from a fire.",
     "- key_points: 2 to 5 correct ideas the student must understand. Short sentences.",
-    "- ask_first: if school_topic is true, one friendly question that asks what the student already knows or thinks. If school_topic is false, a kind one-line reply that you can only help with school topics. One sentence.",
+    ...startRule(chosen, classLevel),
+    "  If school_topic is false, ask_first is a kind one-line reply that you can only help with school topics, and start_from and start_answer are \"-\".",
     "- If the student gives a homework sum or question, teach how to solve that very one: key_points work through it in order with its own numbers and end with the right answer. The check question is a similar one with other numbers.",
+    "- key_points say the general ideas, true for every example, not only for start_from, unless the student gave a homework question.",
     '- common_misconceptions: 2 to 5 wrong ideas that students of this class really hold about this topic. id: short snake_case key (letters, digits, underscore; never "none"). desc: the wrong idea in one plain sentence, just as the student would say it, as if it were true. Never write "students think" or "this is wrong".',
-    "- check: one multiple-choice question that tests the main idea. options: short answers (use the option count from the band rule, 3 or 4). correct_index: the index (starting at 0) of the one right option. why: one short, kind sentence that explains the right answer. The options are shown in a mixed order, so never mention an option by letter or number, and never write \"all of the above\".",
+    "- check: one multiple-choice question that is the student's own turn: the main idea used on something new, never start_from again. In maths a new problem with other numbers, in science a new situation, in English a new sentence. Take fresh numbers and names that a textbook would not use first: 7200 or 45, not 5000 or 10. options: short answers (use the option count from the band rule, 3 or 4). correct_index: the index (starting at 0) of the one right option. why: one short, kind sentence that explains the right answer. The options are shown in a mixed order, so never mention an option by letter or number, and never write \"all of the above\".",
     '- confidence: "rough" if school_topic is false or you are unsure of the facts; else "solid".',
     "- Keep every string short, in the reply language. No emoji, no markdown.",
   ].join("\n");
@@ -100,6 +103,10 @@ export function sceneSystemPrompt(classLevel: number, lang: LangCode, subject?: 
     `Band rule: ${bandRule(classLevel)}`,
     `Language: ${langInfo(lang).name}. ${languageRule(lang)}`,
     ...subjectRule(subject),
+    ...moveRule(subject),
+    "- teach_through is the example the student has just tried. Teach the lesson through that very one, with its own numbers, things and names, from the first step to the last, and show it in the drawing. Then say the general idea. If key_points use other numbers, keep the idea and take the numbers of teach_through. A ready figure whose numbers or things do not fit it is not allowed; take another layout.",
+    "- Check that every number in teach_through and in your working agrees before you write.",
+    "- A caption never asks a multiple-choice question and never lists options: the student gets a question of their own after the drawing.",
     "Return ONLY one JSON object that matches the schema. You describe WHAT to draw. The board places everything, so never plan positions on the board.",
     "",
     "THE DIAGRAM",
@@ -111,9 +118,9 @@ export function sceneSystemPrompt(classLevel: number, lang: LangCode, subject?: 
     "CHOOSE HOW TO DRAW IT",
     "- must_see: write this first. One sentence: what would a good teacher draw so the student SEES the idea? Name the real thing, shape, amount or place, not a list of steps.",
     "- Then take the FIRST layout in this list that can show it. Boxes joined by arrows come last, because they only show an order.",
-    "1. figure: a ready textbook figure, exact and well drawn. When the lesson is about one of these, or happens in one of them, always use it (rain, clouds and rivers in water_cycle; the shape of the Moon in moon_phases; current and bulbs in circuit; breathing in lungs_parts; food in the body in digestive_system; reading the time in clock_face; atoms and how they join in ionic_bond or covalent_bond; Pythagoras in pythagoras_squares; the angle sum of a triangle in triangle_angles). Set figure to its name and do not draw it. Give one item per part you teach, with part set to the exact part name and label in the reply language. Leave out sketch, icon and at. Bring the parts in step by step, in the order things happen.",
+    "1. figure: a ready textbook figure, exact and well drawn. When the lesson is about one of these, or happens in one of them, always use it (rain, clouds and rivers in water_cycle; the shape of the Moon in moon_phases; current and bulbs in circuit; breathing in lungs_parts; food in the body in digestive_system; reading the time in clock_face; atoms and how they join in ionic_bond or covalent_bond; Pythagoras in pythagoras_squares; the angle sum of a triangle in triangle_angles; a bimetallic strip and how a thermostat or fire alarm bends in bimetallic_strip; how a plant makes its food, and what a leaf takes in and gives out, in photosynthesis). Set figure to its name and do not draw it. Give one item per part you teach, with part set to the exact part name and label in the reply language. Leave out sketch, icon and at. Bring the parts in step by step, in the order things happen.",
     ...Object.entries(FIGURES).map(([name, f]) => `   - ${name}: ${Object.keys(f.parts).join(", ")}`),
-    "   These figures are fixed, so labels and captions must match them, whatever numbers the key points use: pythagoras_squares has sides 3, 4 and 5 and squares of 9, 16 and 25. clock_face shows half past three. ionic_bond is sodium giving one electron to chlorine. covalent_bond is water, H2O. circuit is closed and the bulb is glowing.",
+    "   These figures are fixed, so labels and captions must match them, whatever numbers the key points use: pythagoras_squares has sides 3, 4 and 5 and squares of 9, 16 and 25. clock_face shows half past three. ionic_bond is sodium giving one electron to chlorine. covalent_bond is water, H2O. circuit is closed and the bulb is glowing. bimetallic_strip is heated: brass, on the outside of the bend, has grown more than iron, so the strip bends towards the iron; use brass and iron in the key points too.",
     "2. geometry: triangles, angles, circles, areas, light rays, mirrors, lenses, forces, motion on a slope. Drawn to scale. Each item has shape and points [[x, y], ...], 0 to 100, y going up, the same scale both ways.",
     "   polygon: its corners. line or arrow: its ends (an arrow points at the last one; use it for forces, rays and movement). circle: centre, then a point on the edge. angle: a point on one arm, the corner, a point on the other arm. point: one named point, or with an icon, a picture standing there (a ball, a box, an eye).",
     "   Every item must have both shape and points. Work out every coordinate so that lengths and angles are true: sides 3, 4, 5 as [10,10] [90,10] [10,70]. Give each side its own line item when its length matters. The arms of an angle must lie on lines you drew. Up to 9 items, no links.",
@@ -184,9 +191,9 @@ export function sceneSystemPrompt(classLevel: number, lang: LangCode, subject?: 
         { from: "kettle", to: "steam", label: "100 C", step: 3, color: "blue", marker: "normal" },
       ],
       steps: [
-        { caption: "Here is a kettle full of cold water." },
-        { caption: "The coil gives heat to the water.", highlight: "heat" },
-        { caption: "At 100 C the water turns into steam and rises out." },
+        { move: "see", caption: "Here is a kettle full of cold water." },
+        { move: "why", caption: "The coil gives heat to the water.", highlight: "heat" },
+        { move: "rule", caption: "At 100 C the water turns into steam and rises out." },
       ],
     }),
     JSON.stringify({
@@ -201,9 +208,9 @@ export function sceneSystemPrompt(classLevel: number, lang: LangCode, subject?: 
       ],
       links: [],
       steps: [
-        { caption: "Here is a wall, 4 metres high, and the ground beside it." },
-        { caption: "The wall and the ground meet at a right angle.", highlight: "corner" },
-        { caption: "The ladder joins them, and it is 5 metres long." },
+        { move: "question", caption: "Here is a wall, 4 metres high, and the ground beside it." },
+        { move: "plan", caption: "The wall and the ground meet at a right angle.", highlight: "corner" },
+        { move: "work", caption: "The ladder joins them, and it is 5 metres long." },
       ],
     }),
   ].join("\n");
@@ -218,6 +225,17 @@ export type DrawInput = {
   studentAnswer: string;
   theme?: Theme | null;
 };
+
+/** Added to the task when a real photo hangs on the board. */
+export const photoTask = (photo: Photo) =>
+  [
+    "",
+    `A REAL PHOTO IS PINNED TO THE BOARD. It shows: ${photo.shows}.`,
+    `- This time the layout is figure, with figure "pinned_photo". You write on the photo: each item is one part of it. The parts found on it are: ${photo.parts.map((p) => p.label).join("; ")}.`,
+    "- Use only the parts that help this lesson, at least 2. part and label are the exact words above.",
+    "- Teach from what the student can see. First tell them to look at the photo and what to notice. Point at one or two parts in a step, say what can be seen there, and then why it is so.",
+    "- The photo is one still moment. Never say that it shows something that is not in the list above. What cannot be seen, say in words.",
+  ].join("\n");
 
 export function drawUserContent(input: DrawInput): string {
   const band = bandForClass(input.classLevel);
@@ -234,6 +252,8 @@ export function drawUserContent(input: DrawInput): string {
       verdict: input.verdict,
       fix_step_required: input.verdict === "misconception",
       misconception_to_fix: misconception ? { id: misconception.id, desc: misconception.desc } : null,
+      // The words the student really saw, so the board never works on other numbers.
+      ...(input.plan.start_from && !input.theme && { teach_through: input.plan.ask_first }),
       key_points: input.plan.key_points,
       student_answer: input.studentAnswer,
     },
@@ -272,6 +292,7 @@ export function chatSystemPrompt(classLevel: number, lang: LangCode, plan?: Less
   if (plan) {
     lines.push("", "Lesson context (for your answer only):");
     lines.push(`Topic: ${plan.topic}`);
+    if (plan.start_from) lines.push(`The example on the board: ${plan.start_from}`);
     lines.push(`Key points: ${plan.key_points.join("; ")}`);
   }
   return lines.join("\n");
@@ -292,7 +313,7 @@ export function quizSystemPrompt(classLevel: number, lang: LangCode, subject?: S
     "Return ONLY one JSON object that matches the schema.",
     "",
     "Write 4 multiple-choice questions on the topic, from easy to hard:",
-    "1. recall: one key fact. 2. use: the idea in a new daily-life situation. 3. mistake: a question that a student who believes one of the common mistakes would get wrong. 4. use: a second, harder situation.",
+    `1. use: ${turnRule(subject)}, very easy, with the first step already given in the question. 2. use: ${turnRule(subject)}, a little harder, with no help. 3. mistake: a question that a student who believes one of the common mistakes would get wrong. 4. use: the hardest, where the student must first see which idea to use.`,
     "Rules:",
     "- Exactly one option is right, and it is clearly right. The others are clearly wrong for a student who knows the topic, but tempting for one who does not.",
     `- ${classLevel <= 5 ? "3 options" : "4 options"}, of similar length. Never use \"all of the above\", \"none of these\", or \"both A and B\". Never mention option letters.`,
@@ -318,7 +339,9 @@ export function openerSystemPrompt(classLevel: number, lang: LangCode, chosen: S
     "Return ONLY one JSON object that matches the schema.",
     "- topic: the student's topic or doubt in one short line.",
     "- school_topic: true if this is a school subject you can teach, else false.",
-    "- ask_first: one friendly question that asks what the student already knows or thinks about it. One sentence. Do not give the answer away.",
+    `- subject: the subject of the doubt. This class studies: ${subjectsForClass(classLevel).join(", ")}. Use one of these.`,
+    ...startRule(chosen, classLevel),
+    `- The student can follow: ${studentDepth(classLevel)}`,
     "- picture: 1 to 4 plain English names of real things to draw for this topic, best first, 1 or 2 words each: leaf, heart, battery. Always in English.",
     "- No emoji, no markdown.",
   ].join("\n");

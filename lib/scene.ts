@@ -1,6 +1,8 @@
+import { isMove, type Move } from "./subjects";
 import { figureFor } from "./figures";
 import { iconFor } from "./pictures";
 import { MAX_CAPTION_CHARS } from "./svg";
+import type { Photo } from "./pinned";
 
 /**
  * A scene says WHAT to draw: things, links and steps. It holds no board
@@ -64,7 +66,7 @@ export type SceneLink = {
   marker: SceneMarker;
 };
 
-export type SceneStep = { caption: string; highlight: string; fix: boolean };
+export type SceneStep = { caption: string; highlight: string; fix: boolean; move?: Move };
 
 export type Scene = {
   layout: LayoutKind;
@@ -79,6 +81,8 @@ export type Scene = {
   wrong_idea: string;
   right_idea: string;
   steps: SceneStep[];
+  /** A real photo hangs where the drawing would be. */
+  photo?: { width: number; height: number };
 };
 
 const ID_RE = /^[a-z][a-z0-9_]{0,24}$/;
@@ -159,7 +163,7 @@ export function wholeSentences(caption: string, max: number): string {
 }
 
 const text = (v: unknown, max: number) =>
-  (typeof v === "string" ? v : "").replace(/[-=]+>/g, "→").replace(/[<>]/g, "").replace(/\s+/g, " ").trim().slice(0, max);
+  (typeof v === "string" ? v : "").replace(/[-=]+>/g, "→").replace(/<\/?[a-z!][^>]*>?/gi, "").replace(/\s+/g, " ").trim().slice(0, max);
 const pick = <T extends string>(v: unknown, from: readonly T[], fallback: T): T =>
   from.includes(v as T) ? (v as T) : fallback;
 const whole = (v: unknown, min: number, max: number) =>
@@ -188,7 +192,10 @@ const anyPoint = (v: unknown): Pt | null =>
 /** "Angle A" and "angleA" are fine names. They only have to match each other. */
 const idOf = (v: unknown) => text(v, 60).toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").replace(/^(?=\d)/, "n").slice(0, 25);
 
-export type SceneOptions = { fixExpected: boolean; stepsMin: number; stepsMax: number };
+export type SceneOptions = { fixExpected: boolean; stepsMin: number; stepsMax: number; photo?: Photo | null };
+
+/** Stands in for the photo until it is hung (lib/pinned.ts). */
+const FRAME: SketchPath[] = [{ d: "M 0 0 L 100 0 L 100 100 Z", marker: "normal", color: "grey", fill: false }];
 
 /**
  * Check a scene from the model. Small slips are repaired here; only problems
@@ -201,7 +208,8 @@ export function normalizeScene(
   if (!isRaw(raw)) return { scene: null, errors: ["Reply was not a JSON object."] };
   const errors: string[] = [];
 
-  const figure = figureFor(raw.figure);
+  const { photo } = opts;
+  const figure = photo ? { parts: Object.fromEntries(photo.parts.map((p) => [p.label, p.at])), paths: FRAME } : figureFor(raw.figure);
   let layout = figure ? "labelled" : pick(raw.layout, LAYOUTS, "flow");
   // Labels that point nowhere are things of their own, so they stand side by side instead.
   const loose = !figure && layout === "labelled" && (list(raw.items).slice(1).some((r) => !point(r.at)) || !list(list(raw.items)[0]?.sketch).length);
@@ -212,8 +220,10 @@ export function normalizeScene(
     caption: wholeSentences(text(s.caption, 600), MAX_CAPTION_CHARS),
     highlight: idOf(s.highlight),
     fix: opts.fixExpected && s.fix === true,
+    ...(isMove(s.move) && { move: s.move }),
   }));
-  if (steps.length < opts.stepsMin || steps.length > opts.stepsMax) {
+  // One step more or less is still a good lesson. Sending it back could lose the whole drawing.
+  if (steps.length < Math.max(2, opts.stepsMin - 1) || steps.length > opts.stepsMax + 1) {
     errors.push(`steps must have ${opts.stepsMin} to ${opts.stepsMax} entries`);
   }
   if (steps.some((s) => !s.caption)) errors.push("every step needs a caption");
@@ -273,7 +283,7 @@ export function normalizeScene(
       const at = spots.get(name);
       if (!at || seen.has(name)) return [];
       seen.add(name);
-      return [{ ...it, sketch: [], at }];
+      return [{ ...it, ...(photo && { label: name }), sketch: [], at }];
     });
     const whole: SceneItem = {
       ...BLANK, id: "whole_figure", label: "", note: "", step: 1, color: "blue", sketch: figure.paths,
@@ -426,6 +436,7 @@ export function normalizeScene(
       wrong_idea,
       right_idea,
       steps,
+      ...(photo && { photo: { width: photo.width, height: photo.height } }),
     },
     errors: [],
   };
