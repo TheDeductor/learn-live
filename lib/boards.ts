@@ -123,6 +123,31 @@ function geometry({ items, W, wide, area, put, taken, placed, curves, setLines, 
   const at = ([x, y]: Pt): Pt => [mx + (x - (left + right) / 2) * scale, my - (y - (low + high) / 2) * scale];
   const line = (pts: Pt[]) => pts.map((p, i) => `${i ? "L" : "M"} ${n(p[0])} ${n(p[1])}`).join(" ");
 
+  const edges = (it: SceneItem) => {
+    const pts = around(it);
+    return { x1: Math.min(...pts.map((p) => p[0])), x2: Math.max(...pts.map((p) => p[0])), y1: Math.min(...pts.map((p) => p[1])), y2: Math.max(...pts.map((p) => p[1])) };
+  };
+  /** Whether other filled shapes lie inside this one, as the four parts of (a + b)² do. */
+  const holds = (it: SceneItem) => {
+    const whole = edges(it);
+    const parts = items.filter((o) => {
+      if (o === it || o.shape !== "polygon") return false;
+      const part = edges(o);
+      const fits = part.x1 >= whole.x1 - 0.5 && part.x2 <= whole.x2 + 0.5 && part.y1 >= whole.y1 - 0.5 && part.y2 <= whole.y2 + 0.5;
+      return fits && (part.x2 - part.x1) * (part.y2 - part.y1) < (whole.x2 - whole.x1) * (whole.y2 - whole.y1) * 0.9;
+    });
+    return parts.length > 1;
+  };
+
+  /** An angle of 60 degrees with 70° beside it is worse than one without a number. */
+  const misnamed = (it: SceneItem) => {
+    const said = it.shape === "angle" ? /^(\d+(?:\.\d+)?)\s*°$/.exec(it.label.trim()) : null;
+    if (!said) return false;
+    const [a, v, b] = it.points;
+    const turn = Math.abs(Math.atan2(a[1] - v[1], a[0] - v[0]) - Math.atan2(b[1] - v[1], b[0] - v[0])) * (180 / Math.PI);
+    return Math.abs(Math.min(turn, 360 - turn) - Number(said[1])) > 8;
+  };
+
   const dots: Pt[] = [];
   const spots = new Map<string, { anchor: Pt; near: Pt[]; gap: number }>();
   for (const it of items) {
@@ -136,7 +161,9 @@ function geometry({ items, W, wide, area, put, taken, placed, curves, setLines, 
     if (it.shape === "polygon") {
       put(it.step, pathSvg(`${line(pts)} Z`, color, 2.6, ` fill="${color}" fill-opacity="0.12"`));
       const c: Pt = [pts.reduce((s, p) => s + p[0], 0) / pts.length, pts.reduce((s, p) => s + p[1], 0) / pts.length];
-      add(along(pts, true), c, [c]);
+      // The name of a whole stands outside it: inside, it would name one of its parts.
+      const [first, last] = [Math.min(...pts.map((p) => p[1])), Math.max(...pts.map((p) => p[1]))];
+      add(along(pts, true), c, holds(it) ? [[c[0], first], [c[0], last]] : [c]);
     } else if (it.shape === "line" || it.shape === "arrow") {
       const end = pts[pts.length - 1];
       put(it.step, pathSvg(line(pts) + (it.shape === "arrow" ? arrowHead(end, pts[pts.length - 2], 9) : ""), color, it.shape === "arrow" ? 3.2 : 2.6));
@@ -172,7 +199,7 @@ function geometry({ items, W, wide, area, put, taken, placed, curves, setLines, 
       );
       const half = Math.hypot(ua[0] + ub[0], ua[1] + ub[1]) || 1;
       const out = (d: number): Pt => [v[0] + ((ua[0] + ub[0]) / half) * d, v[1] + ((ua[1] + ub[1]) / half) * d];
-      add([s, out(r), e], out(r + 12), [out(r + 14), out(r + 24), out(-14)], 1);
+      add([s, out(r), e], out(r + 12), [out(r + 14), out(r + 24), out(-14), out(r + 36)], 1);
     } else if (it.sketch.length) {
       const size = clamp(Math.min(free.x2 - free.x1, free.y2 - free.y1) * 0.34, 40, 72);
       const [x, y]: Pt = [clamp(pts[0][0], size / 2 + 4, W - size / 2 - 4), clamp(pts[0][1], area.y1 + size / 2, area.y2 - size / 2)];
@@ -189,11 +216,25 @@ function geometry({ items, W, wide, area, put, taken, placed, curves, setLines, 
   // Words last: each tries the places beside its shape and keeps the one that touches least.
   for (const it of items) {
     const spot = spots.get(it.id)!;
+    if (misnamed(it)) {
+      placed.set(it.id, { center: spot.anchor, box: { x1: spot.anchor[0] - 8, y1: spot.anchor[1] - 8, x2: spot.anchor[0] + 8, y2: spot.anchor[1] + 8 }, label: [] });
+      continue;
+    }
     const label = fit(it.label, wide ? 120 : 92, 16, 2);
+    const small = fit(it.label, wide ? 120 : 92, 12.5, 2);
+    // A narrow shape can still hold its name on three short lines.
+    const across = it.shape === "polygon" ? (edges(it).x2 - edges(it).x1) * scale - 8 : 92;
+    const narrow = fit(it.label, clamp(across, 30, 92), 12, 3);
     const h = tall(label);
-    const inner = it.shape === "polygon" || it.shape === "circle";
+    const inner = (it.shape === "polygon" && !holds(it)) || it.shape === "circle";
+    const corners = holds(it) ? it.points.map(at) : [];
+    const whole = corners.length ? join(corners.map(([x, y]) => ({ x1: x, y1: y, x2: x, y2: y }))) : null;
     const options = spot.near.flatMap(([x, y]): Line[][] => [
+      // Above or below a whole there is room for one line only.
+      ...(whole ? [fit(it.label, 220, 14, 1)].flatMap((l) => [setLines(l, x, y - tall(l) - 4, "middle"), setLines(l, x, y + 4, "middle")]) : []),
       ...(inner || it.shape === "angle" ? [setLines(label, x, y - h / 2, "middle")] : []),
+      // Smaller words inside the shape are better than words across its edge.
+      ...(inner ? [small, narrow].map((l) => setLines(l, x, y - tall(l) / 2, "middle")) : []),
       setLines(label, x, y - h - spot.gap, "middle"),
       setLines(label, x, y + spot.gap, "middle"),
       setLines(label, x + spot.gap + 4, y - h / 2, "start"),
@@ -203,23 +244,51 @@ function geometry({ items, W, wide, area, put, taken, placed, curves, setLines, 
       setLines(label, x + spot.gap + 2, y + 3, "start"),
       setLines(label, x - spot.gap - 2, y + 3, "end"),
     ]);
-    const cost = (lines: Line[], order: number) => {
+    /** Every word already written. A line that points must not run through one. */
+    const written = [...placed.values()].flatMap((p) => p.label.map((l) => l.box));
+    const touches = (lines: Line[], order: number) => {
       const box = pad(join(lines.map((l) => l.box)), 2);
       return (
         taken.reduce((sum, t) => sum + overlap(box, t), 0) * 2 +
+        (whole ? overlap(box, whole) * 2 : 0) +
         dots.filter((p) => inside(p, box)).length * 45 +
         (Math.max(0, area.y1 - 6 - box.y1) + Math.max(0, box.y2 - area.y2 - 6)) * 90 +
         order * 0.5
       );
     };
-    const best = options.reduce((a, b, i) => (cost(b, i) < cost(a, options.indexOf(a)) ? b : a));
+    let best = options.reduce((a, b, i) => (touches(b, i) < touches(a, options.indexOf(a)) ? b : a));
+    let worst = touches(best, 0);
+    let lead: [Pt, Pt] | null = null;
+    // No clear place beside the shape: the name moves to the edge of the board, with a thin line to what it names.
+    if (worst > 40) {
+      const short = fit(it.label, wide ? 98 : 68, 15, 2);
+      for (const [x, align] of [[6, "start"], [W - 6, "end"]] as const) {
+        for (let y = area.y1; y + tall(short) <= area.y2 + 4; y += 9) {
+          const lines = setLines(short, x, y, align);
+          const box = join(lines.map((l) => l.box));
+          const from: Pt = [align === "start" ? box.x2 + 4 : box.x1 - 4, (box.y1 + box.y2) / 2];
+          for (const to of spot.near) {
+            const way = Array.from({ length: 24 }, (_, i): Pt => [from[0] + ((to[0] - from[0]) * i) / 23, from[1] + ((to[1] - from[1]) * i) / 23]);
+            const cost =
+              34 + touches(lines, 0) + Math.hypot(to[0] - from[0], to[1] - from[1]) * 0.12 + way.filter((p) => written.some((w) => inside(p, pad(w, 2)))).length * 40;
+            if (cost < worst) [best, worst, lead] = [lines, cost, [from, to]];
+          }
+        }
+      }
+    }
     // The name of a large shape is left out when there is no clear place for it: its sides are named already.
     // Two names on top of each other cannot be read, so the later one is left to the caption.
     const words = [...placed.values()].flatMap((p) => p.label.map((l) => l.box));
     const clash = best.some((l) => words.some((w) => overlap(l.box, w) > 6));
-    if (clash || (inner && items.length > 3 && cost(best, 0) > 160)) {
+    if (clash || (inner && items.length > 3 && worst > 160)) {
       placed.set(it.id, { center: spot.anchor, box: join(around(it).map(at).map(([x, y]) => ({ x1: x, y1: y, x2: x, y2: y }))), label: [] });
       continue;
+    }
+    if (lead) {
+      const [from, to] = lead;
+      put(it.step, pathSvg(`M ${n(from[0])} ${n(from[1])} L ${n(to[0])} ${n(to[1])}`, HEX.grey, 1.4));
+      put(it.step, `<circle cx="${n(to[0])}" cy="${n(to[1])}" r="2.2" fill="${HEX[it.color]}"/>`);
+      dots.push(...Array.from({ length: 24 }, (_, i): Pt => [from[0] + ((to[0] - from[0]) * i) / 23, from[1] + ((to[1] - from[1]) * i) / 23]));
     }
     best.forEach((l) => put(it.step, textSvg(l, HEX[it.color] === HEX.grey ? HEX.grey : HEX.blue)));
     const box = join(best.map((l) => l.box));

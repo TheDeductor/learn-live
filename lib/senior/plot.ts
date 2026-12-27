@@ -149,6 +149,20 @@ export function isValidGraphSpec(raw: unknown): raw is GraphSpec {
   return list(r.curves).length === r.curves.length && list(r.curves).every((c) => text(c.expr) && text(c.label) && text(c.say));
 }
 
+/** Where the curve breaks between two points on opposite sides of zero, as tan x does. Null when it simply crosses zero. */
+function breakBetween(fn: (vars: Record<string, number>) => number, from: number, to: number): number | null {
+  let [a, b] = [from, to];
+  const start = Math.max(Math.abs(fn({ x: a })), Math.abs(fn({ x: b })));
+  for (let i = 0; i < 40; i++) {
+    const x = (a + b) / 2;
+    const y = fn({ x });
+    if (!Number.isFinite(y)) return x;
+    if (y * fn({ x: a }) > 0) a = x;
+    else b = x;
+  }
+  return Math.max(Math.abs(fn({ x: a })), Math.abs(fn({ x: b }))) > start ? (a + b) / 2 : null;
+}
+
 /**
  * Renders an exact mathematical plot SVG (for validateSvg compatibility: no <clipPath>,
  * all path segments geometrically clipped, ticks kept under MAX_SCENE_TEXTS, class="exact"
@@ -327,9 +341,8 @@ export function renderGraphSpec(spec: GraphSpec, W = TALL_W): PlotOutput | null 
       const opposite = y0 * y1 < 0;
       const bigJump = Math.abs(y1 - y0) > ySpan * 0.75;
       if (opposite && bigJump) {
-        const midX = (x0 + x1) / 2;
-        const midY = fn({ x: midX });
-        if (!Number.isFinite(midY) || Math.abs(midY) > Math.max(Math.abs(y0), Math.abs(y1)) * 0.85) {
+        const midX = breakBetween(fn, x0, x1);
+        if (midX !== null) {
           penDown = false;
           if (!asymptotes.some((a) => Math.abs(a - midX) < (xMax - xMin) * 0.03)) {
             asymptotes.push(midX);
@@ -369,7 +382,7 @@ export function renderGraphSpec(spec: GraphSpec, W = TALL_W): PlotOutput | null 
   if (!drewAnySegment) return null;
 
   // Draw dashed vertical asymptotes detected from poles
-  for (const ax of asymptotes.slice(0, 3)) {
+  for (const ax of asymptotes.slice(0, 6)) {
     const px = toX(ax);
     if (px > plot.x1 + 2 && px < plot.x2 - 2) {
       step1.push(pathSvg(`M ${n(px)} ${n(plot.y1)} L ${n(px)} ${n(plot.y2)}`, HEX.grey, 1.2, ' stroke-dasharray="4 4"'));
@@ -377,18 +390,30 @@ export function renderGraphSpec(spec: GraphSpec, W = TALL_W): PlotOutput | null 
   }
 
   // Every curve, as board points, so that no label is written across one.
-  const track = series.flatMap((ys) => ys.flatMap((y, i): [number, number][] => (Number.isFinite(y) && y >= yMin && y <= yMax ? [[toX(xs[i]), toY(y)]] : [])));
+  const track = series.flatMap((ys) =>
+    ys.flatMap((y, i): [number, number][] => {
+      if (!Number.isFinite(y) || y < yMin || y > yMax) return [];
+      const [x0, y0] = [toX(xs[i]), toY(y)];
+      const next = ys[i + 1];
+      if (next === undefined || !Number.isFinite(next) || Math.abs(next - y) > ySpan * 0.75) return [[x0, y0]];
+      // A steep curve has few points, so the gaps between them are filled.
+      const [x1, y1] = [toX(xs[i + 1]), clamp(toY(next), plot.y1, plot.y2)];
+      const parts = Math.max(1, Math.ceil(Math.abs(y1 - y0) / 3));
+      return Array.from({ length: parts }, (_, k) => [x0 + ((x1 - x0) * k) / parts, y0 + ((y1 - y0) * k) / parts]);
+    }),
+  );
+  for (const a of asymptotes) for (let y = plot.y1; y <= plot.y2; y += 4) track.push([toX(a), y]);
   /** The clearest of several places beside a point. Null when all of them are taken. */
   const beside = (label: { lines: string[]; size: number }, spotsNear: [number, number][]): Line[] | null => {
     let best: { cost: number; lines: Line[] } | null = null;
     spotsNear.forEach(([px, py], order) => {
-      for (const [dx, dy, align] of [[8, -20, "start"], [-8, -20, "end"], [8, 5, "start"], [-8, 5, "end"], [0, -24, "middle"], [0, 9, "middle"]] as const) {
+      for (const [dx, dy, align] of [[8, -20, "start"], [-8, -20, "end"], [8, 5, "start"], [-8, 5, "end"], [0, -24, "middle"], [0, 9, "middle"], [12, -32, "start"], [-12, -32, "end"], [12, 16, "start"], [-12, 16, "end"], [18, -8, "start"], [-18, -8, "end"]] as const) {
         const lines = placeLines(W, label, px + dx, py + dy, align);
         const { box } = lines[0];
         if (box.x1 < plot.x1 - 2 || box.x2 > W - 6 || box.y1 < plot.y1 - 4 || box.y2 > plot.y2 + 2) continue;
         if (taken.some((t) => overlap(box, t) > 1)) continue;
         const onAxis = (box.y1 < axisX && box.y2 > axisX ? 8 : 0) + (box.x1 < axisY && box.x2 > axisY ? 8 : 0);
-        const cost = track.filter((p) => inside(p, box)).length * 3 + onAxis + order;
+        const cost = track.filter((p) => inside(p, box)).length * 3 + onAxis + order + (Math.abs(dx) > 10 ? 2 : 0);
         if (!best || cost < best.cost) best = { cost, lines };
       }
     });

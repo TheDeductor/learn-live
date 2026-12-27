@@ -19,6 +19,10 @@ describe("parseJsonObject", () => {
 });
 
 describe("normalizePlan", () => {
+  it("takes a check from the quiz, whose explanation may be 400 characters", () => {
+    expect(normalizePlan({ ...testPlan, check: { ...testPlan.check, why: "a".repeat(390) } }).plan).not.toBeNull();
+  });
+
   it("accepts a valid plan", () => {
     const { plan, errors } = normalizePlan(testPlan);
     expect(errors).toEqual([]);
