@@ -68,7 +68,7 @@ export default function StickyNote({ art, tag, text, lang, onPick }: Props) {
         onPick();
       }}
     >
-      {tag && <span className={styles.tag} lang="en">{tag}</span>}
+      {tag && <span className={styles.tag}>{tag}</span>}
       {art && <svg className={styles.art} viewBox="0 0 100 100" fill="none" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
         {paths.map((p, i) => (
           <g key={i} stroke={`var(--${p.color})`}>

@@ -1,6 +1,8 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import type { LangCode } from "@/lib/langs";
+import { STRINGS, type Strings } from "@/lib/strings";
 import { scribbleIn, wobble } from "@/lib/wobble";
 import styles from "./Classroom.module.css";
 
@@ -28,23 +30,23 @@ function Drawn({ d, color, line = INK, size = 0.9, width = 2.2 }: { d: string; c
   );
 }
 
-const PLANETS: [x: number, y: number, r: number, color: string, name: string][] = [
-  [72, 70, 6, "#b9a48c", "Mercury"], [118, 92, 9, "#e3b25c", "Venus"], [62, 122, 10, "#4f8fc9", "Earth"], [122, 146, 8, "#cf6a45", "Mars"],
-  [66, 184, 19, "#d9a679", "Jupiter"], [128, 220, 14, "#e2c57f", "Saturn"], [62, 250, 11, "#8cc7cf", "Uranus"], [116, 276, 11, "#5273c4", "Neptune"],
+const PLANETS: [x: number, y: number, r: number, color: string][] = [
+  [72, 70, 6, "#b9a48c"], [118, 92, 9, "#e3b25c"], [62, 122, 10, "#4f8fc9"], [122, 146, 8, "#cf6a45"],
+  [66, 184, 19, "#d9a679"], [128, 220, 14, "#e2c57f"], [62, 250, 11, "#8cc7cf"], [116, 276, 11, "#5273c4"],
 ];
 
 /** Charts pinned up beside the board. There is only room for them on a wide screen. */
-function SolarChart() {
+function SolarChart({ t }: { t: Strings }) {
   return (
     <svg className={`${styles.chart} ${styles.chartLeft}`} viewBox="0 0 180 316" fill="none" strokeLinecap="round" strokeLinejoin="round">
       <rect x="2" y="8" width="176" height="304" fill="#fbf6e6" />
-      <text x="90" y="38" textAnchor="middle" fontSize="19" fontWeight="700" fill={INK}>Our Solar System</text>
+      <text x="90" y="38" textAnchor="middle" fontSize="19" fontWeight="700" fill={INK}>{t.solarTitle}</text>
       <Drawn d="M 8 58 C 34 100 36 220 8 300" color="#f0b429" line="#c77d12" />
-      {PLANETS.map(([x, y, r, color, name]) => (
-        <g key={name}>
+      {PLANETS.map(([x, y, r, color], i) => (
+        <g key={i}>
           <Drawn d={ring(x, y, r)} color={color} width={1.8} />
-          {name === "Saturn" && <path d={wobble("M 106 226 C 112 236 146 222 151 212", 0.8)} stroke={INK} strokeWidth="2" />}
-          <text x={x < 90 ? x + r + 6 : x - r - 6} y={y + 4} textAnchor={x < 90 ? "start" : "end"} fontSize="11" fill={INK}>{name}</text>
+          {i === 5 && <path d={wobble("M 106 226 C 112 236 146 222 151 212", 0.8)} stroke={INK} strokeWidth="2" />}
+          <text x={x < 90 ? x + r + 6 : x - r - 6} y={y + 4} textAnchor={x < 90 ? "start" : "end"} fontSize="11" fill={INK}>{t.planets[i]}</text>
         </g>
       ))}
       <Tape />
@@ -52,11 +54,11 @@ function SolarChart() {
   );
 }
 
-function PlantChart() {
+function PlantChart({ t }: { t: Strings }) {
   return (
     <svg className={`${styles.chart} ${styles.chartRight}`} viewBox="0 0 180 316" fill="none" strokeLinecap="round" strokeLinejoin="round">
       <rect x="2" y="8" width="176" height="304" fill="#eef5ec" />
-      <text x="90" y="38" textAnchor="middle" fontSize="19" fontWeight="700" fill={INK}>Parts of a Plant</text>
+      <text x="90" y="38" textAnchor="middle" fontSize="19" fontWeight="700" fill={INK}>{t.plantTitle}</text>
       <Drawn d={ring(90, 84, 13)} color="#e8a92c" />
       {[0, 60, 120, 180, 240, 300].map((turn) => (
         <g key={turn} transform={`rotate(${turn} 90 84)`}>
@@ -69,10 +71,10 @@ function PlantChart() {
       <path d={wobble("M 26 238 C 60 232 120 234 154 238", 1)} stroke="#8a6240" strokeWidth="2.6" />
       <path d={["M 90 238 C 86 258 72 262 62 282", "M 90 238 C 92 262 90 272 94 292", "M 90 238 C 98 256 112 262 122 280"].map((d) => wobble(d, 0.9)).join(" ")} stroke="#8a6240" strokeWidth="2.2" />
       <g fontSize="12" fill={INK}>
-        <text x="134" y="78">flower</text>
-        <text x="136" y="208">leaf</text>
-        <text x="58" y="212">stem</text>
-        <text x="130" y="296">roots</text>
+        <text x="134" y="78">{t.plantParts[0]}</text>
+        <text x="136" y="208">{t.plantParts[1]}</text>
+        <text x="58" y="212">{t.plantParts[2]}</text>
+        <text x="130" y="296">{t.plantParts[3]}</text>
       </g>
       <Tape />
     </svg>
@@ -87,7 +89,7 @@ const Tape = () => (
 );
 
 /** The wall behind the board: school paint, the light of a barred window, a neem branch outside, and charts. */
-export default function Classroom({ branch }: { branch: boolean }) {
+export default function Classroom({ lang }: { lang: LangCode }) {
   const light = useSyncExternalStore(never, lightNow, () => "day" as const);
   return (
     <div className={`${styles.wall} ${styles[light]}`} aria-hidden="true">
@@ -96,8 +98,7 @@ export default function Classroom({ branch }: { branch: boolean }) {
           <i key={i} />
         ))}
       </div>
-      {branch && (
-        <svg className={styles.branch} viewBox="0 0 520 300" focusable="false">
+              <svg className={styles.branch} viewBox="0 0 520 300" focusable="false">
           <g fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round">
             <path d="M520 20 C420 40 320 60 200 130" />
             <path d="M400 46 C360 100 330 140 320 210" />
@@ -108,9 +109,8 @@ export default function Classroom({ branch }: { branch: boolean }) {
             ))}
           </g>
         </svg>
-      )}
-      <SolarChart />
-      <PlantChart />
+      <SolarChart t={STRINGS[lang]} />
+      <PlantChart t={STRINGS[lang]} />
     </div>
   );
 }

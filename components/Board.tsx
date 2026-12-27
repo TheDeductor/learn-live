@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import type { LangCode } from "@/lib/langs";
+import { STRINGS } from "@/lib/strings";
 import type { BoardStep } from "@/lib/types";
 import { labelsForWord } from "@/lib/voice";
 import Handwriting from "./Handwriting";
@@ -30,13 +31,6 @@ function watchWidth(changed: () => void) {
   query.addEventListener("change", changed);
   return () => query.removeEventListener("change", changed);
 }
-
-const TEXT_FALLBACK_TITLE: Record<LangCode, string> = {
-  "en-IN": "My sketch failed. Here is the idea in words.",
-  "hi-IN": "चित्र नहीं बन पाया। आइए इसे शब्दों में समझते हैं।",
-  "te-IN": "బొమ్మ గీయడం కుదరలేదు. దీనిని మాటల్లో చూద్దాం.",
-  "ta-IN": "படம் வரைய முடியவில்லை. இதை வார்த்தைகளில் பார்ப்போம்.",
-};
 
 type Box = { x1: number; y1: number; x2: number; y2: number };
 
@@ -232,7 +226,7 @@ export default function Board({ drawing, step, lang = "en-IN", now = null, plain
     return (
       <div className={styles.wrap}>
         <div className={styles.textPage}>
-          <p className={styles.textTitle}>{TEXT_FALLBACK_TITLE[lang]}</p>
+          <p className={styles.textTitle}>{STRINGS[lang].sketchFailed}</p>
           <p className={styles.textCaption} aria-live="polite">
             <Handwriting text={caption} now={now} />
           </p>

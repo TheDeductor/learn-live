@@ -12,12 +12,12 @@ function post(body: unknown) {
   );
 }
 
-const planBody = { mode: "plan", classLevel: 7, lang: "hi-IN", input: "Why do plants need sunlight?" };
+const planBody = { mode: "plan", classLevel: 7, lang: "en-IN", input: "Why do plants need sunlight?" };
 
 const drawBase = {
   mode: "draw",
   classLevel: 7,
-  lang: "hi-IN",
+  lang: "en-IN",
   plan: testPlan,
   studentAnswer: "Plant ko soil se food milta hai.",
 };
@@ -48,7 +48,7 @@ describe("POST /api/lesson mode=plan", () => {
 
     const body = callBody(fn, 0);
     expect(body.model).toBe("deepseekv4.1-flash-1214");
-    expect(body.max_tokens).toBe(1500);
+    expect(body.max_tokens).toBe(3500);
     const rf = body.response_format as { type: string; json_schema: { name: string } };
     expect(rf.type).toBe("json_schema");
     expect(rf.json_schema.name).toBe("lesson_plan");
@@ -57,7 +57,7 @@ describe("POST /api/lesson mode=plan", () => {
     expect(messages[0].role).toBe("system");
     expect(messages[0].content).toContain("Class 7");
     expect(messages[0].content).toContain("Class 6-8");
-    expect(messages[0].content).toContain("Hindi");
+    expect(messages[0].content).toContain("English");
     expect(messages[1]).toEqual({ role: "user", content: "Why do plants need sunlight?" });
   });
 
@@ -178,6 +178,14 @@ describe("POST /api/lesson mode=draw with a scene", () => {
     expect(fn).toHaveBeenCalledTimes(1);
     const rf = callBody(fn, 0).response_format as { json_schema: { name: string } };
     expect(rf.json_schema.name).toBe("board_scene");
+  });
+
+  it("sends a scene back once when English is left in a Hindi lesson, and still draws it", async () => {
+    const fn = mockFetch([{ body: chatReply(JSON.stringify(scene)) }, { body: chatReply(JSON.stringify(scene)) }]);
+    const data = await (await post({ ...drawBase, lang: "hi-IN", verdict: "partial", misconceptionId: null })).json();
+    expect(data).toMatchObject({ ok: true, fallback: false });
+    expect(fn).toHaveBeenCalledTimes(2);
+    expect(JSON.stringify(callBody(fn, 1).messages)).toContain("Devanagari");
   });
 
   it("sends a faulty scene back once with the reason", async () => {

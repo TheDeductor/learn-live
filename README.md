@@ -216,6 +216,7 @@ lib/
   subjects.ts              # Subjects per class, board ruling and teaching rules
   rig.ts                   # Spring skeleton of the marker character
   wobble.ts                # Makes clean shapes look hand-drawn
+  strings.ts               # Every word the app shows, in four languages
   mouth.ts                 # Lip shapes read from the voice clip
   sounds.ts                # Short classroom sounds, made in the browser
   history.ts               # Past lessons kept on this device

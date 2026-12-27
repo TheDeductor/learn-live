@@ -1,20 +1,16 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type { Strings } from "@/lib/strings";
 import styles from "./SoundMenu.module.css";
 
 export type SoundPrefs = { voice: boolean; slow: boolean; auto: boolean; effects: boolean };
 
 export const DEFAULT_PREFS: SoundPrefs = { voice: true, slow: false, auto: false, effects: true };
 
-const ROWS: { key: keyof SoundPrefs; label: string; hint: string }[] = [
-  { key: "voice", label: "Teacher's voice", hint: "Reads each step aloud" },
-  { key: "slow", label: "Speak slower", hint: "More time for every word" },
-  { key: "auto", label: "Play all steps", hint: "Moves on after each one" },
-  { key: "effects", label: "Classroom sounds", hint: "Eraser, magnets and answers" },
-];
+const ROWS: (keyof SoundPrefs)[] = ["voice", "slow", "auto", "effects"];
 
-export default function SoundMenu({ prefs, onChange }: { prefs: SoundPrefs; onChange: (next: SoundPrefs) => void }) {
+export default function SoundMenu({ t, prefs, onChange }: { t: Strings; prefs: SoundPrefs; onChange: (next: SoundPrefs) => void }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -44,7 +40,7 @@ export default function SoundMenu({ prefs, onChange }: { prefs: SoundPrefs; onCh
         type="button"
         className={prefs.voice ? `${styles.button} ${styles.on}` : styles.button}
         aria-expanded={open}
-        aria-label={`Sound. Voice is ${prefs.voice ? "on" : "off"}`}
+        aria-label={`${t.sound}. ${prefs.voice ? t.voiceIsOn : t.voiceIsOff}`}
         onClick={() => setOpen(!open)}
       >
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -57,15 +53,15 @@ export default function SoundMenu({ prefs, onChange }: { prefs: SoundPrefs; onCh
             strokeLinecap="round"
           />
         </svg>
-        <span className={styles.word}>Sound</span>
+        <span className={styles.word}>{t.sound}</span>
       </button>
       {open && (
-        <div className={styles.menu} role="group" aria-label="Sound settings">
-          {ROWS.map(({ key, label, hint }) => (
+        <div className={styles.menu} role="group" aria-label={t.soundSettings}>
+          {ROWS.map((key) => (
             <label key={key} className={styles.row}>
               <span>
-                <strong>{label}</strong>
-                <span className={styles.hint}>{hint}</span>
+                <strong>{t.soundRows[key][0]}</strong>
+                <span className={styles.hint}>{t.soundRows[key][1]}</span>
               </span>
               <input
                 type="checkbox"

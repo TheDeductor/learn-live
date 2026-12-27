@@ -5,19 +5,33 @@
   min-width: 0;
 }
 
+/* Writing that is longer than the board scrolls inside it. */
+@media (min-width: 901px) and (min-height: 600px) {
+  .page {
+    min-height: 0;
+    margin: -12px -12px 0;
+    padding: 12px 12px 0;
+    overflow: hidden auto;
+    scrollbar-width: thin;
+  }
+}
+
 .layer {
   position: absolute;
   inset: 0;
   z-index: 3;
   overflow: hidden;
   padding: inherit;
+  padding-top: 0;
   pointer-events: none;
 }
 
 .old {
   position: absolute;
   inset: 0;
+  margin: 0;
   padding: inherit;
+  overflow: hidden;
   background: radial-gradient(circle, var(--board-dot) 1.1px, transparent 1.6px) 0 0 / 24px 24px, var(--board);
 }
 

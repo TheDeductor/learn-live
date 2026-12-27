@@ -8,8 +8,8 @@ import {
 import { chatJson } from "@/lib/model";
 import { guardRequest } from "@/lib/guard";
 import { bandForClass, normalizeClassLevel } from "@/lib/bands";
-import { fitSubject, isSubject } from "@/lib/subjects";
-import { isLangCode, LANG_CODES, type LangCode } from "@/lib/langs";
+import { fitSubject, isSubject, type SubjectId } from "@/lib/subjects";
+import { isLangCode, LANG_CODES, langInfo, strayEnglish, type LangCode } from "@/lib/langs";
 import { layoutScene, MAX_SCENE_TEXTS, WIDE_W } from "@/lib/layout";
 import { normalizeScene } from "@/lib/scene";
 import { DRAW_SCHEMA, PLAN_SCHEMA, SCENE_SCHEMA } from "@/lib/schemas";
@@ -17,7 +17,7 @@ import { mixOptions, normalizePlan, parseJsonObject } from "@/lib/plan";
 import { drawSystemPrompt, drawUserContent, planSystemPrompt, sceneSystemPrompt } from "@/lib/prompts";
 import { TTS_MAX_CHARS } from "@/lib/speech";
 import { validateSvg } from "@/lib/svg";
-import type { Drawing, Verdict } from "@/lib/types";
+import type { Drawing, LessonPlan, Verdict } from "@/lib/types";
 
 export const maxDuration = 60;
 
@@ -77,6 +77,12 @@ export async function POST(req: Request) {
   }
 }
 
+/** English and computer lessons need English words and code. */
+const keepsEnglish = (subject: SubjectId | undefined) => subject === "english" || subject === "computer";
+
+const englishLeft = (words: string[], lang: LangCode) =>
+  `These words are in English: ${words.slice(0, 12).join(", ")}. Write them in ${langInfo(lang).name}, in ${langInfo(lang).script} script`;
+
 async function handlePlan(
   body: Record<string, unknown>,
   classLevel: number,
@@ -93,6 +99,8 @@ async function handlePlan(
     { role: "user", content: input },
   ];
   const errors: string[] = [];
+  /** A good plan with some English left in it: used if the second try is no better. */
+  let spare: LessonPlan | null = null;
 
   const deadlineAt = Date.now() + 56_000;
   for (let attempt = 0; attempt < 2; attempt++) {
@@ -106,16 +114,31 @@ async function handlePlan(
         ]
       : base;
 
-    const payload = await chatJson(messages, "lesson_plan", PLAN_SCHEMA, 1500, 14_000, "low", deadlineAt);
+    let payload: Awaited<ReturnType<typeof chatJson>>;
+    try {
+      // Indian scripts take several times the tokens of English, so the limit is generous.
+      payload = await chatJson(messages, "lesson_plan", PLAN_SCHEMA, 3500, 20_000, "low", deadlineAt);
+    } catch (err) {
+      if (spare) break;
+      throw err;
+    }
     const raw = parseJsonObject(firstMessageContent(payload));
     const { plan, errors: planErrors } = normalizePlan(raw);
     if (plan) {
       const subject = fitSubject(plan.subject, classLevel) ?? chosen ?? undefined;
-      return Response.json({ plan: { ...plan, subject, check: mixOptions(plan.check) } });
+      const ready: LessonPlan = { ...plan, subject, check: mixOptions(plan.check) };
+      const stray = keepsEnglish(subject)
+        ? []
+        : strayEnglish([plan.topic, plan.ask_first, ...plan.key_points, plan.check.question, plan.check.why, ...plan.check.options], lang);
+      if (!stray.length || attempt > 0) return Response.json({ plan: ready });
+      spare = ready;
+      errors.push(englishLeft(stray, lang));
+      continue;
     }
     errors.push(...(planErrors.length ? planErrors : ["Reply was not valid JSON."]));
   }
 
+  if (spare) return Response.json({ plan: spare });
   throw new SarvamError("UPSTREAM", "The teacher could not plan this topic. Please try again.", {
     status: 502,
     detail: errors.join("; "),
@@ -161,6 +184,7 @@ async function handleDraw(
   // First choice: the model describes a scene and lib/layout.ts places it.
   // If that fails, the model draws raw SVG below.
   if (process.env.DRAW_ENGINE !== "svg") {
+    let spare: Response | null = null;
     try {
       const messages: ChatMessage[] = [
         { role: "system", content: sceneSystemPrompt(classLevel, lang, plan.subject) },
@@ -170,15 +194,26 @@ async function handleDraw(
       for (let attempt = 0; attempt < 2; attempt++) {
         const payload = await chatJson(messages, "board_scene", SCENE_SCHEMA, 4000, 18_000, "none", deadlineAt);
         const reply = firstMessageContent(payload);
-        const { drawing, errors: sceneErrors } = drawingFromScene(parseJsonObject(reply), classLevel, verdict === "misconception");
-        if (drawing) return Response.json({ ok: true, fallback: false, svg: drawing.svg, wide: drawing.wide, steps: drawing.steps });
+        const result = drawingFromScene(parseJsonObject(reply), classLevel, verdict === "misconception");
+        const { drawing } = result;
+        const sceneErrors: string[] = [...result.errors];
+        if (drawing) {
+          const done = Response.json({ ok: true, fallback: false, svg: drawing.svg, wide: drawing.wide, steps: drawing.steps });
+          const words = [...drawing.svg.matchAll(/>([^<>]+)</g)].map((m) => m[1]);
+          const stray = keepsEnglish(plan.subject) ? [] : strayEnglish([...words, ...drawing.steps.map((s) => s.caption)], lang);
+          if (!stray.length || attempt > 0) return done;
+          spare = done;
+          sceneErrors.push(englishLeft(stray, lang));
+        }
         console.warn(`[draw] scene ${attempt + 1} failed: ${sceneErrors.join("; ")}`);
         messages.push(
           { role: "assistant", content: typeof reply === "string" ? reply : "" },
           { role: "user", content: `That scene was not accepted: ${sceneErrors.join("; ")}. Return the full corrected JSON only.` },
         );
       }
+      if (spare) return spare;
     } catch (err) {
+      if (spare) return spare;
       if (!(err instanceof SarvamError) || (err.code !== "TIMEOUT" && err.code !== "UPSTREAM")) throw err;
       console.warn(`[draw] scene call failed: ${err.code}`);
     }

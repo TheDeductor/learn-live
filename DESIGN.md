@@ -99,6 +99,18 @@ Cream wall above, washable blue-green paint below, light through a barred window
 and a clock that shows the real time. The teacher stands on a low cupboard with a wooden top. Hand-drawn charts
 hang beside the board on screens of 1660px and wider. Keep the wall behind the side panel calm.
 
+## One steady frame
+From 901px wide and 600px tall, the page fills the window and does not scroll. The board and the panel keep the same
+two columns in every phase, and the header (76px, 64px on short screens) and tray (86px) have fixed heights, so the board
+never changes size. Longer writing scrolls inside the board or the panel. Do not add anything that grows the frame.
+
+The tray is a metal ledge: pens and eraser lie on top, buttons sit on its front. The products are on a paper label on the
+cupboard, with drawers only at its sides.
+
+## Language
+The tabs in the header set the language of the whole app. Every word on screen comes from `lib/strings.ts`, never from a
+component. Errors are kept as keys, not sentences. Product names stay in Latin letters.
+
 ## Buttons
 Inked by hand: a 2px ink outline with uneven corners and a 3px edge. They press down when clicked. Every hover is
 the same yellow highlighter swipe. The main action is coloured in with the blue marker. Links have a marker
@@ -122,7 +134,7 @@ underline. A button that cannot be used has a dashed outline and no edge.
 ## Motion
 In a lesson the board is the only thing that moves by itself: a marker draws each step stroke by stroke, and the
 teacher's words are written in. Other transitions are 200ms and answer a tap. When the board changes, an eraser rubs the old writing off. A label grows a little as the teacher says
-it. On the start screen only, a branch outside the window sways. Extra decoration makes lessons harder
+it. A branch outside the window sways. Extra decoration makes lessons harder
 to learn from, so nothing ambient runs once a lesson starts. With reduced motion,
 drawings and words appear at once.
 

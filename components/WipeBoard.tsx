@@ -7,11 +7,13 @@ import styles from "./WipeBoard.module.css";
 const WIPE_MS = 620;
 
 /** Leaves a picture of the old writing on the board and rubs it off with an eraser. */
-function wipe(old: HTMLElement, board: HTMLElement) {
+function wipe(old: HTMLElement, board: HTMLElement, top: number) {
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   board.querySelector(`:scope > .${styles.layer}`)?.remove();
   const layer = document.createElement("div");
   layer.className = styles.layer;
+  // Class, subject and date above stay on the board.
+  layer.style.top = `${top}px`;
   layer.setAttribute("aria-hidden", "true");
   layer.inert = true;
   old.classList.add(styles.old);
@@ -19,7 +21,6 @@ function wipe(old: HTMLElement, board: HTMLElement) {
     el.removeAttribute("id");
     el.removeAttribute("name");
   }
-  for (const el of old.querySelectorAll("[data-stays]")) el.remove();
   const eraser = document.createElement("span");
   eraser.className = styles.eraser;
   layer.append(old, eraser);
@@ -48,9 +49,10 @@ function Page({ children }: { children: ReactNode }) {
     return () => {
       if (!node || !board) return;
       const old = node.cloneNode(true) as HTMLElement;
+      const top = node.offsetTop;
       // Skipped when only React's development check ran, or the whole board went away.
       queueMicrotask(() => {
-        if (!node.isConnected && board.isConnected) wipe(old, board);
+        if (!node.isConnected && board.isConnected) wipe(old, board, top);
       });
     };
   }, []);

@@ -3,7 +3,8 @@
   flex: 1;
   flex-direction: column;
   justify-content: center;
-  gap: var(--space-3);
+  gap: var(--space-2);
+  min-height: 0;
 }
 
 /* The drawing sits straight on the board: no box around it. */
@@ -134,14 +135,15 @@
   line-height: 1.45;
 }
 
-/* Two lines are reserved so the controls do not jump between steps. */
+/* Room for three lines, so the drawing keeps its size from step to step. */
 .captionBar {
   width: 100%;
-  max-width: 42rem;
-  min-height: 3em;
+  flex: none;
+  max-width: 46rem;
+  min-height: 4.2em;
   margin-inline: auto;
-  font-size: 22px;
-  line-height: 1.5;
+  font-size: 21px;
+  line-height: 1.4;
   text-align: center;
 }
 
@@ -152,6 +154,19 @@
 .caption {
   font-family: var(--font-hand-stack);
   overflow-wrap: anywhere;
+}
+
+@media (min-width: 901px) and (min-height: 600px) {
+  .surface {
+    flex: 1;
+    height: auto;
+    min-height: 0;
+  }
+
+  .surface .canvas {
+    position: absolute;
+    inset: 0;
+  }
 }
 
 @media (max-width: 900px) {

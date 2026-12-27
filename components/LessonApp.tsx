@@ -8,7 +8,7 @@ import HeroSketch from "./HeroSketch";
 import ScoreStars from "./ScoreStars";
 import SoundMenu, { DEFAULT_PREFS, type SoundPrefs } from "./SoundMenu";
 import WipeBoard from "./WipeBoard";
-import { bandForClass, paceForClass, type BandId } from "@/lib/bands";
+import { bandForClass, paceForClass } from "@/lib/bands";
 import MicButton from "./MicButton";
 import BoardHead from "./BoardHead";
 import StickyNote from "./StickyNote";
@@ -22,6 +22,7 @@ import { examplesFor, EXAMPLES_SHOWN } from "@/lib/examples";
 import { addLesson, loadLessons, saveLessons, type PastLesson } from "@/lib/history";
 import { LANGS, type LangCode } from "@/lib/langs";
 import { speakWith } from "@/lib/mouth";
+import { errorKeyFor, STRINGS, type ErrorKey } from "@/lib/strings";
 import { playSound, setSounds } from "@/lib/sounds";
 import { fitSubject, isSubject, SUBJECTS, subjectsForClass, type SubjectId } from "@/lib/subjects";
 import type { LessonPlan, Verdict, CheckQuestion } from "@/lib/types";
@@ -78,8 +79,6 @@ type Phase =
   | "done"
   | "quiz";
 
-const STAGES = ["Your doubt", "Your idea", "The drawing", "Quick check"];
-
 const STAGE_OF: Record<Phase, number> = {
   start: 0,
   planning: 0,
@@ -94,27 +93,9 @@ const STAGE_OF: Record<Phase, number> = {
   quiz: 3,
 };
 
-/** What the class choice changes, shown beside it. */
-const CLASS_NOTE: Record<BandId, string> = {
-  primary: "Short steps, easy words and a slower voice",
-  middle: "Everyday examples, with new words explained",
-  senior: "Exact terms, formulas and an exam-style question",
-};
-
 type Doubt = { q: string; a: string };
 
-/** Common follow-ups, one tap away. */
-const QUICK_DOUBTS = ["Explain it in easier words", "Give me an example", "Why does this happen?"];
-
 type Quiz = { questions: CheckQuestion[]; at: number; picks: number[] };
-
-/** Said aloud after a wrong answer, in the lesson language. */
-const TRY_AGAIN: Record<LangCode, string> = {
-  "hi-IN": "कोई बात नहीं। बोर्ड को एक बार फिर देखते हैं।",
-  "te-IN": "పర్వాలేదు. బోర్డును మరోసారి చూద్దాం.",
-  "ta-IN": "பரவாயில்லை. பலகையை மீண்டும் ஒருமுறை பார்ப்போம்.",
-  "en-IN": "That's okay. Let's look at the board once more.",
-};
 
 type DrawResponse =
   | { ok: true; fallback: false; svg: string; wide?: string; steps: { step: number; caption: string; fix: boolean }[] }
@@ -183,6 +164,13 @@ function clearSavedLesson() {
   }
 }
 
+/** A failure the student can be told about in their own language. */
+class ShownError extends Error {
+  constructor(readonly key: ErrorKey) {
+    super(key);
+  }
+}
+
 async function postJson<T>(url: string, body: unknown): Promise<T> {
   let res: Response;
   try {
@@ -192,7 +180,7 @@ async function postJson<T>(url: string, body: unknown): Promise<T> {
       body: JSON.stringify(body),
     });
   } catch {
-    throw new Error("Could not reach the server. Check your connection and try again.");
+    throw new ShownError("network");
   }
   let data: unknown = null;
   try {
@@ -201,17 +189,13 @@ async function postJson<T>(url: string, body: unknown): Promise<T> {
     // Not JSON: keep the friendly default below.
   }
   if (!res.ok) {
-    const message =
-      data && typeof data === "object" && "error" in data
-        ? (data as { error?: { message?: string } }).error?.message
-        : undefined;
-    throw new Error(message || "The teacher could not answer. Please try again.");
+    throw new ShownError(errorKeyFor((data as { error?: { code?: string } } | null)?.error?.code));
   }
   return data as T;
 }
 
-function messageOf(err: unknown): string {
-  return err instanceof Error && err.message ? err.message : "Something went wrong. Please try again.";
+function keyOf(err: unknown, otherwise: ErrorKey = "generic"): ErrorKey {
+  return err instanceof ShownError ? err.key : otherwise;
 }
 
 function CheckIcon() {
@@ -312,6 +296,7 @@ export default function LessonApp() {
   const quizReadyRef = useRef<Promise<{ questions: CheckQuestion[] } | null> | null>(null);
   const threadEndRef = useRef<HTMLLIElement>(null);
   const [lang, setLang] = useState<LangCode>("hi-IN");
+  const t = STRINGS[lang];
   const [topic, setTopic] = useState("");
   const [phase, setPhase] = useState<Phase>("start");
   const [plan, setPlan] = useState<LessonPlan | null>(null);
@@ -325,7 +310,7 @@ export default function LessonApp() {
   const [step, setStep] = useState(1);
   const [outcome, setOutcome] = useState<"correct" | "wrong" | null>(null);
   const [recap, setRecap] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<ErrorKey | null>(null);
   const [lit, setLit] = useState<Record<ProductKey, boolean>>({ ...EMPTY_LIT });
   const [consent, setConsent] = useState(false);
   const [consentWarn, setConsentWarn] = useState(false);
@@ -346,7 +331,7 @@ export default function LessonApp() {
   const [docTruncated, setDocTruncated] = useState(false);
   const [docReading, setDocReading] = useState(false);
   const [docElapsed, setDocElapsed] = useState(0);
-  const [docError, setDocError] = useState<string | null>(null);
+  const [docError, setDocError] = useState<ErrorKey | null>(null);
 
   const topicRef = useRef<HTMLTextAreaElement>(null);
   const answerRef = useRef<HTMLTextAreaElement>(null);
@@ -745,7 +730,7 @@ export default function LessonApp() {
   else if (phase === "quiz") spokenLine = (quizPick === undefined ? questionAloud(quizNow, classLevel) : quizNow?.why) ?? "";
   else if (phase === "collect" || phase === "notice") spokenLine = teacherLine ?? "";
   else if (phase === "check") spokenLine = questionAloud(plan?.check, classLevel);
-  else if (phase === "done" && outcome === "wrong") spokenLine = TRY_AGAIN[lang];
+  else if (phase === "done" && outcome === "wrong") spokenLine = t.tryAgainAloud;
   else if (phase === "done") spokenLine = (whySaid ? recap : plan?.check.why) ?? "";
 
   useEffect(() => {
@@ -834,9 +819,18 @@ export default function LessonApp() {
     setMyClass(next.classLevel);
     setLang(next.lang);
     setMySubject(next.subject);
+    // An idea picked from a note changes language with everything else.
+    const picked = examplesFor(myClass, mySubject).find((e) => e.text[lang] === topic);
+    if (picked) setTopic(picked.text[next.lang]);
     setNotesPage(0);
     savePref(STUDENT_KEY, next);
   }
+
+  // Screen readers and the browser tab follow the chosen language too.
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    document.title = t.app;
+  }, [lang, t]);
 
   function handleListen(on: boolean) {
     setListening(on);
@@ -919,11 +913,11 @@ export default function LessonApp() {
     if (!file) return;
 
     if (file.size === 0) {
-      setDocError("That file is empty. Pick a PDF or photo, or paste the text above.");
+      setDocError("fileEmpty");
       return;
     }
     if (file.size > DOC_MAX_BYTES) {
-      setDocError("That file is over 10 MB. Pick a smaller page or paste the text above.");
+      setDocError("fileBig");
       return;
     }
 
@@ -952,14 +946,11 @@ export default function LessonApp() {
       const startRes = await fetch("/api/document", { method: "POST", body: form });
       const startData = (await startRes.json().catch(() => null)) as {
         jobId?: string;
-        error?: { message?: string };
+        error?: { code?: string };
       } | null;
       if (docRunRef.current !== myDocRun) return;
       if (!startRes.ok || !startData?.jobId) {
-        throw new Error(
-          startData?.error?.message ||
-            "Could not upload this page. You can paste the text in the box above instead.",
-        );
+        throw new ShownError(errorKeyFor(startData?.error?.code, "pageFailed"));
       }
 
       const jobId = startData.jobId;
@@ -968,7 +959,7 @@ export default function LessonApp() {
         if (Date.now() - startedAt >= DOC_POLL_TIMEOUT_MS) {
           stopDocPolling();
           setDocReading(false);
-          setDocError("Reading took too long. You can paste the page text in the box above instead.");
+          setDocError("pageSlow");
           return;
         }
 
@@ -979,16 +970,12 @@ export default function LessonApp() {
             text?: string;
             pageCount?: number;
             truncated?: boolean;
-            message?: string;
-            error?: { message?: string };
+            error?: { code?: string };
           } | null;
           if (docRunRef.current !== myDocRun) return;
 
           if (!statusRes.ok) {
-            throw new Error(
-              statusData?.error?.message ||
-                "Could not read this page. You can paste the text in the box above instead.",
-            );
+            throw new ShownError(errorKeyFor(statusData?.error?.code, "pageFailed"));
           }
 
           if (statusData?.status === "completed" && typeof statusData.text === "string") {
@@ -1004,10 +991,7 @@ export default function LessonApp() {
           if (statusData?.status === "failed") {
             stopDocPolling();
             setDocReading(false);
-            setDocError(
-              statusData.message ||
-                "Could not read this page. Try a clearer photo or paste the text above.",
-            );
+            setDocError("pageFailed");
             return;
           }
 
@@ -1016,7 +1000,7 @@ export default function LessonApp() {
           if (docRunRef.current !== myDocRun) return;
           stopDocPolling();
           setDocReading(false);
-          setDocError(messageOf(err));
+          setDocError(keyOf(err, "pageFailed"));
         }
       };
 
@@ -1025,7 +1009,7 @@ export default function LessonApp() {
       if (docRunRef.current !== myDocRun) return;
       stopDocPolling();
       setDocReading(false);
-      setDocError(messageOf(err));
+      setDocError(keyOf(err, "pageFailed"));
     }
   }
 
@@ -1037,13 +1021,13 @@ export default function LessonApp() {
   /** `level` teaches this topic at another class, without changing the student's own class. */
   async function startLesson(level: number | null) {
     if (docReading) {
-      setError("Wait for the page to finish reading, or click Cancel.");
+      setError("pageBusy");
       return;
     }
     const text = topic.trim();
     const page = (pageText ?? "").trim();
     if (text.length < 2 && page.length < 2) {
-      setError("Type a topic, speak a doubt, or upload a textbook page first.");
+      setError("needTopic");
       topicRef.current?.focus();
       return;
     }
@@ -1085,7 +1069,7 @@ export default function LessonApp() {
       setPhase(res.plan.school_topic ? "collect" : "notice");
     } catch (err) {
       if (runId.current !== myRun) return;
-      setError(messageOf(err));
+      setError(keyOf(err));
       setPhase("start");
     }
   }
@@ -1120,7 +1104,7 @@ export default function LessonApp() {
       setPhase("board");
     } catch (err) {
       if (runId.current !== myRun) return;
-      setError(messageOf(err));
+      setError(keyOf(err));
       setPhase("drawFailed");
     }
   }
@@ -1130,7 +1114,7 @@ export default function LessonApp() {
     if (!plan) return;
     const text = answer.trim();
     if (!text) {
-      setError("Write your answer first. A guess is fine too.");
+      setError("needAnswer");
       return;
     }
     const myRun = runId.current;
@@ -1197,7 +1181,7 @@ export default function LessonApp() {
       await runDraw(safe, null, allAnswers);
     } catch (err) {
       if (runId.current !== myRun) return;
-      setError(messageOf(err));
+      setError(keyOf(err));
       setAnswer(text);
       setPhase("collect");
     }
@@ -1210,7 +1194,7 @@ export default function LessonApp() {
       ? [...answersSoFar, typed]
       : answersSoFar.length
         ? answersSoFar
-        : ["I am not sure yet, please teach me."];
+        : [t.dontKnowSaid];
     setAnswersSoFar(spoken);
     setAnswer("");
     setVerdict("unclear");
@@ -1237,7 +1221,7 @@ export default function LessonApp() {
     const q = text.trim();
     if (!plan || asking) return;
     if (!q) {
-      setError("Write your question first.");
+      setError("needQuestion");
       return;
     }
     const myRun = runId.current;
@@ -1262,7 +1246,7 @@ export default function LessonApp() {
       setDoubts((all) => [...all, { q, a: res.reply }]);
       setDoubt("");
     } catch (err) {
-      if (runId.current === myRun) setError(messageOf(err));
+      if (runId.current === myRun) setError(keyOf(err));
     } finally {
       if (runId.current === myRun) setAsking(false);
     }
@@ -1287,7 +1271,7 @@ export default function LessonApp() {
       setQuiz({ questions: res.questions, at: 0, picks: [] });
       setPhase("quiz");
     } catch (err) {
-      if (runId.current === myRun) setError(messageOf(err));
+      if (runId.current === myRun) setError(keyOf(err));
     } finally {
       if (runId.current === myRun) setQuizLoading(false);
     }
@@ -1378,7 +1362,7 @@ export default function LessonApp() {
 
   const errorLine = error && (
     <p className={styles.error} role="alert">
-      {error}
+      {t.errors[error]}
     </p>
   );
 
@@ -1395,8 +1379,8 @@ export default function LessonApp() {
         onChange={(e) => handleConsentChange(e.target.checked)}
       />
       <span>
-        {consentWarn && <strong>Tick this box, then tap the microphone again. </strong>}
-        {consentWarn ? "For a student under 18: my parent or guardian knows and agrees to voice recording." : "Voice recording allowed"}
+        {consentWarn && <strong>{t.consentFirst} </strong>}
+        {consentWarn ? t.consentLong : t.consentShort}
       </span>
     </label>
   );
@@ -1405,6 +1389,15 @@ export default function LessonApp() {
 
   // The voice has finished this step, so the next button asks for a tap.
   const stepHeard = phase === "board" && !askOpen && voiceOn && (audioState === "ended" || audioState === "fallback");
+
+  const replayButton = (
+    <div className={styles.trayGroup}>
+      <button type="button" className={`${styles.btnGhost} ${styles.btnReplay}`} onClick={handleReplay}>
+        <ReplayIcon />
+        <span>{t.replay}</span>
+      </button>
+    </div>
+  );
 
   let surface: ReactNode;
   let tray: ReactNode = null;
@@ -1426,12 +1419,12 @@ export default function LessonApp() {
     surface = (
       <div className={styles.ask}>
         <fieldset className={styles.subjects}>
-          <legend className={styles.srOnly}>Subject</legend>
+          <legend className={styles.srOnly}>{t.subjectWord}</legend>
           {[null, ...subjectsForClass(myClass)].map((id) => (
             <label key={id ?? "any"} className={styles.subject}>
               <input type="radio" name="subject" value={id ?? "any"} checked={mySubject === id} onChange={() => changeStudent({ subject: id })} />
               <span>
-                {id ? SUBJECTS[id].label : "Any subject"}
+                {id ? t.subjects[id] : t.anySubject}
                 {mySubject === id && (
                   <svg viewBox="0 0 120 44" preserveAspectRatio="none" aria-hidden="true" focusable="false">
                     <path d="M 26 8 C 52 1 98 2 113 14 C 124 28 96 41 58 41 C 22 42 0 33 4 20 C 8 9 34 3 72 5" pathLength="1" />
@@ -1442,31 +1435,31 @@ export default function LessonApp() {
           ))}
         </fieldset>
 
+        <label className={styles.askTitle} htmlFor="topic-input">
+          {t.askTitle}
+          <svg className={styles.askLine} viewBox="0 0 420 16" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+            <path d="M3 10 C 70 3, 150 12, 224 7 S 360 4, 417 9" pathLength="1" />
+          </svg>
+        </label>
+        <textarea
+          id="topic-input"
+          name="topic"
+          ref={topicRef}
+          className={styles.topicInput}
+          rows={2}
+          maxLength={3000}
+          value={topic}
+          onChange={(e) => {
+            setTopic(e.target.value);
+            if (error === "needTopic") {
+              setError(null);
+            }
+          }}
+          placeholder={mySubject ? t.askHereIn(t.subjects[mySubject]) : t.askHere}
+        />
+        {errorLine}
         <div className={styles.askBody}>
         <div className={styles.askMain}>
-          <label className={styles.askTitle} htmlFor="topic-input">
-            What do you want to understand?
-            <svg className={styles.askLine} viewBox="0 0 420 16" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-              <path d="M3 10 C 70 3, 150 12, 224 7 S 360 4, 417 9" pathLength="1" />
-            </svg>
-          </label>
-          <textarea
-            id="topic-input"
-            name="topic"
-            ref={topicRef}
-            className={styles.topicInput}
-            rows={2}
-            maxLength={3000}
-            value={topic}
-            onChange={(e) => {
-              setTopic(e.target.value);
-              if (error === "Type a topic, speak a doubt, or upload a textbook page first.") {
-                setError(null);
-              }
-            }}
-            placeholder={mySubject ? `Write your ${SUBJECTS[mySubject].label} doubt here` : "Write your doubt here"}
-          />
-          {errorLine}
           {!topic.trim() && pageText === null && !docReading && (
             <div className={styles.noteArea}>
               <div key={`${notesView}-${notesPage}-${lang}-${myClass}-${mySubject}`} className={styles.examples}>
@@ -1487,7 +1480,7 @@ export default function LessonApp() {
                   : pageOf(lessons).map((l) => (
                       <StickyNote
                         key={`${l.plan.topic}-${l.classLevel}-${l.lang}`}
-                        tag={`Class ${l.classLevel}${l.plan.subject ? ` ${SUBJECTS[l.plan.subject].label}` : ""}${l.score ? `, quiz ${l.score.right} of ${l.score.total}` : ""}`}
+                        tag={`${t.classWord} ${l.classLevel}${l.plan.subject ? `, ${t.subjects[l.plan.subject]}` : ""}${l.score ? `, ${t.quizScore(l.score.right, l.score.total)}` : ""}`}
                         text={l.plan.topic}
                         lang={l.lang}
                         onPick={() => openLesson(l)}
@@ -1497,7 +1490,7 @@ export default function LessonApp() {
               <div className={styles.noteLinks}>
                 {noteCount > EXAMPLES_SHOWN && (
                   <button type="button" className={styles.btnText} onClick={() => setNotesPage((n) => n + 1)}>
-                    {notesView === "ideas" ? "More ideas" : "More lessons"}
+                    {notesView === "ideas" ? t.moreIdeas : t.moreLessons}
                   </button>
                 )}
                 {lessons.length > 0 && (
@@ -1509,12 +1502,12 @@ export default function LessonApp() {
                       setNotesPage(0);
                     }}
                   >
-                    {notesView === "ideas" ? `My past lessons (${lessons.length})` : "Back to ideas"}
+                    {notesView === "ideas" ? t.pastLessons(lessons.length) : t.backToIdeas}
                   </button>
                 )}
                 {notesView === "lessons" && (
                   <button type="button" className={styles.btnText} onClick={forgetLessons}>
-                    Remove my lessons
+                    {t.removeLessons}
                   </button>
                 )}
               </div>
@@ -1522,17 +1515,17 @@ export default function LessonApp() {
           )}
           {docError && (
             <p className={styles.error} role="alert">
-              {docError}
+              {t.errors[docError]}
             </p>
           )}
           {pageText !== null && (
             <div className={styles.docPreview}>
               <div className={styles.docPreviewHead}>
                 <label htmlFor="page-text" className={styles.label}>
-                  Text from your page{docPageCount > 1 ? ` (${docPageCount} pages)` : ""}
+                  {t.pageLabel}{docPageCount > 1 ? ` (${t.pages(docPageCount)})` : ""}
                 </label>
                 <button type="button" className={styles.btnText} onClick={removePageText}>
-                  Remove page
+                  {t.removePage}
                 </button>
               </div>
               <textarea
@@ -1546,12 +1539,12 @@ export default function LessonApp() {
               />
               {docTruncated && (
                 <p className={styles.hint}>
-                  Only the first {pageText.length} characters were kept to fit one lesson.
+                  {t.pageCut(pageText.length)}
                 </p>
               )}
               {tooLong && (
                 <p className={styles.hint}>
-                  Your topic and page together exceed {COMBINED_INPUT_MAX} characters, so the end will be trimmed.
+                  {t.tooLong(COMBINED_INPUT_MAX)}
                 </p>
               )}
             </div>
@@ -1561,9 +1554,6 @@ export default function LessonApp() {
         <div className={styles.askSketch}>
           <div className={styles.askDrawing}>
             <HeroSketch lang={lang} subject={mySubject} />
-          </div>
-          <div className={styles.askTeacher} data-stays>
-            <Teacher mood={listening ? "listening" : "idle"} />
           </div>
         </div>
         </div>
@@ -1577,7 +1567,6 @@ export default function LessonApp() {
             lang={lang}
             consent={consent}
             onRequireConsent={requireConsent}
-            idleLabel="Speak"
             onTranscript={(text) => appendTranscript("topic", text)}
             onListen={handleListen}
             onSaarasUsed={() => light("saaras")}
@@ -1589,7 +1578,7 @@ export default function LessonApp() {
             ref={fileInputRef}
             type="file"
             accept="application/pdf,image/jpeg,image/png,image/tiff,image/webp"
-            aria-label="Textbook page"
+            aria-label={t.textbookPage}
             hidden
             onChange={handleFileChange}
           />
@@ -1600,32 +1589,31 @@ export default function LessonApp() {
             onClick={() => fileInputRef.current?.click()}
           >
             <PageIcon />
-            {docReading ? `Reading page, ${docElapsed} s` : pageText !== null ? "Replace page" : "Upload textbook page"}
+            {docReading ? t.readingPage(docElapsed) : pageText !== null ? t.replacePage : t.upload}
           </button>
           {docReading ? (
             <button type="button" className={styles.btnGhost} onClick={cancelDocRead}>
-              Cancel
+              {t.cancel}
             </button>
           ) : (
-            <span className={styles.trayHint}>PDF or photo, up to 10 MB</span>
+            <span className={styles.trayHint}>{t.uploadHint}</span>
           )}
         </div>
-        <TrayPens />
         <button type="submit" className={styles.btnPrimary}>
-          Start lesson
+          {t.start}
         </button>
       </>
     );
   } else if (phase === "planning") {
     surface = (
-      <Writing title="Planning your lesson" note="The teacher will first ask what you already know." />
+      <Writing title={t.planning} note={t.planningNote} />
     );
   } else if (phase === "drawFailed") {
     surface = (
       <div className={styles.written}>
-        <p className={styles.writtenMain}>The drawing did not load.</p>
+        <p className={styles.writtenMain}>{t.drawFailed}</p>
         {errorLine}
-        <p className={styles.hint}>Your answer is saved. Ask the teacher to draw it again.</p>
+        <p className={styles.hint}>{t.drawFailedNote}</p>
       </div>
     );
     tray = (
@@ -1634,7 +1622,7 @@ export default function LessonApp() {
         className={`${styles.btnPrimary} ${styles.trayEnd}`}
         onClick={() => runDraw(verdict ?? "unclear", misconceptionId, answersSoFar)}
       >
-        Draw again
+        {t.drawAgain}
       </button>
     );
   } else if (drawing && (phase === "board" || phase === "check" || phase === "done" || phase === "quiz")) {
@@ -1643,13 +1631,8 @@ export default function LessonApp() {
     tray =
       phase === "board" ? (
         <>
-          <div className={styles.trayGroup}>
-            <button type="button" className={`${styles.btnGhost} ${styles.btnReplay}`} onClick={handleReplay}>
-              <ReplayIcon />
-              <span>Replay</span>
-            </button>
-          </div>
-          <ol className={styles.steps} aria-label="Steps">
+          {replayButton}
+          <ol className={styles.steps} aria-label={t.steps}>
             {Array.from({ length: totalSteps }, (_, i) => i + 1).map((n) => {
               const isFix = drawing.kind === "svg" && drawing.steps[n - 1]?.fix;
               const classes = [styles.step];
@@ -1662,7 +1645,7 @@ export default function LessonApp() {
                     type="button"
                     className={classes.join(" ")}
                     aria-current={n === step ? "step" : undefined}
-                    aria-label={`Step ${n} of ${totalSteps}${isFix ? ", the idea to fix" : ""}`}
+                    aria-label={`${t.stepOf(n, totalSteps)}${isFix ? `, ${t.stepFix}` : ""}`}
                     onClick={() => setStep(n)}
                   >
                     {n}
@@ -1673,21 +1656,23 @@ export default function LessonApp() {
           </ol>
           <div className={styles.trayGroup}>
             <button type="button" className={styles.btnGhost} onClick={prevStep} disabled={step <= 1}>
-              Back
+              {t.back}
             </button>
             <button type="button" className={`${styles.btnPrimary} ${styles.btnNext} ${stepHeard ? styles.btnReady : ""}`} onClick={nextStep}>
-              {step < totalSteps ? "Next" : "Check question"}
+              {step < totalSteps ? t.next : t.toCheck}
               <NextIcon />
             </button>
           </div>
         </>
-      ) : null;
+      ) : (
+        replayButton
+      );
   } else if (plan && (phase === "judging" || phase === "drawing")) {
     surface = (
       <Writing
         topic={plan.topic}
-        title={phase === "judging" ? "Reading your answer" : "Drawing it for you"}
-        note={phase === "drawing" ? "This can take up to a minute." : undefined}
+        title={phase === "judging" ? t.reading : t.drawingIt}
+        note={phase === "drawing" ? t.drawingNote : undefined}
       />
     );
   } else {
@@ -1700,15 +1685,19 @@ export default function LessonApp() {
         </p>
       </div>
     );
+    tray = replayButton;
     if (phase === "notice") {
       tray = (
+        <>
+        {replayButton}
         <button
           type="button"
           className={`${styles.btnPrimary} ${styles.trayEnd}`}
           onClick={() => resetLesson(true)}
         >
-          Change topic
+          {t.changeTopic}
         </button>
+        </>
       );
     }
   }
@@ -1720,9 +1709,9 @@ export default function LessonApp() {
     panel = (
       <form className={styles.form} onSubmit={sendAnswer}>
         <label className={styles.panelTitle} htmlFor="answer-input">
-          Your answer
+          {t.yourAnswer}
         </label>
-        <p className={styles.hint}>A guess is fine. It helps the teacher see how you think.</p>
+        <p className={styles.hint}>{t.guessFine}</p>
         <textarea
           id="answer-input"
           name="answer"
@@ -1733,24 +1722,23 @@ export default function LessonApp() {
           value={answer}
           onChange={(e) => {
             setAnswer(e.target.value);
-            if (error === "Write your answer first. A guess is fine too.") {
+            if (error === "needAnswer") {
               setError(null);
             }
           }}
-          placeholder="Write what you think"
+          placeholder={t.writeThink}
         />
         {errorLine}
         {consentLine}
         <div className={styles.actions}>
           <button type="submit" className={styles.btnPrimary}>
-            Send answer
+            {t.sendAnswer}
           </button>
           <MicButton
             lang={lang}
             consent={consent}
             onRequireConsent={requireConsent}
             keyterms={keyterms}
-            idleLabel="Speak"
             onTranscript={(text) => appendTranscript("answer", text)}
             onListen={handleListen}
             onSaarasUsed={() => light("saaras")}
@@ -1758,14 +1746,14 @@ export default function LessonApp() {
           />
         </div>
         <button type="button" className={styles.btnText} onClick={skipToTeach}>
-          I don&apos;t know, just teach me
+          {t.dontKnow}
         </button>
       </form>
     );
   } else if (phase === "judging" || phase === "drawing" || phase === "drawFailed") {
     panel = (
       <>
-        <h2 className={styles.panelTitle}>You said</h2>
+        <h2 className={styles.panelTitle}>{t.youSaid}</h2>
         <p className={styles.quote}>{lastAnswer}</p>
       </>
     );
@@ -1773,27 +1761,27 @@ export default function LessonApp() {
     panel =
       verdict === "misconception" ? (
         <>
-          <h2 className={`${styles.panelTitle} ${styles.textRed}`}>Let&apos;s fix one idea</h2>
-          <p>Watch for the red step on the board.</p>
+          <h2 className={`${styles.panelTitle} ${styles.textRed}`}>{t.fixTitle}</h2>
+          <p>{t.fixNote}</p>
           <div>
-            <p className={styles.label}>You said</p>
+            <p className={styles.label}>{t.youSaid}</p>
             <p className={`${styles.quote} ${styles.quoteFix}`}>{lastAnswer}</p>
           </div>
         </>
       ) : verdict === "correct" ? (
         <>
-          <h2 className={`${styles.panelTitle} ${styles.textGreen}`}>You got the idea!</h2>
-          <p>Let&apos;s draw it on the board to be sure.</p>
+          <h2 className={`${styles.panelTitle} ${styles.textGreen}`}>{t.gotIt}</h2>
+          <p>{t.gotItNote}</p>
         </>
       ) : verdict === "partial" ? (
         <>
-          <h2 className={styles.panelTitle}>Good start</h2>
-          <p>Let&apos;s add the missing idea.</p>
+          <h2 className={styles.panelTitle}>{t.goodStart}</h2>
+          <p>{t.goodStartNote}</p>
         </>
       ) : (
         <>
-          <h2 className={styles.panelTitle}>Let&apos;s look at this together</h2>
-          <p>Go through each step at your own speed. One question comes at the end.</p>
+          <h2 className={styles.panelTitle}>{t.together}</h2>
+          <p>{t.togetherNote}</p>
         </>
       );
   } else if (phase === "check" && plan) {
@@ -1809,7 +1797,7 @@ export default function LessonApp() {
                 disabled={wrongPicks.includes(i)}
                 onClick={() => chooseOption(i)}
               >
-                <span className={styles.optionLetter}>{String.fromCharCode(65 + i)}</span>
+                <span className={styles.optionLetter}>{t.letters[i]}</span>
                 <span>{opt}</span>
               </button>
             </li>
@@ -1825,55 +1813,55 @@ export default function LessonApp() {
             <svg className={styles.tick} viewBox="0 0 44 40" aria-hidden="true" focusable="false">
               <path d="M5 22 C10 25 14 30 16 35 C22 21 30 11 40 5" pathLength="1" />
             </svg>
-            Yes, that&apos;s right!
+            {t.right}
           </h2>
           <p>{plan.check.why}</p>
           <div className={styles.recap}>
-            <h3 className={styles.label}>Remember this</h3>
+            <h3 className={styles.label}>{t.remember}</h3>
             <p className={styles.recapText} aria-live="polite">
-              {recap ?? "Writing a quick recap..."}
+              {recap ?? t.recapWait}
             </p>
           </div>
           <div className={styles.actions}>
             <button type="button" className={styles.btnPrimary} onClick={startQuiz} disabled={quizLoading}>
-              {quizLoading ? "Writing your questions" : "Practise with a quiz"}
+              {quizLoading ? t.writingQuiz : t.practise}
             </button>
             <button type="button" className={styles.btnGhost} onClick={() => setAskOpen(true)}>
-              Ask a question
+              {t.askQuestion}
             </button>
           </div>
           {errorLine}
           <div className={styles.again}>
             {classLevel > 1 && (
               <button type="button" className={styles.btnText} onClick={() => startLesson(Math.max(1, classLevel - 3))}>
-                Teach it simpler
+                {t.simpler}
               </button>
             )}
             {classLevel < 12 && (
               <button type="button" className={styles.btnText} onClick={() => startLesson(Math.min(12, classLevel + 3))}>
-                Go deeper
+                {t.deeper}
               </button>
             )}
             <button type="button" className={styles.btnText} onClick={() => window.print()}>
-              Print or save my notes
+              {t.print}
             </button>
             <button type="button" className={styles.btnText} onClick={() => resetLesson(false)}>
-              Try another topic
+              {t.another}
             </button>
           </div>
         </>
       ) : (
         <>
           <h2 className={`${styles.result} ${styles.textRed}`} role="status">
-            Not quite.
+            {t.notQuite}
           </h2>
-          <p>Look at the board once more, then try the question again.</p>
+          <p>{t.notQuiteNote}</p>
           <div className={styles.actions}>
             <button type="button" className={styles.btnPrimary} onClick={reviewBoard}>
-              Look at the board again
+              {t.lookAgain}
             </button>
             <button type="button" className={styles.btnGhost} onClick={goCheck}>
-              Try the question again
+              {t.tryAgain}
             </button>
           </div>
         </>
@@ -1885,7 +1873,7 @@ export default function LessonApp() {
     const score = quiz.picks.filter((pick, i) => pick === quiz.questions[i].correct_index).length;
     panel = quizNow ? (
       <>
-        <ol className={styles.quizDots} aria-label={`Question ${quiz.at + 1} of ${total}`}>
+        <ol className={styles.quizDots} aria-label={t.questionOf(quiz.at + 1, total)}>
           {quiz.questions.map((q, i) => (
             <li
               key={q.question}
@@ -1915,11 +1903,11 @@ export default function LessonApp() {
                   disabled={answered}
                   onClick={() => pickQuiz(i)}
                 >
-                  <span className={styles.optionLetter}>{String.fromCharCode(65 + i)}</span>
+                  <span className={styles.optionLetter}>{t.letters[i]}</span>
                   <span>
                     {opt}
-                    {right && <span className={styles.srOnly}> (right answer)</span>}
-                    {wrong && <span className={styles.srOnly}> (your answer, not right)</span>}
+                    {right && <span className={styles.srOnly}> ({t.rightAnswer})</span>}
+                    {wrong && <span className={styles.srOnly}> ({t.yourWrongAnswer})</span>}
                   </span>
                 </button>
               </li>
@@ -1928,13 +1916,13 @@ export default function LessonApp() {
         </ol>
         {quizPick !== undefined && (
           <div className={quizPick === quizNow.correct_index ? `${styles.verdict} ${styles.verdictRight}` : styles.verdict} role="status">
-            <p className={styles.label}>{quizPick === quizNow.correct_index ? "That's right" : "Not this time"}</p>
+            <p className={styles.label}>{quizPick === quizNow.correct_index ? t.thatsRight : t.notThisTime}</p>
             <p>{quizNow.why}</p>
           </div>
         )}
         {quizPick !== undefined && (
           <button type="button" className={`${styles.btnPrimary} ${styles.quizNext}`} onClick={nextQuiz} autoFocus>
-            {quiz.at + 1 < total ? "Next question" : "See my score"}
+            {quiz.at + 1 < total ? t.nextQuestion : t.seeScore}
           </button>
         )}
       </>
@@ -1942,14 +1930,14 @@ export default function LessonApp() {
       <>
         <ScoreStars score={score} total={total} />
         <h2 className={`${styles.result} ${score === total ? styles.textGreen : ""}`} role="status">
-          You got {score} out of {total}
+          {t.score(score, total)}
         </h2>
         <p>
           {score === total
-            ? "You know this topic well. Try it one level deeper, or pick a new doubt."
+            ? t.scoreAll
             : score > 0
-              ? "Good work. Read the ones you missed, then try new questions."
-              : "This one needs another look. Go through the drawing again, then try new questions."}
+              ? t.scoreSome
+              : t.scoreNone}
         </p>
         {score < total && (
           <ul className={styles.missed}>
@@ -1966,20 +1954,20 @@ export default function LessonApp() {
         {errorLine}
         <div className={styles.actions}>
           <button type="button" className={styles.btnPrimary} onClick={startQuiz} disabled={quizLoading}>
-            {quizLoading ? "Writing your questions" : "Try new questions"}
+            {quizLoading ? t.writingQuiz : t.newQuestions}
           </button>
           <button type="button" className={styles.btnGhost} onClick={reviewBoard}>
-            See the drawing again
+            {t.seeDrawing}
           </button>
         </div>
         <div className={styles.again}>
           {classLevel < 12 && (
             <button type="button" className={styles.btnText} onClick={() => startLesson(Math.min(12, classLevel + 3))}>
-              Go deeper
+              {t.deeper}
             </button>
           )}
           <button type="button" className={styles.btnText} onClick={() => resetLesson(false)}>
-            Try another topic
+            {t.another}
           </button>
         </div>
       </>
@@ -1991,7 +1979,7 @@ export default function LessonApp() {
     panel = (
       <form className={styles.form} onSubmit={submitDoubt}>
         <label className={styles.panelTitle} htmlFor="doubt-input">
-          Ask the teacher
+          {t.askTeacher}
         </label>
         {(doubts.length > 0 || asking) && (
           <ol className={styles.thread} aria-live="polite">
@@ -2003,11 +1991,11 @@ export default function LessonApp() {
                 </p>
               </li>
             ))}
-            {asking && <li className={styles.hint}>The teacher is thinking...</li>}
+            {asking && <li className={styles.hint}>{t.thinking}</li>}
           </ol>
         )}
         <div className={styles.quick}>
-          {QUICK_DOUBTS.map((q) => (
+          {t.quick.map((q) => (
             <button key={q} type="button" className={styles.quickItem} disabled={asking} onClick={() => void sendDoubt(q)}>
               {q}
             </button>
@@ -2027,21 +2015,20 @@ export default function LessonApp() {
               e.currentTarget.form?.requestSubmit();
             }
           }}
-          placeholder={doubts.length ? "Ask one more thing" : "What is not clear?"}
+          placeholder={doubts.length ? t.askMore : t.notClear}
           autoFocus
         />
         {errorLine}
         {consentLine}
         <div className={styles.actions}>
           <button type="submit" className={styles.btnPrimary} disabled={asking}>
-            {asking ? "Thinking" : "Ask"}
+            {asking ? t.thinkingShort : t.ask}
           </button>
           <MicButton
             lang={lang}
             consent={consent}
             onRequireConsent={requireConsent}
             keyterms={keyterms}
-            idleLabel="Speak"
             onTranscript={(text) => appendTranscript("doubt", text)}
             onListen={handleListen}
             onSaarasUsed={() => light("saaras")}
@@ -2056,7 +2043,7 @@ export default function LessonApp() {
             setError(null);
           }}
         >
-          {phase === "board" ? "Back to the drawing" : "Close"}
+          {phase === "board" ? t.backToDrawing : t.close}
         </button>
       </form>
     );
@@ -2066,7 +2053,7 @@ export default function LessonApp() {
         {panel}
         <div className={styles.actions}>
           <button type="button" className={styles.btnGhost} onClick={() => setAskOpen(true)}>
-            Ask about this step
+            {t.askStep}
           </button>
         </div>
       </>
@@ -2086,16 +2073,18 @@ export default function LessonApp() {
   }
 
   const canSpeak = voiceOn && !listening && ((phase === "board" && !askOpen) || spokenLine !== "");
-  const voiceNote = !canSpeak
+  const voiceNote = phase === "start"
+    ? ""
+    : !canSpeak
     ? ""
     : audioState === "loading" && mood !== "happy"
-      ? "Getting ready to speak"
+      ? t.gettingReady
       : audioState === "blocked"
-        ? "Tap me to hear this"
+        ? t.tapToHear
         : audioState === "fallback"
-          ? "My voice is not working. Please read along."
+          ? t.voiceDown
           : audioState === "ended"
-            ? "Tap me to hear it again"
+            ? t.tapAgain
             : "";
 
   // Each new name rubs the board clean first.
@@ -2117,12 +2106,11 @@ export default function LessonApp() {
           classLevel={classLevel}
           lang={lang}
           subject={sheetSubject}
-          note={CLASS_NOTE[bandForClass(classLevel).id]}
           onChange={phase === "start" ? changeStudent : undefined}
         />
         <WipeBoard name={boardName}>{surface}</WipeBoard>
       </div>
-      <div className={tray ? styles.tray : `${styles.tray} ${styles.trayEmpty}`}>{tray ?? <TrayPens />}</div>
+      <div className={tray ? styles.tray : `${styles.tray} ${styles.trayEmpty}`}><TrayPens />{tray}</div>
     </>
   );
 
@@ -2134,7 +2122,7 @@ export default function LessonApp() {
         if (hit && !hit.hasAttribute("data-own-sound")) playSound("tap");
       }}
     >
-      <Classroom branch={phase === "start"} />
+      <Classroom lang={lang} />
       <header className={styles.topbar}>
         <h1 className={styles.brand}>
           <svg className={styles.logo} viewBox="0 0 48 48" aria-hidden="true" focusable="false">
@@ -2143,11 +2131,21 @@ export default function LessonApp() {
             <rect x="7" y="38" width="34" height="6" rx="2.5" fill="#7f8f99" />
             <rect x="27" y="36.5" width="9" height="4" rx="1.5" fill="var(--red)" />
           </svg>
-          Whiteboard Teacher
+          <span>{t.app}</span>
         </h1>
-        {phase !== "start" && phase !== "notice" && (
-          <ol className={styles.stages} aria-label="Lesson progress">
-            {STAGES.map((label, i) => (
+        {phase === "start" ? (
+          <fieldset className={styles.langs}>
+            <legend className={styles.srOnly}>{t.teachIn}</legend>
+            {LANGS.map((l) => (
+              <label key={l.code} className={styles.lang}>
+                <input type="radio" name="lang" value={l.code} checked={lang === l.code} onChange={() => changeStudent({ lang: l.code })} />
+                <span lang={l.code}>{l.label}</span>
+              </label>
+            ))}
+          </fieldset>
+        ) : (
+          <ol className={styles.stages} aria-label={t.progress}>
+            {t.stages.map((label, i) => (
               <li
                 key={label}
                 className={i === stage ? styles.stageNow : i < stage ? styles.stagePast : undefined}
@@ -2160,72 +2158,76 @@ export default function LessonApp() {
           </ol>
         )}
         <div className={styles.lessonInfo}>
-          {phase !== "start" && (
-            <span className={styles.lessonClass}>
-              <span lang={lang}>{LANGS.find((l) => l.code === lang)?.label}</span>
-            </span>
-          )}
           <WallClock />
-          <SoundMenu prefs={prefs} onChange={changePrefs} />
+          <SoundMenu t={t} prefs={prefs} onChange={changePrefs} />
           {phase !== "start" && (
             <button type="button" className={styles.btnGhost} onClick={() => resetLesson(false)}>
-              New lesson
+              {t.newLesson}
             </button>
           )}
         </div>
       </header>
 
-      <main className={phase !== "start" ? `${styles.main} ${styles.mainSplit}` : styles.main}>
-        <section ref={boardRef} className={styles.boardArea} aria-label="Whiteboard">
+      <main className={phase === "start" ? `${styles.main} ${styles.mainStart}` : styles.main}>
+        <section ref={boardRef} className={styles.boardArea} aria-label={t.whiteboard}>
           {/* One form throughout, so the board itself is never replaced and can be rubbed clean. */}
           <form onSubmit={(e) => (phase === "start" ? handleStart(e) : e.preventDefault())}>{board}</form>
         </section>
-        {phase !== "start" && (
-          <section ref={panelRef} className={styles.panel} aria-label="Your side">
+          <section ref={panelRef} className={styles.panel} aria-label={t.yourSide}>
             {panel}
             <div className={mood === "happy" || (phase === "done" && outcome === "correct") ? `${styles.teacherSpot} ${styles.teacherCheer}` : styles.teacherSpot}>
-              <p className={voiceNote ? styles.bubble : `${styles.bubble} ${styles.bubbleOff}`} role="status">
-                {voiceNote}
-              </p>
+              {phase === "start" ? (
+                <p className={`${styles.bubble} ${styles.greeting}`} aria-live="polite">
+                  <strong>{t.greet}</strong>
+                  <span>
+                    {t.classWord} {classLevel}: {t.classNote[bandForClass(classLevel).id]}
+                  </span>
+                </p>
+              ) : (
+                <p className={voiceNote ? styles.bubble : `${styles.bubble} ${styles.bubbleOff}`} role="status">
+                  {voiceNote}
+                </p>
+              )}
               <button
                 type="button"
                 className={styles.teacherButton}
                 onClick={handleReplay}
                 disabled={!canSpeak}
-                aria-label="Hear the teacher again"
+                aria-label={t.hearAgain}
               >
                 <Teacher mood={mood} />
               </button>
             </div>
           </section>
-        )}
       </main>
 
       {phase === "done" && plan && drawing && (
         <div className={styles.notes} lang={lang}>
-          <h2>What the teacher said</h2>
+          <h2>{t.teacherSaid}</h2>
           <ol>
             {Array.from({ length: totalSteps }, (_, i) => (
               <li key={i}>{stepCaptionAt(drawing, i + 1)}</li>
             ))}
           </ol>
-          <h2>Remember this</h2>
+          <h2>{t.remember}</h2>
           <p>{recap ?? plan.check.why}</p>
         </div>
       )}
 
       <footer className={styles.band}>
-        {phase !== "start" && !tray && <DeskThings />}
-        <p id="products-label">Sarvam AI used in this lesson</p>
+        <DeskThings />
+        <div className={styles.plate}>
+        <p id="products-label">{t.products}</p>
         <ul className={styles.products} aria-labelledby="products-label">
           {PRODUCTS.map((p) => (
             <li key={p.key} className={lit[p.key] ? styles.productOn : undefined}>
               {lit[p.key] && <CheckIcon />}
               {p.label}
-              {lit[p.key] && <span className={styles.srOnly}> used</span>}
+              {lit[p.key] && <span className={styles.srOnly}> {t.used}</span>}
             </li>
           ))}
         </ul>
+        </div>
       </footer>
     </div>
   );

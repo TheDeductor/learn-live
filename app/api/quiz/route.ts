@@ -75,8 +75,8 @@ export async function POST(req: Request) {
         ],
         "practice_quiz",
         QUIZ_SCHEMA,
-        2500,
-        14_000,
+        4500,
+        20_000,
         // Fast draft. The blind solve below is the careful step.
         "none",
         deadlineAt,

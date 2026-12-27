@@ -28,6 +28,10 @@
     box-shadow var(--speed) var(--ease);
 }
 
+.note:lang(ta) {
+  font-size: 16px;
+}
+
 /* The magnet. */
 .note::before {
   content: "";
@@ -50,7 +54,7 @@
 
 .note:nth-of-type(3) {
   --magnet: #c8402f;
-  --paper: #c9e8fb;
+  --paper: #bfe2fb;
   --tilt: -0.7deg;
 }
 
@@ -141,7 +145,7 @@
   }
 
   .art {
-    width: 36px;
-    height: 36px;
+    width: 32px;
+    height: 32px;
   }
 }
