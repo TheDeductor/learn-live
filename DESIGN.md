@@ -42,24 +42,31 @@ In drawings: blue is for objects, green for living things or results, orange for
 purple for a second thing being compared, grey for notes, and red only for the idea to fix.
 
 ## The teacher
-A cartoon marker pen who came to life: yellow barrel, blue cap worn as a hat, white gloves, red
-sneakers, one gap in the teeth. The marker stands beside the board and the pose shows the lesson state:
+A doodle of a whiteboard marker, drawn in the same ink as everything on the board: white barrel, blue
+cap coloured in with a scribble, dot eyes, a small nose, stick limbs, solid black shoes. It should look as if
+the teacher drew it, so no gradients, no shine and no even outlines.
 
-- idle: points at the board, blinks, taps a foot
-- talking: mouth moves, cap bounces, eyes go to the board
-- thinking: hand on chin, one eyebrow up, ink dots rising
-- listening: a big ear pops out while the student records
-- happy: jumps, cap flies off, sunglasses drop on
+- idle: points at the board, blinks, taps a foot, fixes the cap
+- talking: mouth moves, hands talk along or point at the label being said
+- thinking: finger to the chin, one eyebrow up, ink dots rising
+- listening: an ear pops out while the student records
+- happy: jumps, cap flies off, dark glasses drop on
 
-Every joint is a spring (`lib/rig.ts`), so poses flow into each other and the cap and hands trail behind
-the body. Nothing is a loop: blinks, glances and small habits come at uneven times. The lips follow the
-loudness of the real voice clip (`lib/mouth.ts`). The eyes follow the cursor, the student's typing, or the
-marker on the board, and the finger points at the label being said. Left alone for 45 seconds, the marker
-nods off. A tap makes it wobble.
+How it moves:
+- `lib/rig.ts` gives every joint a spring, so poses flow into each other and the cap trails behind.
+- It is redrawn 12 times a second, as in hand-drawn cartoons, and the line is traced in three versions that
+  take turns. Do not raise the rate: smooth motion makes it look like a stock vector.
+- Hands are three whole drawings (fist, pointing, open) that swap. The wrist follows the forearm.
+- The lips follow the loudness of the real voice clip (`lib/mouth.ts`). The eyes follow the cursor, the
+  typing, or the marker on the board. After 45 quiet seconds it nods off. A tap makes it wobble.
 
-Funny in the face and hands, never in the lesson itself. What the marker says about its voice appears in
-a speech bubble. Tap to hear the last line again. This is the only filled illustration; everything on
-the board stays in marker lines with a light 16% tint.
+Funny in the face and hands, never in the lesson itself. What it says about its voice appears in a speech
+bubble. Tap to hear the last line again.
+
+## Subjects
+`lib/subjects.ts` holds the timetable of each class. Subject names are handwritten on the start screen and the
+chosen one is ringed in red. A subject changes four things: the example doubts, the sketch, the ruling on the
+board (squares, lines or dots) and the teaching rules in the prompts. With "Any subject" the plan names it.
 
 ## Notes, chat and quiz
 - Example doubts are paper notes held by magnets. Only the start screen has them.
@@ -76,9 +83,10 @@ the board stays in marker lines with a light 16% tint.
 - Sizes: 15, 17 (body), 20, 25, 32, and `--t-board` (28 to 46). Nothing in the interface is under 15px.
 
 ## Board surface
-Dot grid every 24px (`--board-dot`), and the date in the top corner during a lesson, as on a real
-classroom board. A diagram grows across the steps; it is never replaced by a new one.
-Each drawing has two arrangements: nearly square for phones and tablets, wide for laptops.
+White enamel in a thin metal frame with dark corner caps, two bands of window shine and the faint smear of
+rubbed-out ink. Ruling every 24px: dots, or squares and lines for some subjects. The top line reads Class,
+Subject and Date, as on a school board, and stays when the board is rubbed clean. A diagram grows across the steps; it is never replaced by a new one.
+The drawing is zoomed to fill the board. Each one has two arrangements: nearly square for phones and tablets, wide for laptops.
 
 ## Layout
 - Start: one full-width board. It asks one question; class and language sit above it.

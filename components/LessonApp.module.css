@@ -135,21 +135,38 @@
   border-radius: var(--r-board);
   outline: 1px solid var(--frame-dark);
   outline-offset: -1px;
+  /* From the top: printed ruling, ghosts of old writing, window shine, white enamel, corner caps, metal frame. */
+  --cap: linear-gradient(#56656f, #44525b);
   background:
-    radial-gradient(circle, var(--board-dot) 1.1px, transparent 1.6px) 0 0 / 24px 24px padding-box,
+    var(--sheet),
+    var(--ghosts) 70% 88% / 720px auto no-repeat padding-box,
+    linear-gradient(118deg, transparent 58%, rgb(214 230 238 / 0.24) 58.2% 71%, transparent 71.2% 73%, rgb(214 230 238 / 0.24) 73.2% 77%, transparent 77.2%) padding-box,
     linear-gradient(var(--board), var(--board)) padding-box,
-    linear-gradient(160deg, #e9eef1, #aebbc3 38%, #d5dde2 62%, #9cabb4) border-box;
+    var(--cap) 0 0 / 30px 30px no-repeat border-box,
+    var(--cap) 100% 0 / 30px 30px no-repeat border-box,
+    var(--cap) 0 100% / 30px 30px no-repeat border-box,
+    var(--cap) 100% 100% / 30px 30px no-repeat border-box,
+    linear-gradient(#f3f6f8, #b9c5cc 45%, #dfe6ea) border-box;
   box-shadow:
-    inset 0 2px 5px rgb(28 39 51 / 0.16),
-    0 22px 34px -18px rgb(28 39 51 / 0.45);
+    inset 0 0 0 1px rgb(28 39 51 / 0.22),
+    inset 0 3px 7px rgb(28 39 51 / 0.14),
+    0 1px 0 #fff,
+    0 24px 34px -18px rgb(28 39 51 / 0.45);
 }
 
-.boardDate {
-  position: absolute;
-  top: 22px;
-  right: 28px;
-  font-family: var(--font-hand-stack);
-  color: var(--ink-soft);
+.board {
+  --sheet: radial-gradient(circle, var(--board-dot) 1.1px, transparent 1.6px) 0 0 / 24px 24px padding-box;
+  --ghosts: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 720 300'%3E%3Cfilter id='b'%3E%3CfeGaussianBlur stdDeviation='5'/%3E%3C/filter%3E%3Cg fill='none' stroke-linecap='round' filter='url(%23b)' opacity='.04'%3E%3Cpath stroke='%231a45b0' stroke-width='30' d='M40 90c120-50 200 30 320-20s180-20 300 10'/%3E%3Cpath stroke='%231c2733' stroke-width='34' d='M70 200c120-40 240 20 440-10'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+.board[data-sheet="squares"] {
+  --sheet:
+    linear-gradient(rgb(116 160 190 / 0.2) 1px, transparent 1px) 0 0 / 24px 24px padding-box,
+    linear-gradient(90deg, rgb(116 160 190 / 0.2) 1px, transparent 1px) 0 0 / 24px 24px padding-box;
+}
+
+.board[data-sheet="lines"] {
+  --sheet: linear-gradient(transparent 35px, rgb(116 160 190 / 0.34) 35px) 0 0 / 100% 36px padding-box;
 }
 
 /* The tray is a little wider than the board, like a real ledge. */
@@ -175,10 +192,23 @@
 }
 
 .pens {
+  width: 430px;
+  max-width: 88%;
+  height: auto;
+  margin-top: -12px;
+}
+
+/* Beside the start buttons, only where the ledge has room. */
+.trayGroup + .pens {
+  display: none;
   width: 340px;
-  max-width: 80%;
-  height: 21px;
-  margin-top: -6px;
+  margin: 18px 0 -12px;
+}
+
+@media (min-width: 1280px) {
+  .trayGroup + .pens {
+    display: block;
+  }
 }
 
 .trayGroup {
@@ -312,6 +342,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .askLine path,
+  .subject path,
   .tick path,
   .stroke path {
     animation: none;
@@ -324,55 +355,26 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: var(--space-5);
+  gap: var(--space-3);
 }
 
-.setup {
+/* Subjects are written on the board. The chosen one is ringed by hand. */
+.subjects {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3) var(--space-6);
-}
-
-.field,
-.langs {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.langs {
+  gap: 0 var(--space-2);
   min-width: 0;
-  margin: 0;
+  margin: 0 0 0 -4px;
   padding: 0;
   border: 0;
 }
 
-.langs legend {
-  float: left;
-  padding: 0;
-}
-
-.fieldLabel {
-  color: var(--ink-soft);
-}
-
-.select {
-  min-height: 44px;
-  padding: 6px 10px;
-  border: 1.5px solid var(--line-strong);
-  border-radius: var(--r-control);
-  background: var(--board);
-  font-weight: 600;
-}
-
-.lang {
+.subject {
   position: relative;
   cursor: pointer;
 }
 
-.lang input {
+.subject input {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -382,29 +384,49 @@
   cursor: pointer;
 }
 
-.lang span {
+.subject span {
+  position: relative;
   display: grid;
   place-items: center;
   min-height: 44px;
-  padding: 6px 14px;
-  border-radius: var(--r-control);
-  font-weight: 600;
-  transition: background-color var(--speed) var(--ease);
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-family: var(--font-hand-stack);
+  font-size: 22px;
+  color: var(--ink-soft);
+  white-space: nowrap;
 }
 
-.lang:hover span {
-  background: var(--board-soft);
-}
-
-.lang input:checked + span {
-  background: var(--blue-wash);
-  box-shadow: inset 0 0 0 1.5px var(--blue);
+.subject:hover span,
+.subject input:checked + span {
   color: var(--blue);
 }
 
-.lang input:focus-visible + span {
+.subject input:checked + span {
+  font-weight: 700;
+}
+
+.subject input:focus-visible + span {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
+}
+
+.subject svg {
+  position: absolute;
+  inset: 0 -4px;
+  width: calc(100% + 8px);
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.subject path {
+  fill: none;
+  stroke: var(--red);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  animation: draw-tick 420ms var(--ease) backwards;
 }
 
 .askBody {
@@ -418,7 +440,7 @@
 .askMain {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: 14px;
   min-width: 0;
 }
 
@@ -478,8 +500,9 @@
 .topicInput {
   width: 100%;
   padding: 12px 16px;
-  border: 2px solid var(--line-strong);
-  border-radius: 10px;
+  border: 2.5px solid var(--ink);
+  /* Uneven corners, like a box drawn with a marker. */
+  border-radius: 255px 14px 225px 16px / 16px 225px 14px 255px;
   background: var(--board);
   font-family: var(--font-hand-stack);
   font-size: clamp(21px, 2vw, 27px);
@@ -781,10 +804,6 @@
   }
 }
 
-.classNote {
-  color: var(--ink-soft);
-}
-
 .thread {
   display: flex;
   flex-direction: column;
@@ -1072,13 +1091,21 @@
     padding-block: var(--space-4);
   }
 
+  .examples {
+    padding-top: var(--space-2);
+  }
+
+  .examples > button {
+    min-height: 124px;
+  }
+
   .ask,
   .askMain {
     gap: var(--space-3);
   }
 
   .askTitle {
-    font-size: clamp(30px, 3.4vw, 44px);
+    font-size: clamp(30px, 2.9vw, 38px);
   }
 
   .askSketch {
@@ -1104,10 +1131,6 @@
   .teacherSpot {
     flex: none;
     height: 210px;
-  }
-
-  .boardDate {
-    display: none;
   }
 
   .askBody {
@@ -1189,16 +1212,12 @@
     padding-block: 0;
   }
 
-  .langs {
-    gap: var(--space-1);
+  .subjects {
+    column-gap: 0;
   }
 
-  .langs legend {
-    width: 100%;
-  }
-
-  .lang span {
-    padding-inline: 11px;
+  .subject span {
+    font-size: 20px;
   }
 
   .trayHint {

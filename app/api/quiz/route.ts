@@ -62,7 +62,7 @@ export async function POST(req: Request) {
     for (let attempt = 0; attempt < 2; attempt++) {
       const payload = await chatJson(
         [
-          { role: "system", content: quizSystemPrompt(classLevel, b.lang) },
+          { role: "system", content: quizSystemPrompt(classLevel, b.lang, plan.subject) },
           {
             role: "user",
             content: JSON.stringify({

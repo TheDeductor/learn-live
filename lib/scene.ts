@@ -229,7 +229,16 @@ export function normalizeScene(
     if (!main.sketch.length) errors.push("labelled: the first item needs a sketch of the whole thing");
     if (items.slice(1).some((it) => !it.at)) errors.push('labelled: every other item needs "at": [x, y] on the sketch');
   }
-  if (layout === "bars" && items.some((it) => it.parts < 1)) errors.push('bars: every item needs "parts" of 1 or more');
+  if (layout === "bars") {
+    if (items.some((it) => it.parts < 1)) errors.push('bars: every item needs "parts" of 1 or more');
+    // A bar must show the fraction written beside it. One bar is one whole, so it cannot show 6/4.
+    for (const { label, parts, filled } of items) {
+      const [, top, bottom] = label.match(/^(\d+)\s*\/\s*(\d+)$/) ?? [];
+      if (bottom && Number(top) * parts !== Number(bottom) * filled) {
+        errors.push(`bars: the bar "${label}" shades ${filled} of ${parts} parts, which is not ${label}. One bar is one whole. For a number above 1 use layout "flow"`);
+      }
+    }
+  }
   if (layout === "graph" && !items.some((it) => it.points.length > 1)) {
     errors.push('graph: at least one item needs 2 or more "points"');
   }

@@ -10,6 +10,7 @@ import WindowLight from "./WindowLight";
 import WipeBoard from "./WipeBoard";
 import { bandForClass, paceForClass, type BandId } from "@/lib/bands";
 import MicButton from "./MicButton";
+import BoardHead from "./BoardHead";
 import StickyNote from "./StickyNote";
 import Teacher, { type TeacherMood } from "./Teacher";
 import {
@@ -17,11 +18,12 @@ import {
   DOC_POLL_INTERVAL_MS,
   DOC_POLL_TIMEOUT_MS,
 } from "@/lib/document";
-import { EXAMPLES, EXAMPLES_SHOWN } from "@/lib/examples";
+import { examplesFor, EXAMPLES_SHOWN } from "@/lib/examples";
 import { addLesson, loadLessons, saveLessons, type PastLesson } from "@/lib/history";
 import { LANGS, type LangCode } from "@/lib/langs";
 import { speakWith } from "@/lib/mouth";
 import { playSound, setSounds } from "@/lib/sounds";
+import { fitSubject, isSubject, SUBJECTS, subjectsForClass, type SubjectId } from "@/lib/subjects";
 import type { LessonPlan, Verdict, CheckQuestion } from "@/lib/types";
 import {
   base64ToAudioUrl,
@@ -131,6 +133,7 @@ type AudioState = "idle" | "loading" | "playing" | "ended" | "fallback" | "block
 type SavedLessonState = {
   levelNow: number | null;
   classLevel: number;
+  subject: SubjectId | null;
   lang: LangCode;
   topic: string;
   phase: Phase;
@@ -234,19 +237,26 @@ function ReplayIcon() {
   );
 }
 
-/** Markers resting on the ledge when the tray has no controls. */
+/** Markers and the eraser resting on the ledge. */
 function TrayPens() {
   return (
-    <svg className={styles.pens} viewBox="0 0 300 18" aria-hidden="true" focusable="false">
-      {(["--blue", "--red", "--green", "--orange"] as const).map((color, i) => (
-        <g key={color} transform={`translate(${i * 62} 0)`} fill={`var(${color})`}>
-          <rect x="0" y="5" width="18" height="12" rx="3" />
-          <rect x="18" y="5.5" width="30" height="11" rx="1.5" fill="#fff" stroke="#9aa8b1" />
-          <rect x="24" y="5.5" width="9" height="11" />
+    <svg className={styles.pens} viewBox="0 0 430 24" aria-hidden="true" focusable="false">
+      {(["--blue", "--red", "--green"] as const).map((color, i) => (
+        <g key={color} transform={`translate(${2 + i * 104 + (i === 1 ? 6 : 0)} ${i === 2 ? 1 : 0}) rotate(${[0, -1.2, 0.8][i]} 46 16)`}>
+          <ellipse cx="47" cy="23" rx="46" ry="1.6" fill="#1c2733" opacity="0.22" />
+          <rect x="31" y="9.5" width="56" height="13" rx="2" fill="#fbfcfd" stroke="#8b99a2" strokeWidth="0.8" />
+          <rect x="60" y="9.5" width="17" height="13" fill={`var(${color})`} />
+          <rect x="86" y="10.5" width="5" height="11" rx="1.5" fill={`var(${color})`} />
+          <rect x="2" y="8.5" width="31" height="15" rx="3.5" fill={`var(${color})`} />
+          <path d="M6 7.4 H27 V10 H6 Z" fill={`var(${color})`} />
+          <path d="M5 12 H31 M36 12 H57" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" opacity="0.5" />
         </g>
       ))}
-      <rect x="256" y="1" width="42" height="9" rx="2" fill="#35617a" />
-      <rect x="256" y="10" width="42" height="7" rx="1.5" fill="#f1f5f7" stroke="#9aa8b1" />
+      <ellipse cx="376" cy="23" rx="41" ry="1.6" fill="#1c2733" opacity="0.22" />
+      <path d="M338 5 C338 2 340 1 343 1 H409 C412 1 414 2 414 5 V14 H338 Z" fill="#2f4756" />
+      <path d="M344 4.5 H408" stroke="#fff" strokeWidth="1.4" strokeLinecap="round" opacity="0.35" />
+      <rect x="337" y="13" width="78" height="10" rx="1.5" fill="#e7eaea" />
+      <path d="M340 21.5 H412" stroke="#3b5fae" strokeWidth="2.4" opacity="0.4" />
     </svg>
   );
 }
@@ -272,6 +282,8 @@ export default function LessonApp() {
   // Set only while a topic is being taught again at another level.
   const [levelNow, setLevelNow] = useState<number | null>(null);
   const classLevel = levelNow ?? myClass;
+  /** The subject picked on the start screen. Null lets the teacher work it out. */
+  const [mySubject, setMySubject] = useState<SubjectId | null>(null);
   const [askOpen, setAskOpen] = useState(false);
   const [asking, setAsking] = useState(false);
   const [doubt, setDoubt] = useState("");
@@ -453,11 +465,12 @@ export default function LessonApp() {
           const pick = (key: keyof SoundPrefs) => (typeof sound[key] === "boolean" ? sound[key] : DEFAULT_PREFS[key]);
           setPrefs({ voice: pick("voice"), slow: pick("slow"), auto: pick("auto"), effects: pick("effects") });
         }
-        const student = JSON.parse(window.localStorage.getItem(STUDENT_KEY) ?? "null") as { classLevel?: unknown; lang?: unknown } | null;
+        const student = JSON.parse(window.localStorage.getItem(STUDENT_KEY) ?? "null") as { classLevel?: unknown; lang?: unknown; subject?: unknown } | null;
         if (student) {
           if (CLASSES.includes(student.classLevel as number)) setMyClass(student.classLevel as number);
           const known = LANGS.find((l) => l.code === student.lang);
           if (known) setLang(known.code);
+          if (isSubject(student.subject)) setMySubject(student.subject);
         }
         const raw = window.sessionStorage.getItem(SESSION_KEY);
         if (raw) {
@@ -465,6 +478,7 @@ export default function LessonApp() {
           if (typeof s.classLevel === "number" && s.classLevel >= 1 && s.classLevel <= 12) {
             setMyClass(s.classLevel);
           }
+          if (s.subject === null || isSubject(s.subject)) setMySubject(s.subject);
           if (typeof s.levelNow === "number" && s.levelNow >= 1 && s.levelNow <= 12) setLevelNow(s.levelNow);
           if (typeof s.lang === "string" && LANGS.some((l) => l.code === s.lang)) {
             setLang(s.lang as LangCode);
@@ -510,6 +524,7 @@ export default function LessonApp() {
     }
     const payload: SavedLessonState = {
       classLevel: myClass,
+      subject: mySubject,
       levelNow,
       lang,
       topic,
@@ -536,6 +551,7 @@ export default function LessonApp() {
     }
   }, [
     myClass,
+    mySubject,
     levelNow,
     lang,
     topic,
@@ -796,9 +812,12 @@ export default function LessonApp() {
     savePref(SOUND_KEY, next);
   }
 
-  function changeStudent(next: { classLevel: number; lang: LangCode }) {
+  function changeStudent(change: Partial<{ classLevel: number; lang: LangCode; subject: SubjectId | null }>) {
+    const next = { classLevel: myClass, lang, subject: mySubject, ...change };
+    next.subject = fitSubject(next.subject, next.classLevel);
     setMyClass(next.classLevel);
     setLang(next.lang);
+    setMySubject(next.subject);
     setNotesPage(0);
     savePref(STUDENT_KEY, next);
   }
@@ -1039,6 +1058,7 @@ export default function LessonApp() {
       const res = await postJson<{ plan: LessonPlan }>("/api/lesson", {
         mode: "plan",
         classLevel: level ?? myClass,
+        subject: mySubject,
         lang,
         input: combinedInput,
       });
@@ -1379,7 +1399,8 @@ export default function LessonApp() {
       pageText?.trim() &&
       topic.trim().length + pageText.trim().length + 16 > COMBINED_INPUT_MAX;
 
-    const noteCount = notesView === "ideas" ? EXAMPLES[bandForClass(myClass).id].length : lessons.length;
+    const ideas = examplesFor(myClass, mySubject);
+    const noteCount = notesView === "ideas" ? ideas.length : lessons.length;
     /** The three notes on show. Past the last page it starts again. */
     const pageOf = <T,>(all: T[]): T[] => {
       const page = notesPage % Math.max(1, Math.ceil(all.length / EXAMPLES_SHOWN));
@@ -1388,42 +1409,22 @@ export default function LessonApp() {
 
     surface = (
       <div className={styles.ask}>
-        <div className={styles.setup}>
-          <label className={styles.field} htmlFor="class-select">
-            <span className={styles.fieldLabel}>I am in</span>
-            <select
-              id="class-select"
-              name="classLevel"
-              className={styles.select}
-              value={myClass}
-              onChange={(e) => changeStudent({ classLevel: Number(e.target.value), lang })}
-            >
-              {CLASSES.map((n) => (
-                <option key={n} value={n}>
-                  Class {n}
-                </option>
-              ))}
-            </select>
-            <span className={styles.classNote} aria-live="polite">
-              {CLASS_NOTE[bandForClass(myClass).id]}
-            </span>
-          </label>
-          <fieldset className={styles.langs}>
-            <legend className={styles.fieldLabel}>Teach me in</legend>
-            {LANGS.map((l) => (
-              <label key={l.code} className={styles.lang}>
-                <input
-                  type="radio"
-                  name="lang"
-                  value={l.code}
-                  checked={lang === l.code}
-                  onChange={() => changeStudent({ classLevel: myClass, lang: l.code })}
-                />
-                <span lang={l.code}>{l.label}</span>
-              </label>
-            ))}
-          </fieldset>
-        </div>
+        <fieldset className={styles.subjects}>
+          <legend className={styles.srOnly}>Subject</legend>
+          {[null, ...subjectsForClass(myClass)].map((id) => (
+            <label key={id ?? "any"} className={styles.subject}>
+              <input type="radio" name="subject" value={id ?? "any"} checked={mySubject === id} onChange={() => changeStudent({ subject: id })} />
+              <span>
+                {id ? SUBJECTS[id].label : "Any subject"}
+                {mySubject === id && (
+                  <svg viewBox="0 0 120 44" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+                    <path d="M 26 8 C 52 1 98 2 113 14 C 124 28 96 41 58 41 C 22 42 0 33 4 20 C 8 9 34 3 72 5" pathLength="1" />
+                  </svg>
+                )}
+              </span>
+            </label>
+          ))}
+        </fieldset>
 
         <div className={styles.askBody}>
         <div className={styles.askMain}>
@@ -1447,14 +1448,14 @@ export default function LessonApp() {
                 setError(null);
               }
             }}
-            placeholder="Write your doubt here"
+            placeholder={mySubject ? `Write your ${SUBJECTS[mySubject].label} doubt here` : "Write your doubt here"}
           />
           {errorLine}
           {!topic.trim() && pageText === null && !docReading && (
             <div className={styles.noteArea}>
-              <div key={`${notesView}-${notesPage}-${lang}`} className={styles.examples}>
+              <div key={`${notesView}-${notesPage}-${lang}-${myClass}-${mySubject}`} className={styles.examples}>
                 {notesView === "ideas"
-                  ? pageOf(EXAMPLES[bandForClass(myClass).id]).map((example) => (
+                  ? pageOf(ideas).map((example) => (
                       <StickyNote
                         key={example.text[lang]}
                         art={example.art}
@@ -1470,7 +1471,7 @@ export default function LessonApp() {
                   : pageOf(lessons).map((l) => (
                       <StickyNote
                         key={`${l.plan.topic}-${l.classLevel}-${l.lang}`}
-                        tag={`Class ${l.classLevel}${l.score ? `, quiz ${l.score.right} of ${l.score.total}` : ""}`}
+                        tag={`Class ${l.classLevel}${l.plan.subject ? ` ${SUBJECTS[l.plan.subject].label}` : ""}${l.score ? `, quiz ${l.score.right} of ${l.score.total}` : ""}`}
                         text={l.plan.topic}
                         lang={l.lang}
                         onPick={() => openLesson(l)}
@@ -1543,7 +1544,7 @@ export default function LessonApp() {
         </div>
         <div className={styles.askSketch}>
           <div className={styles.askDrawing}>
-            <HeroSketch lang={lang} />
+            <HeroSketch lang={lang} subject={mySubject} />
           </div>
           <div className={styles.askTeacher} data-stays>
             <Teacher mood={listening ? "listening" : "idle"} />
@@ -1592,6 +1593,7 @@ export default function LessonApp() {
             <span className={styles.trayHint}>PDF or photo, up to 10 MB</span>
           )}
         </div>
+        <TrayPens />
         <button type="submit" className={styles.btnPrimary}>
           Start lesson
         </button>
@@ -2089,14 +2091,17 @@ export default function LessonApp() {
           : "drawing";
 
   const stage = STAGE_OF[phase];
+  const sheetSubject = phase === "start" ? mySubject : (plan?.subject ?? mySubject);
   const board = (
     <>
-      <div className={styles.board}>
-        {phase !== "start" && (
-          <p className={styles.boardDate}>
-            {new Date().toLocaleDateString("en-IN", { day: "numeric", month: "long" })}
-          </p>
-        )}
+      <div className={styles.board} data-sheet={sheetSubject ? SUBJECTS[sheetSubject].sheet : "dots"}>
+        <BoardHead
+          classLevel={classLevel}
+          lang={lang}
+          subject={sheetSubject}
+          note={CLASS_NOTE[bandForClass(classLevel).id]}
+          onChange={phase === "start" ? changeStudent : undefined}
+        />
         <WipeBoard name={boardName}>{surface}</WipeBoard>
       </div>
       <div className={tray ? styles.tray : `${styles.tray} ${styles.trayEmpty}`}>{tray ?? <TrayPens />}</div>
@@ -2133,7 +2138,7 @@ export default function LessonApp() {
         <div className={styles.lessonInfo}>
           {phase !== "start" && (
             <span className={styles.lessonClass}>
-              Class {classLevel}, <span lang={lang}>{LANGS.find((l) => l.code === lang)?.label}</span>
+              <span lang={lang}>{LANGS.find((l) => l.code === lang)?.label}</span>
             </span>
           )}
           <SoundMenu prefs={prefs} onChange={changePrefs} />

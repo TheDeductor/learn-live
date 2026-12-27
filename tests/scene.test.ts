@@ -175,3 +175,19 @@ describe("normalizeScene and layoutScene", () => {
     });
   }
 });
+
+describe("fraction bars", () => {
+  const bars = (label: string, parts: number, filled: number) => {
+    const raw = rawScene("bars", 1) as { items: Record<string, unknown>[] };
+    raw.items[0] = { ...raw.items[0], label, parts, filled };
+    return normalizeScene(raw, opts).errors.join();
+  };
+
+  it("must match the fraction written beside them", () => {
+    expect(bars("3/4", 4, 3)).toBe("");
+    expect(bars("1/2", 4, 2)).toBe("");
+    expect(bars("Pizza", 4, 3)).toBe("");
+    expect(bars("6/4", 4, 6)).toContain("not 6/4");
+    expect(bars("2/3", 4, 3)).toContain("not 2/3");
+  });
+});

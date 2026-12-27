@@ -2,40 +2,70 @@
 
 import { useEffect, useId, useRef, type SVGProps } from "react";
 import { mouthNow } from "@/lib/mouth";
-import { advance, attrsFor, EYES, makeRig, poke, REST_ATTRS, setMood, settle, type Rig, type Senses, type TeacherMood, type Vec } from "@/lib/rig";
+import { advance, attrsFor, makeRig, poke, REST_ATTRS, setMood, settle, type Rig, type Senses, type TeacherMood, type Vec } from "@/lib/rig";
 import styles from "./Teacher.module.css";
 
 export type { TeacherMood };
 
-const INK = "#1c2733";
-const BODY = "#ffbd2e";
-const SHADE = "#f09a13";
-const CAP = "#2457d6";
-const CAP_DARK = "#173fa8";
-const SHOE = "#e2392b";
+const INK = "var(--ink)";
+const PAPER = "var(--board)";
+const BLUE = "var(--blue)";
+const RED = "var(--red)";
+
+/** Drawn on twos: twelve pictures a second, as in hand-drawn cartoons. */
+const PICTURE_MS = 1000 / 12;
+/** The same drawing traced three times. Swapping them makes the ink line breathe. */
+const TRACINGS = [3, 11, 27];
+const TRACING_MS = 330;
+
+/** Colouring in with a marker: one zigzag stroke that leaves slivers of white. */
+function scribble(x1: number, x2: number, y1: number, y2: number, gap: number): string {
+  let d = `M ${x1} ${y1 + 5}`;
+  for (let x = x1, i = 0; x < x2; x += gap, i++) {
+    const uneven = ((i * 7) % 5) - 2;
+    d += ` L ${x + gap * 0.9} ${y1 + uneven} L ${x + gap * 0.55} ${y2 - uneven}`;
+  }
+  return d;
+}
+
+const CAP_SHAPE = "M64 62 C62 50 62 36 65 24 C67 17 74 15 84 14 C101 12 124 12 140 14 C151 15 158 18 159 25 C162 37 161 50 160 62 C137 66 87 67 64 62 Z";
+const BAND_SHAPE = "M69 184 C95 189 130 189 156 183 C157 202 153 216 136 219 C120 221 104 221 89 219 C73 217 69 204 69 184 Z";
 
 /** First-paint attributes for a moving part. After that the rig writes to the element directly. */
 const part = (name: string) => ({ "data-part": name, ...REST_ATTRS[name] }) as SVGProps<never>;
 
+/** Hands with the wrist at 0,0 and the fingers up: [outline, inner lines]. */
+const HAND_ART = {
+  fist: [
+    "M-6 2 C-11 -2 -13 -8 -11 -13 C-9 -18 -4 -19 -1 -17 C2 -20 7 -19 9 -15 C13 -14 14 -8 12 -4 C11 -1 9 1 6 2 C2 4 -3 4 -6 2 Z",
+    "M-1 -17 C-2 -14 -1 -12 0 -11 M9 -15 C7 -13 6 -12 7 -10 M-11 -7 C-6 -10 1 -9 3 -5",
+  ],
+  point: [
+    "M-6 2 C-11 -1 -13 -7 -11 -12 C-10 -15 -9 -16 -8 -17 C-9 -24 -9 -31 -8 -35 C-7 -40 -1 -40 0 -35 C1 -30 1 -24 1 -18 C4 -21 9 -20 10 -16 C14 -15 15 -9 13 -5 C12 -1 10 1 6 2 C2 4 -3 4 -6 2 Z",
+    "M1 -18 C0 -15 1 -13 2 -12 M10 -16 C8 -14 7 -12 8 -10 M-11 -8 C-6 -11 2 -10 4 -5",
+  ],
+  open: [
+    "M-6 2 C-9 -2 -11 -6 -14 -8 C-19 -10 -24 -13 -23 -18 C-21 -22 -15 -19 -11 -16 C-13 -22 -17 -30 -13 -33 C-8 -35 -6 -27 -4 -21 C-4 -28 -4 -38 1 -38 C6 -38 5 -28 5 -21 C7 -27 10 -35 15 -33 C19 -30 14 -21 12 -14 C12 -7 10 -1 6 2 C2 4 -3 4 -6 2 Z",
+    "M-4 -8 C-1 -6 3 -7 5 -9",
+  ],
+} as const;
+
 function Hand({ side }: { side: "L" | "R" }) {
   return (
     <g {...part(`hand${side}`)}>
-      <path {...part(`fingers${side}`)} stroke={INK} strokeWidth="15.5" />
-      <circle r="14" fill="#fff" stroke={INK} strokeWidth="4" />
-      <path {...part(`fingers${side}in`)} stroke="#fff" strokeWidth="8" />
-      <circle r="11" fill="#fff" />
-      <path d="M-4 1 V6 M3 1 V6" stroke={INK} strokeWidth="2.2" />
+      <g transform={side === "L" ? "scale(-1 1)" : undefined}>
+        {(["fist", "point", "open"] as const).map((name) => (
+          <g key={name} {...part(`${name}${side}`)}>
+            <path d={HAND_ART[name][0]} fill={PAPER} stroke={INK} strokeWidth="3.2" />
+            <path d={HAND_ART[name][1]} stroke={INK} strokeWidth="2" />
+          </g>
+        ))}
+      </g>
     </g>
   );
 }
 
-const SHOE_ART = (
-  <>
-    <path d="M103 238 H88 C82 242 66 241 64 254 H103 Z" fill={SHOE} stroke={INK} strokeWidth="4" />
-    <path d="M61 253 H105 V260 H65 C62 260 61 257 61 253 Z" fill="#fff" stroke={INK} strokeWidth="3.4" />
-    <path d="M82 243 L86 249 M89 241 L92 247" stroke="#fff" strokeWidth="2.6" />
-  </>
-);
+const SHOE_ART = <path d="M99 243 C99 238 88 238 86 243 C82 249 68 247 66 255 C66 260 72 259 80 259 L97 259 C102 259 101 250 99 243 Z" fill={INK} stroke={INK} strokeWidth="2.5" />;
 
 const centre = (box: DOMRect): Vec => [box.left + box.width / 2, box.top + box.height / 2];
 const TYPING = "textarea, input[type=text]";
@@ -111,7 +141,7 @@ function watchPage(svg: SVGSVGElement) {
   return { read, stop };
 }
 
-/** The teacher is a marker pen who came to life. lib/rig.ts moves him; this file draws him. */
+/** The teacher is a doodle of a whiteboard marker, in the same ink as the board. lib/rig.ts moves it; this file draws it. */
 export default function Teacher({ mood }: { mood: TeacherMood }) {
   const svgRef = useRef<SVGSVGElement>(null);
   const rigRef = useRef<Rig | null>(null);
@@ -142,12 +172,22 @@ export default function Teacher({ mood }: { mood: TeacherMood }) {
     const page = watchPage(svg);
     let frame = 0;
     let before = 0;
+    let picturedAt = 0;
     let onScreen = true;
+    const trace = svg.querySelector("feTurbulence");
     const tick = (time: number) => {
       const seconds = before ? (time - before) / 1000 : 0;
       before = time;
       advance(rig, seconds, page.read(rig.mood));
-      paint();
+      if (time - picturedAt >= PICTURE_MS - 4) {
+        picturedAt = time;
+        paint();
+        const seed = String(TRACINGS[Math.floor(time / TRACING_MS) % TRACINGS.length]);
+        if (last.get("seed") !== seed) {
+          last.set("seed", seed);
+          trace?.setAttribute("seed", seed);
+        }
+      }
       frame = requestAnimationFrame(tick);
     };
     const start = () => {
@@ -190,116 +230,106 @@ export default function Teacher({ mood }: { mood: TeacherMood }) {
   return (
     <svg ref={svgRef} className={styles.teacher} viewBox="0 0 210 262" fill="none" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
       <defs>
-        {(["left", "right"] as const).map((side) => (
-          <clipPath key={side} id={`${id}${side}`}>
-            <ellipse cx={EYES[side].x} cy={EYES[side].y} rx={EYES[side].rx} ry={EYES[side].ry} />
-          </clipPath>
-        ))}
+        <filter id={`${id}ink`} filterUnits="userSpaceOnUse" x="-40" y="-110" width="290" height="385" colorInterpolationFilters="sRGB">
+          <feTurbulence type="fractalNoise" baseFrequency="0.022" numOctaves="1" seed={TRACINGS[0]} />
+          <feDisplacementMap in="SourceGraphic" scale="5" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+        <clipPath id={`${id}cap`}>
+          <path d={CAP_SHAPE} />
+        </clipPath>
+        <clipPath id={`${id}band`}>
+          <path d={BAND_SHAPE} />
+        </clipPath>
         <clipPath id={`${id}mouth`}>
           <path {...part("mouthClip")} />
         </clipPath>
       </defs>
 
-      <ellipse {...part("shadow")} cx="112" cy="259" ry="5" fill={INK} />
-      <path {...part("legL")} stroke={INK} strokeWidth="9" />
-      <path {...part("legR")} stroke={INK} strokeWidth="9" />
-      <g {...part("shoeL")}>{SHOE_ART}</g>
-      <g {...part("shoeR")}>
-        <g transform="translate(224 0) scale(-1 1)">{SHOE_ART}</g>
-      </g>
-
-      <g {...part("body")}>
-        <path {...part("armR")} stroke={INK} strokeWidth="9" />
-        <Hand side="R" />
-
-        {/* pops out only to listen */}
-        <g {...part("ear")}>
-          <path d="M76 82 C46 64 28 88 39 108 C46 123 60 130 76 126 Z" fill={BODY} stroke={INK} strokeWidth="4" />
-          <path d="M66 96 C52 90 46 104 57 111" stroke={INK} strokeWidth="3" />
+      <g filter={`url(#${id}ink)`}>
+        <ellipse {...part("shadow")} cx="112" cy="260" ry="3.5" fill={INK} />
+        <path {...part("legL")} stroke={INK} strokeWidth="5" />
+        <path {...part("legR")} stroke={INK} strokeWidth="5" />
+        <g {...part("shoeL")}>{SHOE_ART}</g>
+        <g {...part("shoeR")}>
+          <g transform="translate(224 0) scale(-1 1)">{SHOE_ART}</g>
         </g>
 
-        {/* barrel */}
-        <path d="M67 58 H157 V190 C157 210 146 220 130 220 H94 C78 220 67 210 67 190 Z" fill={BODY} stroke={INK} strokeWidth="4.5" />
-        <path d="M143 60 H155 V190 C155 206 146 217 131 218 C140 210 143 202 143 190 Z" fill={SHADE} />
-        <path d="M69 190 C76 194 148 194 155 190 C155 209 146 218 130 218 H94 C78 218 69 209 69 190 Z" fill={CAP} />
-        <path d="M69 190 C76 194 148 194 155 190" stroke={INK} strokeWidth="3.4" />
-        <path d="M91 207 C96 198 101 198 105 205 S114 211 118 204 S127 200 132 205" stroke="#fff" strokeWidth="4" />
-        <path d="M75.5 78 V98" stroke="#fff" strokeWidth="4" opacity="0.6" />
+        <g {...part("body")}>
+          <path {...part("armR")} stroke={INK} strokeWidth="5" />
+          <Hand side="R" />
 
-        {/* face */}
-        <g fill="#ff7f5c" opacity="0.6">
-          <ellipse cx="80" cy="141" rx="8" ry="5.5" />
-          <ellipse cx="146" cy="141" rx="8" ry="5.5" />
-        </g>
-        {(["right", "left"] as const).map((side) => {
-          const eye = EYES[side];
-          return <ellipse key={side} cx={eye.x} cy={eye.y} rx={eye.rx} ry={eye.ry} fill="#fff" stroke={INK} strokeWidth="4" />;
-        })}
-        <g {...part("pupils")}>
-          <circle cx="96" cy="110" r="9.5" fill={INK} />
-          <circle cx="131" cy="110" r="8.8" fill={INK} />
-          <circle cx="99.5" cy="106" r="3.2" fill="#fff" />
-          <circle cx="134" cy="106.5" r="2.8" fill="#fff" />
-        </g>
-        {(["right", "left"] as const).map((side) => {
-          const eye = EYES[side];
-          return (
-            <g key={side}>
-              <g clipPath={`url(#${id}${side})`}>
-                <rect {...part(side === "left" ? "lidL" : "lidR")} x={eye.x - eye.rx - 4} y={eye.y - eye.ry - 1} width={eye.rx * 2 + 8} fill="#f5a81c" stroke={INK} strokeWidth="3.4" />
-              </g>
-              <ellipse cx={eye.x} cy={eye.y} rx={eye.rx} ry={eye.ry} stroke={INK} strokeWidth="4" />
+          {/* pops out only to listen */}
+          <g {...part("ear")}>
+            <path d="M74 92 C56 78 43 92 48 108 C51 119 63 123 74 118" fill={PAPER} stroke={INK} strokeWidth="3.6" />
+            <path d="M66 98 C57 95 54 104 61 109" stroke={INK} strokeWidth="2.4" />
+          </g>
+
+          {/* the felt tip, seen only when the cap flies off */}
+          <g {...part("tip")}>
+            <path d="M85 60 C87 53 90 47 93 43 C105 41 119 41 131 43 C135 48 138 54 140 60" fill={PAPER} stroke={INK} strokeWidth="3.6" />
+            <path d="M102 42 C103 34 106 25 111 22 C117 20 121 24 122 42 Z" fill={BLUE} stroke={INK} strokeWidth="3.4" />
+          </g>
+
+          {/* barrel, with its colour label at the foot */}
+          <path d="M71 58 C69 98 70 146 69 188 C69 207 74 217 90 219 C104 221 121 221 135 219 C151 216 156 206 156 186 C157 142 156 96 154 58 Z" fill={PAPER} stroke={INK} strokeWidth="4" />
+          <g clipPath={`url(#${id}band)`}>
+            <path d={scribble(64, 160, 183, 222, 10.5)} stroke={BLUE} strokeWidth="7.6" />
+          </g>
+          <path d="M70 184 C95 189 130 189 156 183" stroke={INK} strokeWidth="3" />
+          <path d="M145 74 C146 104 146 132 145 166 M138 152 C138 158 138 164 137 169" stroke={INK} strokeWidth="1.8" opacity="0.35" />
+
+          <g {...part("face")}>
+            <path d="M80 131 L75 138 M87 131 L82 139 M141 131 L136 138 M148 131 L143 138" stroke={RED} strokeWidth="2.4" opacity="0.75" />
+            <g {...part("eyes")} fill={INK}>
+              <ellipse {...part("eyeL")} cx="97" cy="110" rx="5.2" />
+              <ellipse {...part("eyeR")} cx="131" cy="109" rx="5" />
             </g>
-          );
-        })}
-        <g stroke={INK} strokeWidth="6">
-          <path {...part("browL")} d="M78 81 C84 74 96 73 103 78" />
-          <path {...part("browR")} d="M123 79 C130 74 140 75 146 82" />
+            <g stroke={INK} strokeWidth="3.6">
+              <path {...part("browL")} d="M89 92 C93 87 100 86 105 89" />
+              <path {...part("browR")} d="M124 88 C129 85 136 86 139 91" />
+            </g>
+            <path d="M113 116 C121 115 124 125 114 127" stroke={INK} strokeWidth="3" />
+
+            <path {...part("mouth")} fill={INK} />
+            <g clipPath={`url(#${id}mouth)`}>
+              <ellipse {...part("tongue")} fill="#e8705f" />
+            </g>
+            <path {...part("mouthLine")} stroke={INK} strokeWidth="3.6" />
+
+            {/* dark glasses for a right answer, scribbled in */}
+            <g {...part("shades")}>
+              <path d="M72 101 C100 98 128 98 153 100" stroke={INK} strokeWidth="4.5" />
+              <path d="M80 100 H112 C113 114 108 123 96 123 C84 123 79 114 80 100 Z M117 100 H148 C149 113 144 122 132 122 C121 122 116 113 117 100 Z" fill={INK} stroke={INK} strokeWidth="3" />
+              <path d="M87 113 L95 105 M124 112 L132 104" stroke={PAPER} strokeWidth="2.6" />
+            </g>
+          </g>
+
+          {/* cap */}
+          <g {...part("cap")}>
+            <path d={CAP_SHAPE} fill={PAPER} />
+            <g clipPath={`url(#${id}cap)`}>
+              <path d={scribble(58, 168, 13, 67, 11.5)} stroke={BLUE} strokeWidth="8.4" />
+            </g>
+            <path d={CAP_SHAPE} stroke={INK} strokeWidth="4" />
+            <path d="M157 25 C168 22 175 26 175 36 C176 52 176 66 174 80 C173 86 167 86 166 80 C167 66 167 52 165 41 C164 38 162 37 159 37" fill={PAPER} stroke={INK} strokeWidth="3.4" />
+          </g>
+
+          <path {...part("armL")} stroke={INK} strokeWidth="5" />
+          <Hand side="L" />
         </g>
 
-        <path {...part("mouth")} fill="#7c1f2b" />
-        <g clipPath={`url(#${id}mouth)`}>
-          <ellipse {...part("tongue")} fill="#ff7f7a" />
+        <g {...part("dots")} stroke={BLUE} strokeWidth="3.2">
+          <g className={styles.rise}>
+            <circle cx="50" cy="56" r="3.5" />
+            <circle cx="37" cy="39" r="6" />
+            <circle cx="19" cy="17" r="9.5" />
+          </g>
         </g>
-        <path {...part("mouthLine")} stroke={INK} strokeWidth="4.5" />
-        <path {...part("teeth")} d="M-9 0.5 V8 H-1 V1" fill="#fff" stroke={INK} strokeWidth="2.8" />
-
-        {/* sunglasses for a right answer */}
-        <g {...part("shades")}>
-          <path d="M61 85 H163" stroke={INK} strokeWidth="8" />
-          <path d="M69 83 H115 C119 120 112 139 94 139 C75 139 66 120 69 83 Z M117 83 H158 C161 119 153 136 137 136 C121 136 114 119 117 83 Z" fill={INK} />
-          <path d="M79 101 L92 97 M79 111 L87 109 M127 101 L139 97 M127 111 L134 109" stroke="#7fa6ff" strokeWidth="4" />
-        </g>
-
-        {/* the felt tip, seen only when the cap flies off */}
-        <g {...part("tip")}>
-          <path d="M88 58 L95 42 H129 L136 58 Z" fill="#e8eef2" stroke={INK} strokeWidth="4" />
-          <path d="M102 42 L107 26 C109 22 117 21 119 25 L122 42 Z" fill={CAP} stroke={INK} strokeWidth="4" />
-        </g>
-
-        {/* cap, worn like a hat */}
-        <g {...part("cap")}>
-          <path d="M150 34 C176 30 180 44 178 86 C178 93 168 93 168 86 C168 64 168 54 152 54 Z" fill={CAP_DARK} stroke={INK} strokeWidth="4" />
-          <path d="M61 64 V38 C61 22 72 14 88 14 H136 C152 14 163 22 163 38 V64 C140 71 84 71 61 64 Z" fill={CAP} stroke={INK} strokeWidth="4.5" />
-          <path d="M63 54 C86 61 138 61 161 54 V63 C138 69 86 69 63 63 Z" fill={CAP_DARK} />
-          <path d="M76 30 C79 25 84 23 91 23" stroke="#fff" strokeWidth="5" opacity="0.75" />
-        </g>
-
-        <path {...part("armL")} stroke={INK} strokeWidth="9" />
-        <Hand side="L" />
-      </g>
-
-      <g {...part("dots")} fill={CAP} stroke={INK} strokeWidth="3">
-        <g className={styles.rise}>
-          <circle cx="46" cy="58" r="5" />
-          <circle cx="33" cy="41" r="7.5" />
-          <circle cx="16" cy="19" r="11" />
-        </g>
-      </g>
-      <g {...part("zzz")} stroke={CAP} strokeWidth="5">
-        <g className={styles.rise}>
-          <path d="M178 34 H190 L178 48 H190" />
-          <path d="M194 6 H210 L194 24 H210" />
+        <g {...part("zzz")} stroke={BLUE} strokeWidth="3.6">
+          <g className={styles.rise}>
+            <path d="M180 32 H191 L180 46 H192" />
+            <path d="M195 4 H210 L196 21 H211" />
+          </g>
         </g>
       </g>
     </svg>

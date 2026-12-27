@@ -9,15 +9,8 @@
 /* The drawing sits straight on the board: no box around it. */
 .surface {
   width: 100%;
-  max-width: max(300px, calc(100dvh - 364px));
-  margin-inline: auto;
-  aspect-ratio: 320 / 300;
+  height: max(260px, calc(100dvh - 424px));
   overflow: hidden;
-}
-
-.surfaceWide {
-  max-width: max(440px, calc((100dvh - 350px) * 440 / 300));
-  aspect-ratio: 440 / 300;
 }
 
 .canvas {
@@ -162,7 +155,9 @@
 
 @media (max-width: 900px) {
   .surface {
-    max-width: min(100%, 60dvh);
+    height: auto;
+    max-height: 60dvh;
+    aspect-ratio: var(--shape, 320 / 300);
   }
 
   .captionBar {

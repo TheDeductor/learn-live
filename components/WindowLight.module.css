@@ -8,11 +8,11 @@
   /* Light from a classroom window, falling across the wall. */
   background-image: linear-gradient(
     112deg,
-    transparent 12%,
-    var(--beam) 12.2% 27%,
-    transparent 27.2% 29%,
-    var(--beam) 29.2% 44%,
-    transparent 44.2%
+    transparent 9%,
+    var(--beam) 14% 26%,
+    transparent 28.5% 29.5%,
+    var(--beam) 32% 42%,
+    transparent 48%
   );
 }
 

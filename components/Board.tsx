@@ -111,6 +111,22 @@ function earlierCollidesWithLater(
   return false;
 }
 
+/** Zooms in on what is drawn, counting every step, so a small diagram fills the board and never moves. */
+function fillBoard(root: SVGSVGElement) {
+  const boxes = Array.from(root.querySelectorAll<SVGGElement>(":scope > g[data-step]"), safeBBox).filter((b): b is Box => b !== null);
+  if (!boxes.length) return;
+  const pad = 9;
+  const x1 = Math.min(...boxes.map((b) => b.x1)) - pad;
+  const y1 = Math.min(...boxes.map((b) => b.y1)) - pad;
+  const w = Math.max(...boxes.map((b) => b.x2)) + pad - x1;
+  const h = Math.max(...boxes.map((b) => b.y2)) + pad - y1;
+  // A tiny drawing is not blown up without limit.
+  const width = Math.max(w, 260);
+  const height = Math.max(h, 170);
+  root.setAttribute("viewBox", [x1 - (width - w) / 2, y1 - (height - h) / 2, width, height].map((n) => n.toFixed(1)).join(" "));
+  root.parentElement?.parentElement?.style.setProperty("--shape", (width / height).toFixed(3));
+}
+
 /**
  * Shows the drawing on the whiteboard. For an SVG drawing, steps up to the current step stay
  * visible when they sit in separate areas; any earlier step whose text or box
@@ -128,6 +144,7 @@ export default function Board({ drawing, step, lang = "en-IN", now = null, plain
     if (!root) return;
 
     inkify(root);
+    fillBoard(root);
 
     let cancelled = false;
     const applyLayout = () => {
@@ -180,7 +197,11 @@ export default function Board({ drawing, step, lang = "en-IN", now = null, plain
     const current = root.querySelector<SVGGElement>(`:scope > g[data-step="${step}"]`);
     const finishInk = current ? playInk(root, current) : null;
     if (typeof document !== "undefined" && document.fonts?.ready) {
-      void document.fonts.ready.then(applyLayout);
+      void document.fonts.ready.then(() => {
+        if (cancelled) return;
+        fillBoard(root);
+        applyLayout();
+      });
     }
 
     return () => {
@@ -225,7 +246,7 @@ export default function Board({ drawing, step, lang = "en-IN", now = null, plain
 
   return (
     <div className={styles.wrap}>
-      <div className={wide ? `${styles.surface} ${styles.surfaceWide}` : styles.surface}>
+      <div className={styles.surface}>
         <div
           ref={pageRef}
           className={plain ? `${styles.canvas} ${styles.plain}` : styles.canvas}

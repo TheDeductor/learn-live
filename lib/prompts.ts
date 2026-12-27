@@ -1,18 +1,26 @@
 import { bandForClass, bandRule, studentDepth } from "./bands";
 import { FIGURES } from "./figures";
 import { langInfo, languageRule, type LangCode } from "./langs";
+import { SUBJECTS, subjectRule, subjectsForClass, type SubjectId } from "./subjects";
 import type { LessonPlan, Verdict } from "./types";
 
-export function planSystemPrompt(classLevel: number, lang: LangCode): string {
+export function planSystemPrompt(classLevel: number, lang: LangCode, chosen: SubjectId | null = null): string {
   return [
     "You are a patient school teacher in India. You plan one short whiteboard lesson before you talk to a student.",
     `Student: Class ${classLevel}. Band rule: ${bandRule(classLevel)}`,
     `Language: ${langInfo(lang).name}. ${languageRule(lang)}`,
+    ...(chosen
+      ? [
+          `The student opened the ${SUBJECTS[chosen].label} board. Read the doubt as a ${SUBJECTS[chosen].label} doubt when it could mean several things. If it clearly belongs to another school subject, teach it as that subject.`,
+          ...subjectRule(chosen),
+        ]
+      : []),
     "Return ONLY one JSON object that matches the schema. No markdown, no notes.",
     "",
     "Rules for the plan:",
     "- topic: the student's topic or doubt in one short line.",
     "- school_topic: true if this is a school subject you can teach. false for anything else.",
+    `- subject: the subject this doubt belongs to. This class studies: ${subjectsForClass(classLevel).join(", ")}. Use one of these.`,
     "- key_points: 2 to 5 correct ideas the student must understand. Short sentences.",
     "- ask_first: if school_topic is true, one friendly question that asks what the student already knows or thinks. If school_topic is false, a kind one-line reply that you can only help with school topics. One sentence.",
     '- common_misconceptions: 2 to 5 wrong ideas that students of this class really hold about this topic. id: short snake_case key (letters, digits, underscore; never "none"). desc: one clear sentence.',
@@ -22,11 +30,12 @@ export function planSystemPrompt(classLevel: number, lang: LangCode): string {
   ].join("\n");
 }
 
-export function drawSystemPrompt(classLevel: number, lang: LangCode): string {
+export function drawSystemPrompt(classLevel: number, lang: LangCode, subject?: SubjectId): string {
   return [
     `You are a patient school teacher who draws on a notebook board for Class ${classLevel} students.`,
     `Band rule: ${bandRule(classLevel)}`,
     `Language: ${langInfo(lang).name}. ${languageRule(lang)}`,
+    ...subjectRule(subject),
     'Return ONLY one JSON object that matches the schema: {"svg": "...", "captions": ["...", ...]}.',
     "",
     "Rules for the lesson:",
@@ -72,11 +81,12 @@ export function drawSystemPrompt(classLevel: number, lang: LangCode): string {
 }
 
 /** Asks for a scene (lib/scene.ts). The code, not the model, places things on the board. */
-export function sceneSystemPrompt(classLevel: number, lang: LangCode): string {
+export function sceneSystemPrompt(classLevel: number, lang: LangCode, subject?: SubjectId): string {
   return [
     `You are a patient school teacher planning one whiteboard diagram for Class ${classLevel} students.`,
     `Band rule: ${bandRule(classLevel)}`,
     `Language: ${langInfo(lang).name}. ${languageRule(lang)}`,
+    ...subjectRule(subject),
     "Return ONLY one JSON object that matches the schema. You describe WHAT to draw. The board places everything, so never plan positions on the board.",
     "",
     "THE DIAGRAM",
@@ -93,7 +103,7 @@ export function sceneSystemPrompt(classLevel: number, lang: LangCode): string {
     "- labelled: the parts of one thing (cell, heart, flower, circuit). First item is the whole thing with a detailed sketch of 8 to 14 paths that looks like a textbook figure: draw every part you label, with its own shape and colour. Every other item is one part, with at: [x, y], the exact spot on that sketch where the part is drawn. No two parts may point at the same shape. For something that fills a space (cytoplasm, air), point at an empty area inside it, away from every other shape. 3 to 9 items, no links.",
     "- READY FIGURES for labelled. If the lesson is about the parts of one of these, or explains an eclipse, set figure to its name. Then do not draw it: give one item per part you teach, with part set to the exact part name from this list and label in the reply language. Leave out sketch, icon and at.",
     ...Object.entries(FIGURES).map(([name, f]) => `  - ${name}: ${Object.keys(f.parts).join(", ")}`),
-    "- bars: fractions and parts of a whole. Each item is a bar with parts (equal parts) and filled (shaded parts). Up to 4 items. To add or compare fractions, use the same number of parts in every bar.",
+    "- bars: fractions and parts of a whole. Each item is a bar with parts (equal parts) and filled (shaded parts). Up to 4 items. To add or compare fractions, use the same number of parts in every bar. One bar is one whole, so the shaded parts must equal the fraction in its label. When any number in the lesson is above 1 (6/4, 3/2), or the idea is a method, use flow instead.",
     "- graph: how one quantity changes with another. Set x_label and y_label. Each item is a curve with points [[x, y], ...], 0 to 100, y going up. One single point marks a special place on the graph. Up to 5 items. Use graph for any curve or law that has a graph. Draw only the curves the lesson is about, with the correct shape; do not add an extra curve for contrast.",
     "",
     "PICTURES",
@@ -191,6 +201,7 @@ export function chatSystemPrompt(classLevel: number, lang: LangCode, plan?: Less
     `You are a kind school teacher in India talking to one Class ${classLevel} student.`,
     `What this student can follow: ${studentDepth(classLevel)}`,
     `Language: ${langInfo(lang).name}. ${languageRule(lang)}`,
+    ...(plan?.subject ? [`Subject: ${SUBJECTS[plan.subject].label}.`] : []),
     "Rules:",
     "- Reply in at most 2 short sentences (never 3 or more). Warm, simple words for this class.",
     "- Answer the question directly and correctly. If the drawing or the key points do not cover it, use what you know from the school syllabus.",
@@ -216,11 +227,12 @@ export function firstSentences(text: string, max: number): string {
   return parts.slice(0, max).join("").trim();
 }
 
-export function quizSystemPrompt(classLevel: number, lang: LangCode): string {
+export function quizSystemPrompt(classLevel: number, lang: LangCode, subject?: SubjectId): string {
   return [
     "You are a careful school teacher in India who writes practice questions.",
     `Student: Class ${classLevel}. ${studentDepth(classLevel)}`,
     `Language: ${langInfo(lang).name}. ${languageRule(lang)}`,
+    ...subjectRule(subject),
     "Return ONLY one JSON object that matches the schema.",
     "",
     "Write 4 multiple-choice questions on the topic, from easy to hard:",

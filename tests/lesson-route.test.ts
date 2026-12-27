@@ -180,14 +180,26 @@ describe("POST /api/lesson mode=draw with a scene", () => {
     expect(rf.json_schema.name).toBe("board_scene");
   });
 
-  it("falls back to a raw SVG drawing when the scene is not usable", async () => {
+  it("sends a faulty scene back once with the reason", async () => {
     const fn = mockFetch([
+      { body: chatReply(JSON.stringify({ ...scene, layout: "spiral" })) },
+      { body: chatReply(JSON.stringify(scene)) },
+    ]);
+    const data = await (await post({ ...drawBase, verdict: "partial", misconceptionId: null })).json();
+    expect(data.ok).toBe(true);
+    expect(data.wide).toBeTruthy();
+    expect(fn).toHaveBeenCalledTimes(2);
+  });
+
+  it("falls back to a raw SVG drawing when the scene is not usable twice", async () => {
+    const fn = mockFetch([
+      { body: chatReply(JSON.stringify({ ...scene, layout: "spiral" })) },
       { body: chatReply(JSON.stringify({ ...scene, layout: "spiral" })) },
       { body: chatReply(JSON.stringify({ svg: makeSvg(), captions: ["a", "b", "c"] })) },
     ]);
     const data = await (await post({ ...drawBase, verdict: "partial", misconceptionId: null })).json();
     expect(data.ok).toBe(true);
-    expect(fn).toHaveBeenCalledTimes(2);
+    expect(fn).toHaveBeenCalledTimes(3);
   });
 });
 

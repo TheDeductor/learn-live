@@ -1,3 +1,5 @@
+import type { SubjectId } from "./subjects";
+
 export type Misconception = { id: string; desc: string };
 
 export type CheckQuestion = {
@@ -10,6 +12,8 @@ export type CheckQuestion = {
 export type LessonPlan = {
   topic: string;
   school_topic: boolean;
+  /** Missing in lessons saved before subjects existed. */
+  subject?: SubjectId;
   key_points: string[];
   ask_first: string;
   common_misconceptions: Misconception[];

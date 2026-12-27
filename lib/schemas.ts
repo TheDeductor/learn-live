@@ -1,4 +1,5 @@
 import { FIGURE_NAMES } from "./figures";
+import { SUBJECT_IDS } from "./subjects";
 
 /** JSON schema for the fast plan call (DeepSeek V4.1 Flash). */
 export const PLAN_SCHEMA = {
@@ -7,6 +8,7 @@ export const PLAN_SCHEMA = {
   required: [
     "topic",
     "school_topic",
+    "subject",
     "key_points",
     "ask_first",
     "common_misconceptions",
@@ -16,6 +18,7 @@ export const PLAN_SCHEMA = {
   properties: {
     topic: { type: "string" },
     school_topic: { type: "boolean" },
+    subject: { type: "string", enum: SUBJECT_IDS },
     key_points: { type: "array", items: { type: "string" }, minItems: 2, maxItems: 5 },
     ask_first: { type: "string" },
     common_misconceptions: {

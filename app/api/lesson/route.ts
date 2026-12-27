@@ -8,6 +8,7 @@ import {
 import { chatJson } from "@/lib/model";
 import { guardRequest } from "@/lib/guard";
 import { bandForClass, normalizeClassLevel } from "@/lib/bands";
+import { fitSubject, isSubject } from "@/lib/subjects";
 import { isLangCode, LANG_CODES, type LangCode } from "@/lib/langs";
 import { layoutScene, MAX_SCENE_TEXTS, WIDE_W } from "@/lib/layout";
 import { normalizeScene } from "@/lib/scene";
@@ -86,8 +87,9 @@ async function handlePlan(
     return badInput("Topic must be 2 to 4000 characters.");
   }
 
+  const chosen = isSubject(body.subject) ? fitSubject(body.subject, classLevel) : null;
   const base: ChatMessage[] = [
-    { role: "system", content: planSystemPrompt(classLevel, lang) },
+    { role: "system", content: planSystemPrompt(classLevel, lang, chosen) },
     { role: "user", content: input },
   ];
   const errors: string[] = [];
@@ -107,7 +109,10 @@ async function handlePlan(
     const payload = await chatJson(messages, "lesson_plan", PLAN_SCHEMA, 1500, 14_000, "low", deadlineAt);
     const raw = parseJsonObject(firstMessageContent(payload));
     const { plan, errors: planErrors } = normalizePlan(raw);
-    if (plan) return Response.json({ plan: { ...plan, check: mixOptions(plan.check) } });
+    if (plan) {
+      const subject = fitSubject(plan.subject, classLevel) ?? chosen ?? undefined;
+      return Response.json({ plan: { ...plan, subject, check: mixOptions(plan.check) } });
+    }
     errors.push(...(planErrors.length ? planErrors : ["Reply was not valid JSON."]));
   }
 
@@ -144,7 +149,7 @@ async function handleDraw(
     misconceptionId = id;
   }
 
-  const system = drawSystemPrompt(classLevel, lang);
+  const system = drawSystemPrompt(classLevel, lang, plan.subject);
   const task = drawUserContent({ plan, classLevel, lang, verdict, misconceptionId, studentAnswer });
 
   const errors: string[] = [];
@@ -157,22 +162,22 @@ async function handleDraw(
   // If that fails, the model draws raw SVG below.
   if (process.env.DRAW_ENGINE !== "svg") {
     try {
-      const payload = await chatJson(
-        [
-          { role: "system", content: sceneSystemPrompt(classLevel, lang) },
-          { role: "user", content: task },
-        ],
-        "board_scene",
-        SCENE_SCHEMA,
-        4000,
-        18_000,
-        "none",
-        deadlineAt,
-      );
-      const raw = parseJsonObject(firstMessageContent(payload));
-      const { drawing, errors: sceneErrors } = drawingFromScene(raw, classLevel, verdict === "misconception");
-      if (drawing) return Response.json({ ok: true, fallback: false, svg: drawing.svg, wide: drawing.wide, steps: drawing.steps });
-      console.warn(`[draw] scene failed: ${sceneErrors.join("; ")}`);
+      const messages: ChatMessage[] = [
+        { role: "system", content: sceneSystemPrompt(classLevel, lang, plan.subject) },
+        { role: "user", content: task },
+      ];
+      // A scene with a mistake goes back once with the reason. Scenes are quick, and better than raw SVG.
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const payload = await chatJson(messages, "board_scene", SCENE_SCHEMA, 4000, 18_000, "none", deadlineAt);
+        const reply = firstMessageContent(payload);
+        const { drawing, errors: sceneErrors } = drawingFromScene(parseJsonObject(reply), classLevel, verdict === "misconception");
+        if (drawing) return Response.json({ ok: true, fallback: false, svg: drawing.svg, wide: drawing.wide, steps: drawing.steps });
+        console.warn(`[draw] scene ${attempt + 1} failed: ${sceneErrors.join("; ")}`);
+        messages.push(
+          { role: "assistant", content: typeof reply === "string" ? reply : "" },
+          { role: "user", content: `That scene was not accepted: ${sceneErrors.join("; ")}. Return the full corrected JSON only.` },
+        );
+      }
     } catch (err) {
       if (!(err instanceof SarvamError) || (err.code !== "TIMEOUT" && err.code !== "UPSTREAM")) throw err;
       console.warn(`[draw] scene call failed: ${err.code}`);

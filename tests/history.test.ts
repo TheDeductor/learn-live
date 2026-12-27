@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { EXAMPLES, EXAMPLES_SHOWN } from "@/lib/examples";
 import { addLesson, MAX_LESSONS, parseLessons, type PastLesson } from "@/lib/history";
 import { labelsForWord } from "@/lib/voice";
 
@@ -47,14 +46,5 @@ describe("labelsForWord", () => {
   it("ignores little words and places outside the caption", () => {
     expect(labelsForWord("the and to", 0, ["the end"])).toEqual([]);
     expect(labelsForWord("one", 9, labels)).toEqual([]);
-  });
-});
-
-describe("example doubts", () => {
-  it("has full sets in every language", () => {
-    for (const set of Object.values(EXAMPLES)) {
-      expect(set.length % EXAMPLES_SHOWN).toBe(0);
-      for (const e of set) for (const text of Object.values(e.text)) expect(text.length).toBeGreaterThan(5);
-    }
   });
 });

@@ -213,6 +213,7 @@ lib/
   svg.ts                   # DOMPurify + structural/geometry SVG validator
   types.ts                 # Shared TypeScript types
   voice.ts                 # Client recorder/timer/caption helpers
+  subjects.ts              # Subjects per class, board ruling and teaching rules
   rig.ts                   # Spring skeleton of the marker character
   mouth.ts                 # Lip shapes read from the voice clip
   sounds.ts                # Short classroom sounds, made in the browser

@@ -1,3 +1,4 @@
+import { isSubject } from "./subjects";
 import type { CheckQuestion, LessonPlan, Misconception } from "./types";
 
 /** Pull one JSON object out of a model reply, with or without code fences. */
@@ -174,7 +175,7 @@ export function normalizePlan(raw: unknown): { plan: LessonPlan | null; errors: 
   }
 
   return {
-    plan: { topic, school_topic, key_points, ask_first, common_misconceptions: misconceptions, check, confidence },
+    plan: { topic, school_topic, ...(isSubject(r.subject) && { subject: r.subject }), key_points, ask_first, common_misconceptions: misconceptions, check, confidence },
     errors: [],
   };
 }

@@ -21,7 +21,7 @@ export type Senses = {
 const REST = {
   y: 0, lean: 0, squash: 0,
   capA: -4, capY: 0,
-  lx: 31, ly: 128, la: -30, lMid: 1, lSide: 0,
+  lx: 33, ly: 134, la: -30, lMid: 1, lSide: 0,
   rx: 160, ry: 196, ra: 180, rMid: 0, rSide: 0,
   browL: 0, browLA: 0, browR: 0, browRA: 0,
   lidL: 0, lidR: 0, px: 0, py: 1,
@@ -102,7 +102,7 @@ export function targetsFor(rig: Rig, senses: Senses): Pose {
   if (mood === "idle") {
     if (rig.act === "tap") t.foot = Math.max(0, Math.sin(clock * 13)) * -13;
     if (rig.act === "cap") {
-      Object.assign(t, { rx: 172, ry: 44, ra: -40, rSide: 0.5, rMid: 0.5, lean: -3, capA: 3 + Math.sin(clock * 9) * 4, py: -7, px: 4 });
+      Object.assign(t, { rx: 192, ry: 62, ra: -42, rSide: 1, rMid: 1, lean: -3, capA: 3 + Math.sin(clock * 9) * 4, py: -7, px: 4 });
     }
     if (rig.act === "wave") {
       Object.assign(t, { lx: 24, ly: 88, la: Math.sin(clock * 11) * 24, lSide: 1, lean: -3, px: 0, py: 1, open: 0.35 });
@@ -125,11 +125,11 @@ export function targetsFor(rig: Rig, senses: Senses): Pose {
     t.lean = Math.sin(clock * 1.7) * 2.6 + (senses.point === null ? 0 : -2.5);
     if (senses.point === null) {
       // No label to point at: hands talk along.
-      t.lx = 29 + Math.sin(clock * 2.3) * 8;
+      t.lx = 34 + Math.sin(clock * 2.3) * 8;
       t.ly = 134 + Math.sin(clock * 3.1) * 12;
       t.la = -24 + Math.sin(clock * 2.7) * 20;
       t.lSide = 0.8;
-      t.rx = 188 + Math.sin(clock * 1.9) * 5;
+      t.rx = 184 + Math.sin(clock * 1.9) * 5;
       t.ry = 150 + Math.sin(clock * 2.6) * 10;
       t.ra = 38 + Math.sin(clock * 2.2) * 16;
       t.rSide = 0.8;
@@ -137,12 +137,12 @@ export function targetsFor(rig: Rig, senses: Senses): Pose {
     } else {
       const angle = Math.max(-125, Math.min(20, senses.point));
       const rad = (angle * Math.PI) / 180;
-      Object.assign(t, { lx: 52 + Math.sin(rad) * 38, ly: 142 - Math.cos(rad) * 34 + m.open * 3, la: angle, lMid: 1.25 });
+      Object.assign(t, { lx: 50 + Math.sin(rad) * 22, ly: 146 - Math.cos(rad) * 24 + m.open * 3, la: angle, lMid: 1.25 });
     }
   } else if (mood === "thinking") {
     const side = Math.floor(since / 2.2) % 2 ? 1 : -1;
     Object.assign(t, {
-      lean: 4 * side, lx: 92, ly: 178, la: 38 + Math.sin(clock * 5) * 7, lMid: 0.7, px: 6 * side, py: -9,
+      lean: 4 * side, lx: 84, ly: 192, la: 24 + Math.sin(clock * 5) * 7, lMid: 0.7, px: 6 * side, py: -9,
       browL: side < 0 ? -7 : 3, browLA: -8, browR: side < 0 ? 4 : -7, browRA: -9, lidL: side < 0 ? 0 : 0.28, lidR: side < 0 ? 0.28 : 0,
       open: 0, smile: -0.35, wide: -0.3, mouthX: 7 * side, dots: 1, capA: -4 + 5 * side,
     });
@@ -156,7 +156,7 @@ export function targetsFor(rig: Rig, senses: Senses): Pose {
     Object.assign(t, { smile: 1, open: party ? 0.95 : 0.55, wide: 0.9, browL: -8, browR: -8, shades: 0, shadesOn: 1, capY: -27, capA: -17 });
     if (party) {
       const wave = Math.sin(clock * 13);
-      Object.assign(t, { lx: 32 + wave * 5, ly: 64, la: -12 + wave * 14, lSide: 1, rx: 188 - wave * 5, ry: 64, ra: 12 - wave * 14, rMid: 1, rSide: 1 });
+      Object.assign(t, { lx: 34 + wave * 5, ly: 82, la: -12 + wave * 14, lSide: 1, rx: 188 - wave * 5, ry: 82, ra: 12 - wave * 14, rMid: 1, rSide: 1 });
     } else {
       // Then he plays it cool.
       Object.assign(t, { lean: 3 + Math.sin(clock * 3) * 2.5, capA: -9, capY: -20 });
@@ -235,29 +235,31 @@ export function settle(rig: Rig, senses: Senses) {
 const f = (n: number) => String(Math.round(n * 100) / 100);
 const limit = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
-/** A rubber arm: it bends more when the hand comes close, with the elbow falling down and outwards. */
-function noodle([sx, sy]: Vec, [hx, hy]: Vec, outwards: -1 | 1): string {
+/** A rubber arm and the hand at its end. The elbow falls down and outwards, more so when the hand comes close. */
+function arm([sx, sy]: Vec, [hx, hy]: Vec, handAngle: number, outwards: -1 | 1) {
   const dx = hx - sx;
   const dy = hy - sy;
   const far = Math.hypot(dx, dy) || 1;
   // Eased through zero, so the elbow swings over instead of snapping.
   const side = limit(((-dy / far) * outwards + (dx / far) * 0.85) * 3, -1, 1);
   const bend = Math.sqrt(Math.max(140, 84 * 84 - far * far)) * 0.72 * side;
-  return `M ${f(sx)} ${f(sy)} Q ${f(sx + dx / 2 + (-dy / far) * bend)} ${f(sy + dy / 2 + (dx / far) * bend)} ${f(hx)} ${f(hy)}`;
+  const ex = sx + dx / 2 + (-dy / far) * bend;
+  const ey = sy + dy / 2 + (dx / far) * bend;
+  // A wrist only turns so far from the line of the forearm.
+  const forearm = (Math.atan2(hx - ex, ey - hy) * 180) / Math.PI;
+  const turn = ((((handAngle - forearm + 180) % 360) + 360) % 360) - 180;
+  return {
+    path: { d: `M ${f(sx)} ${f(sy)} Q ${f(ex)} ${f(ey)} ${f(hx)} ${f(hy)}` },
+    hand: { transform: `translate(${f(hx)} ${f(hy)}) rotate(${f(forearm + limit(turn, -58, 58))})` },
+  };
 }
 
-/** Three fingers in the glove's own space, where up is 0 degrees. */
-function fingers(middle: number, sides: number): string {
-  return ([[-46, sides], [0, middle], [46, sides]] as Vec[])
-    .map(([angle, length]) => {
-      const reach = limit(length, 0, 1.4) * 23;
-      const rad = (angle * Math.PI) / 180;
-      return `M 0 0 L ${f(Math.sin(rad) * reach)} ${f(-Math.cos(rad) * reach)}`;
-    })
-    .join(" ");
+/** Hands are whole drawings that get swapped, not fingers that stretch. */
+const HANDS = ["fist", "point", "open"] as const;
+function handShown(side: "L" | "R", middle: number, sides: number) {
+  const now = sides > 0.45 ? "open" : middle > 0.45 ? "point" : "fist";
+  return Object.fromEntries(HANDS.map((name) => [`${name}${side}`, { opacity: name === now ? "1" : "0" }]));
 }
-
-export const EYES = { left: { x: 96, y: 110, rx: 21, ry: 25 }, right: { x: 133, y: 110, rx: 19, ry: 22 } };
 
 /** SVG attributes for each named part. The same function draws the first picture on the server. */
 export function attrsFor(p: Pose): Record<string, Record<string, string>> {
@@ -266,18 +268,17 @@ export function attrsFor(p: Pose): Record<string, Record<string, string>> {
   const air = Math.min(0, p.y);
 
   const open = limit(p.open, 0, 1.1);
-  const half = 21 + p.wide * 5 - open * 2;
+  const half = 15 + p.wide * 4 - open * 2;
   const mx = 114 + p.mouthX;
   const corner = 148 - p.smile * 6;
   const top = 148 + p.smile * 8 - open * 5;
-  const bottom = Math.max(top, 148 + p.smile * 10 + open * 33);
-  const lip = (corner + top) / 2;
+  const bottom = Math.max(top, 148 + p.smile * 10 + open * 25);
   const mouth = `M ${f(mx - half)} ${f(corner)} Q ${f(mx)} ${f(top)} ${f(mx + half)} ${f(corner)} C ${f(mx + half * 0.95)} ${f(bottom)} ${f(mx - half * 0.95)} ${f(bottom)} ${f(mx - half)} ${f(corner)} Z`;
 
-  const lid = (eye: { y: number; ry: number }, closed: number) => ({
-    height: f(limit(closed, 0, 1) * (eye.ry * 2 + 2) + 0.01),
-  });
-  const glove = (x: number, y: number, a: number) => ({ transform: `translate(${f(x)} ${f(y)}) rotate(${f(a)})` });
+  // A closed eye is a short dash.
+  const eye = (closed: number) => ({ ry: f(1.3 + (1 - limit(closed, 0, 1)) * (6.4 + p.ear * 1.2)) });
+  const left = arm([72, 160], [p.lx, p.ly], p.la, -1);
+  const right = arm([152, 160], [p.rx, p.ry], p.ra, 1);
   const leg = (x: number) => `M ${x} ${f(210 + p.y)} Q ${f(x + p.lean * 0.6)} ${f(228 + p.y)} ${x} ${f(244 + air * 0.82)}`;
   const shadow = 1 + air / 90;
 
@@ -288,24 +289,23 @@ export function attrsFor(p: Pose): Record<string, Record<string, string>> {
     legR: { d: leg(130) },
     shoeL: { transform: `translate(0 ${f(air * 0.82)})` },
     shoeR: { transform: `translate(0 ${f(air * 0.82)}) rotate(${f(p.foot)} 121 258)` },
-    armL: { d: noodle([72, 160], [p.lx, p.ly], -1) },
-    armR: { d: noodle([152, 160], [p.rx, p.ry], 1) },
-    handL: glove(p.lx, p.ly, p.la),
-    handR: glove(p.rx, p.ry, p.ra),
-    fingersL: { d: fingers(p.lMid, p.lSide) },
-    fingersLin: { d: fingers(p.lMid, p.lSide) },
-    fingersR: { d: fingers(p.rMid, p.rSide) },
-    fingersRin: { d: fingers(p.rMid, p.rSide) },
-    pupils: { transform: `translate(${f(p.px)} ${f(p.py)})` },
-    lidL: lid(EYES.left, p.lidL),
-    lidR: lid(EYES.right, p.lidR),
-    browL: { transform: `translate(0 ${f(p.browL)}) rotate(${f(p.browLA)} 90 79)` },
-    browR: { transform: `translate(0 ${f(p.browR)}) rotate(${f(p.browRA)} 134 80)` },
+    armL: left.path,
+    armR: right.path,
+    handL: left.hand,
+    handR: right.hand,
+    ...handShown("L", p.lMid, p.lSide),
+    ...handShown("R", p.rMid, p.rSide),
+    // The whole face slides a little with the eyes, as if the head turned.
+    face: { transform: `translate(${f(p.px * 0.5)} ${f(p.py * 0.35)})` },
+    eyes: { transform: `translate(${f(p.px * 0.8)} ${f(p.py * 0.75)})` },
+    eyeL: eye(p.lidL),
+    eyeR: eye(p.lidR),
+    browL: { transform: `translate(0 ${f(p.browL)}) rotate(${f(p.browLA)} 97 90)` },
+    browR: { transform: `translate(0 ${f(p.browR)}) rotate(${f(p.browRA)} 131 90)` },
     mouth: { d: mouth },
     mouthClip: { d: mouth },
     mouthLine: { d: mouth },
     tongue: { cx: f(mx + 1), cy: f(corner + (bottom - corner) * 0.75), rx: f(half * 0.72), ry: f(5 + open * 9) },
-    teeth: { transform: `translate(${f(mx)} ${f(lip)})`, opacity: p.smile > 0.45 ? "1" : "0" },
     ear: { transform: `translate(74 104) scale(${f(limit(p.ear, 0, 1.4))}) translate(-74 -104)` },
     shades: { transform: `translate(0 ${f(p.shades)}) rotate(${f(p.shades * 0.16)} 114 96)`, opacity: f(limit(p.shadesOn * 1.4, 0, 1)) },
     tip: { opacity: p.capY < -7 ? "1" : "0" },
