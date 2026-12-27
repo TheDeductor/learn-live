@@ -1268,6 +1268,67 @@
   font-weight: 600;
 }
 
+.quickItem[aria-pressed="true"] {
+  background-size: 100% 100%;
+}
+
+.offline {
+  padding: 6px 14px;
+  border-radius: 10px 14px 9px 13px;
+  background: #ffec9f;
+  font-weight: 600;
+}
+
+.about {
+  color: var(--blue);
+  font-weight: 600;
+}
+
+/* Only where there is likely a camera to hold up to a page. */
+.camera {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .camera {
+    display: inline-flex;
+  }
+}
+
+/* Exam paper: a line under each row of writing. */
+.ruled {
+  line-height: 32px;
+  background-image: repeating-linear-gradient(transparent 0 30px, var(--line) 30px 31px, transparent 31px 32px);
+  background-attachment: local;
+  background-origin: content-box;
+}
+
+.fixNote {
+  padding-inline-start: var(--space-3);
+  border-inline-start: 3px solid var(--red);
+}
+
+.model summary {
+  min-height: 40px;
+  color: var(--blue);
+  font-weight: 600;
+  cursor: var(--cur-hand);
+}
+
+/* Ideas to pick from, as notes in the student's own words. */
+.guesses {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.guesses .quickItem {
+  width: 100%;
+  text-align: start;
+}
+
 .names {
   display: flex;
   flex-wrap: wrap;

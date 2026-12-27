@@ -4,6 +4,7 @@
  *
  *   npx tsx scripts/record-lessons.mts [server] [lesson id ...]
  *
+ * A lesson that is already recorded keeps its plan and drawings, and only gets what is missing. Add --new to start it again.
  * Needs the app running (default http://localhost:3000) and ffmpeg. Look at each lesson before you commit it.
  */
 import { execFileSync } from "node:child_process";
@@ -13,7 +14,9 @@ import { paceForClass } from "../lib/bands";
 import { linesToRecord, READY, type ReadyLesson, type ReadyNote } from "../lib/ready";
 import type { LessonPlan, Opener } from "../lib/types";
 
-const [server = "http://localhost:3000", ...only] = process.argv.slice(2);
+const args = process.argv.slice(2);
+const fresh = args.includes("--new");
+const [server = "http://localhost:3000", ...only] = args.filter((a) => a !== "--new");
 const OUT = path.join(import.meta.dirname, "../public/ready");
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
@@ -26,57 +29,85 @@ async function post<T>(url: string, body: unknown): Promise<T> {
     });
     if (res.ok) return (await res.json()) as T;
     if (attempt === 4) throw new Error(`${url}: ${res.status} ${await res.text()}`);
-    // The app allows about 20 calls a minute.
+    // The app allows about 60 calls a minute.
     await wait(res.status === 429 ? 30_000 : 2_000);
   }
 }
 
-async function record(note: ReadyNote) {
-  const base = { classLevel: note.classLevel, lang: note.lang };
+type Base = { classLevel: number; lang: ReadyNote["lang"] };
+type Draft = Omit<ReadyLesson, "clips">;
+
+/** "Show me" questions. The second, blind answer can drop them all, so an empty list is tried again. */
+async function askFor(base: Base, plan: LessonPlan, drawing: ReadyLesson["drawing"]) {
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const { questions } = await post<{ questions: ReadyLesson["points"] }>("/api/point", {
+      ...base, plan, parts: drawing.spots!.tall.map(({ id, label }) => ({ id, label })), captions: drawing.steps.map((s) => s.caption),
+    });
+    if (questions.length) return questions;
+  }
+  return [];
+}
+
+async function draw(base: Base, plan: LessonPlan, mistake: { id: string; desc: string } | null) {
+  const drawn = await post<ReadyLesson["drawing"] & { ok: boolean }>("/api/lesson", {
+    mode: "draw", ...base, plan, verdict: mistake ? "misconception" : "unclear", misconceptionId: mistake?.id ?? null, studentAnswer: mistake?.desc ?? "?",
+  });
+  if (!drawn.ok || !drawn.spots) throw new Error("no drawing");
+  const drawing: ReadyLesson["drawing"] = { kind: "svg", svg: drawn.svg, wide: drawn.wide, steps: drawn.steps, spots: drawn.spots };
+  return { drawing, points: await askFor(base, plan, drawing) };
+}
+
+const say = (base: Base, plan: LessonPlan, content: string) =>
+  post<{ reply: string }>("/api/chat", { ...base, plan, messages: [{ role: "user", content }] }).then((r) => r.reply);
+
+async function makeLesson(note: ReadyNote, base: Base): Promise<Draft> {
   const asked = { ...base, subject: note.subject, input: note.topic };
   const opener = await post<Opener>("/api/opener", asked);
   const made = await post<{ plan: LessonPlan }>("/api/lesson", { mode: "plan", ...asked });
   const plan = { ...made.plan, topic: opener.topic, ask_first: opener.ask_first };
-  const drawn = await post<ReadyLesson["drawing"] & { ok: boolean }>("/api/lesson", {
-    mode: "draw", ...base, plan, verdict: "unclear", studentAnswer: "?",
-  });
-  if (!drawn.ok || !drawn.spots) throw new Error("no drawing");
-  const points = await post<{ questions: ReadyLesson["points"] }>("/api/point", {
-    ...base, plan, parts: drawn.spots.tall.map(({ id, label }) => ({ id, label })), captions: drawn.steps.map((s) => s.caption),
-  });
+  const first = await draw(base, plan, null);
   const quiz = await post<{ questions: ReadyLesson["quiz"] }>("/api/quiz", { ...base, plan, asked: [] });
-  const recap = await post<{ reply: string }>("/api/chat", {
-    ...base,
-    plan,
-    messages: [{ role: "user", content: `The student answered the check question correctly: "${plan.check.question}". Give a two-line recap of the main idea in very simple words. Start with a kind word.` }],
-  });
+  const recap = await say(base, plan, `The student answered the check question correctly: "${plan.check.question}". Give a two-line recap of the main idea in very simple words. Start with a kind word.`);
+  return { topic: note.topic, ...base, picture: opener.picture, plan, ...first, quiz: quiz.questions, recap, rightIdea: "", fixes: {} };
+}
 
-  const lesson: Omit<ReadyLesson, "clips"> = {
-    topic: note.topic,
-    ...base,
-    picture: opener.picture,
+async function record(note: ReadyNote) {
+  const base = { classLevel: note.classLevel, lang: note.lang };
+  const file = path.join(OUT, `${note.id}.json`);
+  const old = !fresh && fs.existsSync(file) ? (JSON.parse(fs.readFileSync(file, "utf8")) as ReadyLesson) : null;
+  const lesson: Draft = old ?? (await makeLesson(note, base));
+  const { plan } = lesson;
+  lesson.fixes ??= {};
+  if (!lesson.points.length) lesson.points = await askFor(base, plan, lesson.drawing);
+  lesson.rightIdea ||= await say(
+    base,
     plan,
-    drawing: { kind: "svg", svg: drawn.svg, wide: drawn.wide, steps: drawn.steps, spots: drawn.spots },
-    points: points.questions,
-    quiz: quiz.questions,
-    recap: recap.reply,
-  };
+    `Before the lesson you asked: "${plan.ask_first}". Write the short answer of a student who already understands this topic well: one plain sentence, in the student's own simple words, with the main idea. Only that sentence.`,
+  );
+  for (const mistake of plan.common_misconceptions.slice(0, 3)) lesson.fixes[mistake.id] ??= await draw(base, plan, mistake);
 
   const folder = path.join(OUT, note.id);
-  fs.rmSync(folder, { recursive: true, force: true });
   fs.mkdirSync(folder, { recursive: true });
+  // Numbers are never used twice: phones keep these files for good (public/sw.js).
+  let last = Math.max(0, ...fs.readdirSync(folder).map((f) => parseInt(f, 10) || 0));
   const clips: Record<string, string> = {};
   const lines = linesToRecord(lesson);
-  for (const [i, text] of lines.entries()) {
+  for (const text of lines) {
+    if (old?.clips[text]) {
+      clips[text] = old.clips[text];
+      continue;
+    }
     const { audioBase64 } = await post<{ audioBase64: string }>("/api/speech/tts", { text, lang: note.lang, pace: paceForClass(note.classLevel) });
-    const file = `${i + 1}.mp3`;
-    execFileSync("ffmpeg", ["-v", "error", "-y", "-i", "pipe:0", "-ac", "1", "-b:a", "48k", path.join(folder, file)], {
+    const clip = `${++last}.mp3`;
+    execFileSync("ffmpeg", ["-v", "error", "-y", "-i", "pipe:0", "-ac", "1", "-b:a", "48k", path.join(folder, clip)], {
       input: Buffer.from(audioBase64, "base64"),
     });
-    clips[text] = `/ready/${note.id}/${file}`;
+    clips[text] = `/ready/${note.id}/${clip}`;
   }
-  fs.writeFileSync(path.join(OUT, `${note.id}.json`), JSON.stringify({ ...lesson, clips }));
-  console.log(`${note.id}: ${lesson.drawing.steps.length} steps, ${lesson.points.length} to show, ${lesson.quiz.length} quiz, ${lines.length} clips`);
+  const kept = new Set(Object.values(clips).map((c) => path.basename(c)));
+  for (const f of fs.readdirSync(folder)) if (!kept.has(f)) fs.rmSync(path.join(folder, f));
+  fs.writeFileSync(file, JSON.stringify({ ...lesson, clips }));
+  console.log(`${note.id}: ${lesson.drawing.steps.length} steps, ${Object.keys(lesson.fixes).length} fixes, ${lesson.points.length} to show, ${lesson.quiz.length} quiz, ${lines.length} clips`);
 }
 
 for (const note of READY) {

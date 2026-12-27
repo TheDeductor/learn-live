@@ -1,0 +1,84 @@
+.sheet {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-4);
+  max-width: 62ch;
+  min-height: 260px;
+  margin-inline: auto;
+  padding: var(--space-3) var(--space-2);
+}
+
+.question {
+  font-family: var(--font-hand-stack);
+  font-size: clamp(24px, 2.6vw, 34px);
+  line-height: 1.35;
+}
+
+.worth {
+  align-self: flex-end;
+  padding: 2px 14px;
+  border: 2px solid var(--red);
+  border-radius: 50% 46% 52% 48% / 58% 50% 54% 48%;
+  color: var(--red);
+  font-weight: 600;
+}
+
+.points {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.points li {
+  display: grid;
+  grid-template-columns: 34px 1fr;
+  gap: var(--space-3);
+}
+
+.points svg {
+  width: 32px;
+  height: 32px;
+  fill: none;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.points path {
+  stroke-dasharray: 1;
+}
+
+.got svg {
+  stroke: var(--green);
+}
+
+.missed svg {
+  stroke: var(--red);
+}
+
+.note {
+  color: var(--red);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .points path {
+    animation: ink 420ms var(--ease) backwards;
+  }
+
+  .points li:nth-child(2) path {
+    animation-delay: 260ms;
+  }
+
+  .points li:nth-child(3) path {
+    animation-delay: 520ms;
+  }
+
+  @keyframes ink {
+    from {
+      stroke-dashoffset: 1;
+    }
+  }
+}

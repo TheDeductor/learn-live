@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { checkRateLimit, checkSameOrigin, guardRequest } from "@/lib/guard";
+import { describe, expect, it, vi } from "vitest";
+import { checkRateLimit, checkSameOrigin, guardRequest, resetRateLimits, spendOne } from "@/lib/guard";
 
 describe("lib/guard", () => {
   it("allows up to max requests per IP+bucket and returns 429 with Retry-After after", async () => {
@@ -85,3 +85,21 @@ describe("lib/guard", () => {
   });
 });
 
+
+it("stops paid calls for the day once the shared budget is used, and starts again the next day", async () => {
+  resetRateLimits();
+  vi.useFakeTimers({ now: new Date("2026-12-28T06:00:00Z") });
+  let refused: Response | null = null;
+  let calls = 0;
+  while (!refused && calls < 5000) {
+    refused = spendOne("ai");
+    calls++;
+  }
+  expect(refused?.status).toBe(429);
+  expect((await refused?.json()).error.code).toBe("DAY_LIMIT");
+  expect(calls).toBe(2501);
+  expect(spendOne("voice")).toBeNull();
+  vi.setSystemTime(new Date("2026-12-28T18:31:00Z"));
+  expect(spendOne("ai")).toBeNull();
+  vi.useRealTimers();
+});

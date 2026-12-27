@@ -1,5 +1,6 @@
 import { readLessonBody } from "@/lib/body";
 import { guardRequest } from "@/lib/guard";
+import { inStyle, styleFrom } from "@/lib/mix";
 import { chatJson } from "@/lib/model";
 import { normalizePlan, normalizeTeachback, parseJsonObject } from "@/lib/plan";
 import { teachbackSystemPrompt } from "@/lib/prompts";
@@ -25,7 +26,7 @@ export async function POST(req: Request) {
     for (let attempt = 0; attempt < 2; attempt++) {
       const payload = await chatJson(
         [
-          { role: "system", content: teachbackSystemPrompt(classLevel, lang) },
+          { role: "system", content: inStyle(teachbackSystemPrompt(classLevel, lang), lang, styleFrom(b.style, lang)) },
           {
             role: "user",
             content: JSON.stringify({

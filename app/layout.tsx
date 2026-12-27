@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import {
   Anek_Devanagari,
   Anek_Latin,
@@ -64,7 +64,10 @@ const fontVariables = [ui, uiDevanagari, uiTelugu, uiTamil, hand, telugu, tamil]
 export const metadata: Metadata = {
   title: "Whiteboard Teacher",
   description: "A patient teacher who draws your doubt step by step, in your language.",
+  appleWebApp: { capable: true, title: "Whiteboard" },
 };
+
+export const viewport: Viewport = { themeColor: "#2c6379" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

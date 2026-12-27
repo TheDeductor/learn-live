@@ -1,6 +1,7 @@
 import { readLessonBody } from "@/lib/body";
 import { guardRequest } from "@/lib/guard";
 import { strayEnglish } from "@/lib/langs";
+import { inStyle, styleFrom } from "@/lib/mix";
 import { chatJson } from "@/lib/model";
 import { normalizePlan, normalizePoints, parseJsonObject, type Part } from "@/lib/plan";
 import { POINT_SOLVE_PROMPT, pointSystemPrompt } from "@/lib/prompts";
@@ -38,11 +39,12 @@ export async function POST(req: Request) {
       ? b.captions.filter((c): c is string => typeof c === "string").slice(0, 7).map((c) => c.slice(0, 200))
       : [];
 
+    const style = styleFrom(b.style, lang);
     const deadlineAt = Date.now() + 40_000;
     const numbered = Object.fromEntries(parts.map((p, i) => [i, p.label]));
     const payload = await chatJson(
       [
-        { role: "system", content: pointSystemPrompt(classLevel, lang, plan.subject) },
+        { role: "system", content: inStyle(pointSystemPrompt(classLevel, lang, plan.subject), lang, style) },
         { role: "user", content: JSON.stringify({ topic: plan.topic, taught: captions, key_points: plan.key_points, parts_on_board: numbered }) },
       ],
       "point_questions",
@@ -52,7 +54,7 @@ export async function POST(req: Request) {
       "none",
       deadlineAt,
     );
-    const englishFine = plan.subject === "english" || plan.subject === "computer";
+    const englishFine = style || plan.subject === "english" || plan.subject === "computer";
     const drafts = normalizePoints(parseJsonObject(firstMessageContent(payload)), parts).filter(
       (q) => englishFine || !strayEnglish([q.question, q.why], lang).length,
     );

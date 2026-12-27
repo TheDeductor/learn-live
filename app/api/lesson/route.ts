@@ -5,6 +5,7 @@ import {
   SarvamError,
   type ChatMessage,
 } from "@/lib/sarvam";
+import { inStyle, styleFrom } from "@/lib/mix";
 import { chatJson } from "@/lib/model";
 import { guardRequest } from "@/lib/guard";
 import { bandForClass, normalizeClassLevel } from "@/lib/bands";
@@ -17,6 +18,7 @@ import { mixOptions, normalizePlan, parseJsonObject } from "@/lib/plan";
 import { drawSystemPrompt, drawUserContent, planSystemPrompt, sceneSystemPrompt } from "@/lib/prompts";
 import { TTS_MAX_CHARS } from "@/lib/speech";
 import { validateSvg } from "@/lib/svg";
+import { isTheme } from "@/lib/themes";
 import type { Drawing, LessonPlan, Spots, Verdict } from "@/lib/types";
 
 export const maxDuration = 60;
@@ -94,9 +96,10 @@ async function handlePlan(
     return badInput("Topic must be 2 to 4000 characters.");
   }
 
+  const style = styleFrom(body.style, lang);
   const chosen = isSubject(body.subject) ? fitSubject(body.subject, classLevel) : null;
   const base: ChatMessage[] = [
-    { role: "system", content: planSystemPrompt(classLevel, lang, chosen) },
+    { role: "system", content: inStyle(planSystemPrompt(classLevel, lang, chosen), lang, style) },
     { role: "user", content: input },
   ];
   const errors: string[] = [];
@@ -128,7 +131,7 @@ async function handlePlan(
     if (plan) {
       const subject = fitSubject(plan.subject, classLevel) ?? chosen ?? undefined;
       const ready: LessonPlan = { ...plan, subject, check: mixOptions(plan.check) };
-      const stray = keepsEnglish(subject)
+      const stray = style || keepsEnglish(subject)
         ? []
         : strayEnglish([plan.topic, plan.ask_first, ...plan.key_points, plan.check.question, plan.check.why, ...plan.check.options], lang);
       if (!stray.length || attempt > 0) return Response.json({ plan: ready });
@@ -173,8 +176,10 @@ async function handleDraw(
     misconceptionId = id;
   }
 
-  const system = drawSystemPrompt(classLevel, lang, plan.subject);
-  const task = drawUserContent({ plan, classLevel, lang, verdict, misconceptionId, studentAnswer });
+  const style = styleFrom(body.style, lang);
+  const theme = isTheme(body.theme) ? body.theme : null;
+  const system = inStyle(drawSystemPrompt(classLevel, lang, plan.subject), lang, style);
+  const task = drawUserContent({ plan, classLevel, lang, verdict, misconceptionId, studentAnswer, theme });
 
   const errors: string[] = [];
   let previousSvg = "";
@@ -188,7 +193,7 @@ async function handleDraw(
     let spare: Response | null = null;
     try {
       const messages: ChatMessage[] = [
-        { role: "system", content: sceneSystemPrompt(classLevel, lang, plan.subject) },
+        { role: "system", content: inStyle(sceneSystemPrompt(classLevel, lang, plan.subject), lang, style) },
         { role: "user", content: task },
       ];
       // A scene with a mistake goes back once with the reason. Scenes are quick, and better than raw SVG.
@@ -201,7 +206,7 @@ async function handleDraw(
         if (drawing) {
           const done = Response.json({ ok: true, fallback: false, svg: drawing.svg, wide: drawing.wide, steps: drawing.steps, spots: drawing.spots });
           const words = [...drawing.svg.matchAll(/>([^<>]+)</g)].map((m) => m[1]);
-          const stray = keepsEnglish(plan.subject) ? [] : strayEnglish([...words, ...drawing.steps.map((s) => s.caption)], lang);
+          const stray = style || keepsEnglish(plan.subject) ? [] : strayEnglish([...words, ...drawing.steps.map((s) => s.caption)], lang);
           if (!stray.length || attempt > 0) return done;
           spare = done;
           sceneErrors.push(englishLeft(stray, lang));

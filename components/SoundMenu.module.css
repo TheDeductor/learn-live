@@ -45,7 +45,9 @@
   right: 0;
   z-index: 20;
   width: min(320px, calc(100vw - 32px));
-  padding: var(--space-2) var(--space-4);
+  max-height: calc(100dvh - 90px);
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  overflow-y: auto;
   border: 2px solid var(--ink);
   border-radius: 16px 12px 18px 11px / 12px 17px 11px 16px;
   background: var(--board);
@@ -59,6 +61,28 @@
     opacity: 0;
     transform: scale(0.96);
   }
+}
+
+.head {
+  padding-top: var(--space-2);
+  color: var(--blue);
+  font-size: var(--t-base);
+}
+
+.row + .head {
+  margin-top: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 2px solid var(--ink);
+}
+
+.install {
+  width: 100%;
+  min-height: 48px;
+  margin-block: var(--space-3) var(--space-1);
+  border: 2px solid var(--ink);
+  border-radius: var(--r-hand);
+  background: var(--swipe);
+  font-weight: 700;
 }
 
 .row {

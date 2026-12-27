@@ -1,6 +1,6 @@
 import { isSubject } from "./subjects";
 import type { PointQuestion } from "./point";
-import type { CheckQuestion, LessonPlan, Misconception, Teachback } from "./types";
+import type { ExamQuestion, ExamResult, CheckQuestion, LessonPlan, Misconception, Teachback } from "./types";
 
 /** Pull one JSON object out of a model reply, with or without code fences. */
 export function parseJsonObject(text: unknown): Record<string, unknown> | null {
@@ -218,5 +218,31 @@ export function normalizeTeachback(raw: Record<string, unknown> | null, keyPoint
     }),
     wrong_idea: cleanString(raw?.wrong_idea, 300) ?? "",
     reply,
+  };
+}
+
+export const EXAM_MARKS = 3;
+
+export function normalizeExamQuestion(raw: unknown): ExamQuestion | null {
+  const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const question = cleanString(r.question, 500);
+  const model = cleanString(r.model, 1500);
+  const points = Array.isArray(r.points) ? r.points.map((p) => cleanString(p, 300)) : [];
+  if (!question || !model || points.length !== EXAM_MARKS || points.some((p) => !p)) return null;
+  return new Set(points).size === EXAM_MARKS ? { question, points: points as string[], model } : null;
+}
+
+/** Marks for an answer. A mark counts only with the student's own words behind it. */
+export function normalizeExamResult(raw: Record<string, unknown> | null, points: string[]): ExamResult | null {
+  const marked = raw?.points;
+  if (!Array.isArray(marked) || marked.length !== points.length) return null;
+  return {
+    points: points.map((text, i) => {
+      const p = (marked[i] ?? {}) as Record<string, unknown>;
+      const got = p.got === true && cleanString(p.student_words, 2500) !== null;
+      return { text, got, note: got ? "" : (cleanString(p.note, 300) ?? "") };
+    }),
+    wrong_idea: cleanString(raw?.wrong_idea, 300) ?? "",
+    tip: cleanString(raw?.tip, 300) ?? "",
   };
 }

@@ -13,6 +13,11 @@
     linear-gradient(#e9ebdf, #f1efe3 40%, #e8ebe1);
 }
 
+/* High contrast: a plain wall, so nothing competes with the words. */
+:global(:root[data-contrast]) .wall {
+  display: none;
+}
+
 /* Sunlight through a barred window, falling slantwise on the wall. */
 .window {
   position: absolute;

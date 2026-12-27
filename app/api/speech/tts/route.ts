@@ -1,4 +1,4 @@
-import { guardRequest } from "@/lib/guard";
+import { guardRequest, spendOne } from "@/lib/guard";
 import { isLangCode, LANG_CODES, type LangCode } from "@/lib/langs";
 import {
   apiErrorResponse,
@@ -25,10 +25,10 @@ type TtsResponse = {
 };
 
 /** A spoken lesson needs about ten clips, and one classroom can share one address. */
-const TTS_REQUESTS_PER_MINUTE = 90;
+const TTS_REQUESTS_PER_MINUTE = 400;
 
 export async function POST(req: Request) {
-  const blocked = guardRequest(req, "tts", { checkOrigin: true, max: TTS_REQUESTS_PER_MINUTE });
+  const blocked = guardRequest(req, "tts", { checkOrigin: true, max: TTS_REQUESTS_PER_MINUTE, free: true });
   if (blocked) return blocked;
 
   try {
@@ -83,6 +83,9 @@ export async function POST(req: Request) {
     if (cached) {
       return Response.json({ audioBase64: cached, mime: "audio/wav", cached: true });
     }
+
+    const overspent = spendOne("voice");
+    if (overspent) return overspent;
 
     const payload = await sarvamJson<TtsResponse>("/text-to-speech", {
       json: {

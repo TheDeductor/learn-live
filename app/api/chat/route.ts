@@ -9,6 +9,7 @@ import {
   type ChatMessage,
 } from "@/lib/sarvam";
 import { guardRequest } from "@/lib/guard";
+import { inStyle, styleFrom } from "@/lib/mix";
 import { normalizeClassLevel } from "@/lib/bands";
 import { isLangCode, LANG_CODES, type LangCode } from "@/lib/langs";
 import { normalizePlan } from "@/lib/plan";
@@ -65,7 +66,7 @@ export async function POST(req: Request) {
 
     // Plan context is optional. A broken plan never blocks the chat.
     const { plan } = normalizePlan(b.plan);
-    const system = chatSystemPrompt(classLevel, lang, plan);
+    const system = inStyle(chatSystemPrompt(classLevel, lang, plan), lang, styleFrom(b.style, lang));
 
     const payload = await sarvamJson<ChatCompletion>("/v2/chat/completions", {
       json: {

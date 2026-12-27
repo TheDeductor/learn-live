@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useId, useRef, type SVGProps } from "react";
+import { useEffect, useId, useRef, useState, type SVGProps } from "react";
 import { mouthNow } from "@/lib/mouth";
 import { advance, attrsFor, makeRig, poke, REST_ATTRS, setMood, settle, type Rig, type Senses, type TeacherMood, type Vec } from "@/lib/rig";
+import type { SubjectId } from "@/lib/subjects";
+import { Hat, Neckwear, wearFor } from "./Outfit";
 import styles from "./Teacher.module.css";
 
 export type { TeacherMood };
@@ -17,6 +19,8 @@ const PICTURE_MS = 1000 / 12;
 /** The same drawing traced three times. Swapping them makes the ink line breathe. */
 const TRACINGS = [3, 11, 27];
 const TRACING_MS = 330;
+/** Halfway through the turn. */
+const CHANGE_MS = 260;
 
 /** Colouring in with a marker: one zigzag stroke that leaves slivers of white. */
 function scribble(x1: number, x2: number, y1: number, y2: number, gap: number): string {
@@ -93,10 +97,10 @@ function watchPage(svg: SVGSVGElement) {
 
   const read = (mood: TeacherMood): Senses => {
     const time = performance.now();
-    const box = svg.getBoundingClientRect();
-    const scale = box.width / 210 || 1;
-    const eye: Vec = [box.left + 114 * scale, box.top + 110 * scale];
-    const hand: Vec = [box.left + 52 * scale, box.top + 142 * scale];
+    const m = svg.getScreenCTM();
+    const onPage = (x: number, y: number): Vec => (m ? [m.a * x + m.e, m.d * y + m.f] : [x, y]);
+    const eye = onPage(114, 110);
+    const hand = onPage(52, 142);
 
     // Finding the spot on the board costs more than drawing him, so it happens ten times a second.
     if (time - checkedAt > 100) {
@@ -142,7 +146,19 @@ function watchPage(svg: SVGSVGElement) {
 }
 
 /** The teacher is a doodle of a whiteboard marker, in the same ink as the board. lib/rig.ts moves it; this file draws it. */
-export default function Teacher({ mood }: { mood: TeacherMood }) {
+export default function Teacher({ mood, subject, classLevel }: { mood: TeacherMood; subject: SubjectId | null; classLevel: number }) {
+  const wear = wearFor(classLevel);
+  const [on, setOn] = useState({ subject, wear });
+  const changing = on.subject !== subject || on.wear !== wear;
+  useEffect(() => {
+    if (!changing) return;
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      svgRef.current?.animate([{ transform: "none" }, { transform: "translateY(-3%) scaleX(0.04)" }, { transform: "none" }], { duration: CHANGE_MS * 2, easing: "ease-in-out" });
+    }
+    const timer = window.setTimeout(() => setOn({ subject, wear }), CHANGE_MS);
+    return () => window.clearTimeout(timer);
+  }, [changing, subject, wear]);
+
   const svgRef = useRef<SVGSVGElement>(null);
   const rigRef = useRef<Rig | null>(null);
   const showRef = useRef<() => void>(() => {});
@@ -228,7 +244,7 @@ export default function Teacher({ mood }: { mood: TeacherMood }) {
   }, [mood]);
 
   return (
-    <svg ref={svgRef} className={styles.teacher} viewBox="0 0 210 262" fill="none" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+    <svg ref={svgRef} className={styles.teacher} data-hat={on.subject ?? undefined} viewBox={on.subject ? "0 -46 210 308" : "0 0 210 262"} fill="none" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
       <defs>
         <filter id={`${id}ink`} filterUnits="userSpaceOnUse" x="-40" y="-110" width="290" height="385" colorInterpolationFilters="sRGB">
           <feTurbulence type="fractalNoise" baseFrequency="0.022" numOctaves="1" seed={TRACINGS[0]} />
@@ -314,8 +330,10 @@ export default function Teacher({ mood }: { mood: TeacherMood }) {
             </g>
             <path d={CAP_SHAPE} stroke={INK} strokeWidth="4" />
             <path d="M157 25 C168 22 175 26 175 36 C176 52 176 66 174 80 C173 86 167 86 166 80 C167 66 167 52 165 41 C164 38 162 37 159 37" fill={PAPER} stroke={INK} strokeWidth="3.4" />
+            <Hat key={on.subject} subject={on.subject} />
           </g>
 
+          <Neckwear key={on.wear} wear={on.wear} />
           <path {...part("armL")} stroke={INK} strokeWidth="5" />
           <Hand side="L" />
         </g>

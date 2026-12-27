@@ -126,6 +126,17 @@ export function placePath(d: string, scale: number, dx: number, dy: number): str
 type Raw = Record<string, unknown>;
 const isRaw = (v: unknown): v is Raw => !!v && typeof v === "object" && !Array.isArray(v);
 const list = (v: unknown): Raw[] => (Array.isArray(v) ? v.filter(isRaw) : []);
+/** Shortens a caption without stopping in the middle of a sentence, or of a word if it is one long sentence. */
+export function wholeSentences(caption: string, max: number): string {
+  if (caption.length <= max) return caption;
+  let kept = "";
+  for (const part of caption.match(/.+?(?:[.!?।](?=\s|$)|$)/g) ?? []) {
+    if ((kept + part).trimEnd().length > max) break;
+    kept += part;
+  }
+  return kept.trim() || caption.slice(0, max).replace(/\s+\S*$/, "");
+}
+
 const text = (v: unknown, max: number) =>
   (typeof v === "string" ? v : "").replace(/[-=]+>/g, "→").replace(/[<>]/g, "").replace(/\s+/g, " ").trim().slice(0, max);
 const pick = <T extends string>(v: unknown, from: readonly T[], fallback: T): T =>
@@ -156,7 +167,7 @@ export function normalizeScene(
   if (!figure && layout !== raw.layout) errors.push(`layout must be one of ${LAYOUTS.join(", ")}`);
 
   const steps: SceneStep[] = list(raw.steps).map((s) => ({
-    caption: text(s.caption, MAX_CAPTION_CHARS),
+    caption: wholeSentences(text(s.caption, 600), MAX_CAPTION_CHARS),
     highlight: text(s.highlight, 25),
     fix: opts.fixExpected && s.fix === true,
   }));

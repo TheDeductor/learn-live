@@ -1,8 +1,23 @@
-export const RATE_LIMIT_MAX = 20;
+/** A whole classroom can share one address, so this is far above what one student needs. */
+export const RATE_LIMIT_MAX = 60;
+/** All visitors together, for one day in India, on one server. Protects the Sarvam credits if the link is shared widely. */
+const DAY_MAX = { ai: Number(process.env.DAILY_AI_CALLS) || 2500, voice: Number(process.env.DAILY_VOICE_CLIPS) || 4000 };
 export const RATE_LIMIT_WINDOW_MS = 60_000;
 const MAX_BUCKETS = 2_000;
 
 const hits = new Map<string, number[]>();
+const spent = { day: "", ai: 0, voice: 0 };
+
+/** Counts one paid call. Returns a refusal once the day's budget is used up. */
+export function spendOne(kind: "ai" | "voice"): Response | null {
+  const day = new Date(Date.now() + 5.5 * 3_600_000).toISOString().slice(0, 10);
+  if (spent.day !== day) Object.assign(spent, { day, ai: 0, voice: 0 });
+  if (spent[kind] >= DAY_MAX[kind]) {
+    return Response.json({ error: { code: "DAY_LIMIT", message: "The daily limit is reached. Recorded lessons still work." } }, { status: 429 });
+  }
+  spent[kind] += 1;
+  return null;
+}
 
 function clientIp(req: Request): string {
   const fwd = req.headers.get("x-forwarded-for");
@@ -98,17 +113,18 @@ export function checkSameOrigin(req: Request): Response | null {
 export function guardRequest(
   req: Request,
   bucket: string,
-  opts: { checkOrigin?: boolean; max?: number } = {},
+  opts: { checkOrigin?: boolean; max?: number; free?: boolean } = {},
 ): Response | null {
   if (opts.checkOrigin) {
     const originErr = checkSameOrigin(req);
     if (originErr) return originErr;
   }
-  return checkRateLimit(req, bucket, { max: opts.max });
+  return checkRateLimit(req, bucket, { max: opts.max }) ?? (opts.free ? null : spendOne("ai"));
 }
 
 /** Test helper to isolate per-IP rate limits across unit tests. */
 export function resetRateLimits(): void {
   hits.clear();
+  Object.assign(spent, { ai: 0, voice: 0 });
 }
 
