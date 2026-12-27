@@ -222,7 +222,8 @@ export function normalizeScene(
     fix: opts.fixExpected && s.fix === true,
     ...(isMove(s.move) && { move: s.move }),
   }));
-  if (steps.length < opts.stepsMin || steps.length > opts.stepsMax) {
+  // One step more or less is still a good lesson. Sending it back could lose the whole drawing.
+  if (steps.length < Math.max(2, opts.stepsMin - 1) || steps.length > opts.stepsMax + 1) {
     errors.push(`steps must have ${opts.stepsMin} to ${opts.stepsMax} entries`);
   }
   if (steps.some((s) => !s.caption)) errors.push("every step needs a caption");

@@ -61,9 +61,10 @@ function huntPrompt(classLevel: number, lang: LangCode): string {
     `You help a school teacher in India choose ONE real photo to pin on the whiteboard for a Class ${classLevel} lesson. The teacher will write labels on it.`,
     "- useful: true whenever the lesson is about a real thing, place, living being, material, machine, monument, event or landform that a camera can show. Students remember what they have really seen.",
     "  It is also true when the lesson is about a process, if its result or one clear moment of it can be photographed: soil erosion (land cut by gullies), glaciers (a U-shaped valley), rust (a rusty nail), bees making honey (bees on a honeycomb), solar power (solar panels), the Dandi March (the photo of 1930). The teacher tells the rest in words.",
-    "  false only for sums, grammar, programs, laws and rules, prices, atoms, forces, electric circuits, the inside of a body, and life cycles or stages that need several pictures.",
-    `  Also false when one of these ready drawings is exactly about the lesson: ${FIGURE_NAMES.join(", ")}. It stays true when the question is what the real thing looks like.`,
+    "  false only for sums, grammar, programs, laws and rules, prices, atoms, forces, electric circuits, how a machine, device or instrument works (a bimetallic strip, a thermostat, an electric bell, a motor), the inside of a body, and life cycles or stages that need several pictures.",
+    `  Also false when one of these ready drawings is exactly about the lesson: ${FIGURE_NAMES.join(", ")}. So how rain falls and where clouds come from is false (water_cycle), and so are the phases of the Moon, eclipses, day and night, photosynthesis and what is inside a volcano. It stays true when the question is what the real thing looks like.`,
     `- ready: the name of the photo below that shows exactly what this lesson is about, or none. A photo of a similar but different thing is not right: a tiger is not a lion, and the Taj Mahal is not the Red Fort. ${Object.entries(PHOTO_LIBRARY).map(([id, p]) => `${id}: ${p.shows}`).join("; ")}.`,
+    "  Test it: would a child who has never seen the thing understand the photo at one glance, and does it show the very thing the lesson explains? If the lesson is about how or why something works and a simple drawing would explain it better, useful is false.",
     "- shows: what the photo must show, in at most 10 English words.",
     "- kind: nature for one animal or plant, space for things in space, otherwise other.",
     "- articles: the exact titles of 1 to 3 English Wikipedia articles that would have such a photo, the closest first.",
@@ -240,7 +241,7 @@ export function rankPhotos<T extends Pick<Found, "title" | "tags" | "width" | "h
     .flatMap((f) => {
       const [title, tags] = [f.title.toLowerCase(), f.tags.toLowerCase()];
       const shape = f.width / f.height;
-      if (f.width < 500 || f.height < 350 || !(shape > 0.55 && shape < 2.4)) return [];
+      if (f.width < 400 || f.height < 280 || !(shape > 0.55 && shape < 2.4)) return [];
       if (avoid.some((w) => title.includes(w))) return [];
       let score = f.first ? 4 : 0;
       for (const w of want) score += (title.includes(w) ? 2 : 0) + (tags.includes(w) ? 1 : 0);
@@ -333,6 +334,37 @@ export async function findParts(uri: string, parts: Hunt["parts"], deadlineAt: n
   return out;
 }
 
+const RINGS = { red: "#ff1f1f", yellow: "#ffe600", blue: "#1f5bff", green: "#00d43a", pink: "#ff3df2" };
+
+/**
+ * Checks every label before it goes on the board. Coloured rings are drawn on the found spots, and the model says what
+ * each ring is on without being told what we think. Labels that do not come back the same are dropped.
+ */
+export async function checkParts(uri: string, found: Photo["parts"], wanted: Hunt["parts"], deadlineAt: number): Promise<Photo["parts"]> {
+  const { default: sharp } = await import("sharp");
+  const colours = Object.keys(RINGS) as (keyof typeof RINGS)[];
+  const placed = found.slice(0, colours.length);
+  const { data, info } = await sharp(Buffer.from(uri.slice(uri.indexOf(",") + 1), "base64")).rotate().resize({ width: 900, height: 900, fit: "inside" }).toBuffer({ resolveWithObject: true });
+  const rings = placed.map((p, i) => {
+    const at = `cx="${(p.at[0] / 100) * info.width}" cy="${(p.at[1] / 100) * info.height}" r="17" fill="none"`;
+    return `<circle ${at} stroke="#000" stroke-width="9"/><circle ${at} stroke="${RINGS[colours[i]]}" stroke-width="5"/>`;
+  });
+  const overlay = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${info.width}" height="${info.height}">${rings.join("")}</svg>`);
+  const marked = await sharp(data).composite([{ input: overlay }]).jpeg({ quality: 82 }).toBuffer();
+  const seen = await look(
+    [dataUri({ type: "image/jpeg", body: marked })],
+    [
+      `Small coloured rings were drawn on this photo: ${colours.slice(0, placed.length).join(", ")}. Look at what is in the middle of each ring.`,
+      "Choose what it is from this list, or 0 if it is something else or you are not sure:",
+      ...wanted.map((p, i) => `${i + 1}. ${p.name}`),
+      'Reply with ONLY JSON: {"rings":[{"colour":"red","what":"what is in the ring, in 5 words","n":1}]}',
+    ].join("\n"),
+    deadlineAt,
+  );
+  const answers = (Array.isArray(seen?.rings) ? seen.rings : []) as { colour?: unknown; n?: unknown }[];
+  return placed.filter((p, i) => wanted[Number(answers.find((a) => a?.colour === colours[i])?.n) - 1]?.label === p.label);
+}
+
 /** What the opening of a lesson already knows. The search does not wait for the full plan. */
 export type PhotoTopic = { topic: string; subject?: SubjectId; start_from?: string };
 
@@ -344,6 +376,7 @@ export async function choosePhoto(loaded: { f: Found; uri: string }[], shows: st
       `These are ${loaded.length} pictures, numbered 1 to ${loaded.length} in order. A teacher needs one that shows: ${shows}.`,
       `It is for Class ${classLevel} children. The teacher wants to point at: ${parts.map((p) => p.name).join("; ")}.`,
       "Prefer the one where the most of these can be seen clearly and large, in daylight colours, with no hand, ruler or person in the way.",
+      "A child must understand it at one glance: one main thing, large and plain. Refuse the crowded inside of a device, a circuit board, and any picture with numbers, letters, arrows or labels printed on it.",
       "Refuse any picture that shows something else, is blurred or very dark, is covered with writing or a watermark, is a collage, a drawing or a logo, shows a person's face as the main thing, or has blood, wounds, nudity, weapons or anything unsuitable for children. Historic photographs of an event may show people.",
       'Reply with ONLY JSON: {"pictures":[{"n":1,"what":"what it shows in 6 words","good":true}],"best":1}. best is 0 if none is good.',
     ].join("\n"),
@@ -400,7 +433,7 @@ export async function findPhoto(wanted: PhotoTopic, classLevel: number, lang: La
   const { chosen, seen } = await choosePhoto(loaded, hunt.shows, hunt.parts, classLevel, deadlineAt);
   if (!chosen) return none(`refused ${seen}`);
 
-  const parts = await findParts(chosen.uri, hunt.parts, deadlineAt);
+  const parts = await checkParts(chosen.uri, await findParts(chosen.uri, hunt.parts, deadlineAt), hunt.parts, deadlineAt);
   if (parts.length < 2) return none(`only ${parts.length} of ${hunt.parts.map((p) => p.name).join("; ")} can be seen`);
   const { f } = chosen;
   return { src: photoSrc(f.address), width: f.width, height: f.height, shows: hunt.shows, credit: f.credit, licence: f.licence, page: f.page, parts };

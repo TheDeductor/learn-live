@@ -11,7 +11,7 @@ for (const line of readFileSync(".env.local", "utf8").split("\n")) {
   const m = /^(\w+)=(.*)$/.exec(line);
   if (m) process.env[m[1]] ??= m[2].replace(/^["']|["']$/g, "");
 }
-const { choosePhoto, commons, fetchPicture, findParts, rankPhotos, wikipedia } = await import("../lib/photoSearch");
+const { checkParts, choosePhoto, commons, fetchPicture, findParts, rankPhotos, wikipedia } = await import("../lib/photoSearch");
 const { chatJson } = await import("../lib/model");
 const { firstMessageContent } = await import("../lib/sarvam");
 const { parseJsonObject } = await import("../lib/plan");
@@ -50,7 +50,7 @@ for (const line of readFileSync("scripts/photo-list.txt", "utf8").split("\n")) {
     const end = Date.now() + 40_000;
     const { chosen } = loaded.length ? await choosePhoto(loaded, shows, names, 7, end) : { chosen: null };
     if (!chosen) throw new Error(`none good of ${loaded.length} (${found.length} found)`);
-    const parts = await findParts(chosen.uri, names, end);
+    const parts = await checkParts(chosen.uri, await findParts(chosen.uri, names, end), names, end);
     if (parts.length < 2) throw new Error(`only ${parts.length} parts in ${chosen.f.title}`);
     const reply = await chatJson(
       [

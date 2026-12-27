@@ -13,7 +13,6 @@ import fs from "node:fs";
 import path from "node:path";
 import { paceForClass } from "../lib/bands";
 import { linesToRecord, READY, type ReadyLesson, type ReadyNote } from "../lib/ready";
-import type { Photo } from "../lib/pinned";
 import type { LessonPlan, Opener } from "../lib/types";
 
 const args = process.argv.slice(2);
@@ -51,19 +50,12 @@ async function askFor(base: Base, plan: LessonPlan, drawing: ReadyLesson["drawin
   return [];
 }
 
-/** Only a photo from the ready library: a recorded lesson must not depend on another site. */
-async function photoFor(base: Base, { topic, subject, start_from }: LessonPlan): Promise<Photo | undefined> {
-  if (["maths", "english", "computer", "economics"].includes(subject ?? "")) return undefined;
-  const { photo } = await post<{ photo: Photo | null }>("/api/photo", { ...base, topic, subject, start_from });
-  return photo?.src.startsWith("/photos/") ? photo : undefined;
-}
-
 async function draw(base: Base, plan: LessonPlan, mistake: { id: string; desc: string } | null) {
   const drawn = await post<ReadyLesson["drawing"] & { ok: boolean }>("/api/lesson", {
-    mode: "draw", ...base, plan, verdict: mistake ? "misconception" : "unclear", misconceptionId: mistake?.id ?? null, studentAnswer: mistake?.desc ?? "?", photo: await photoFor(base, plan),
+    mode: "draw", ...base, plan, verdict: mistake ? "misconception" : "unclear", misconceptionId: mistake?.id ?? null, studentAnswer: mistake?.desc ?? "?",
   });
   if (!drawn.ok || !drawn.spots) throw new Error("no drawing");
-  const drawing: ReadyLesson["drawing"] = { kind: "svg", svg: drawn.svg, wide: drawn.wide, steps: drawn.steps, spots: drawn.spots, photo: drawn.photo };
+  const drawing: ReadyLesson["drawing"] = { kind: "svg", svg: drawn.svg, wide: drawn.wide, steps: drawn.steps, spots: drawn.spots };
   return { drawing, points: await askFor(base, plan, drawing) };
 }
 
