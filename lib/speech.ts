@@ -1,12 +1,14 @@
 import { createHash } from "node:crypto";
+import { spokenMaths } from "./aloud";
 import type { LangCode } from "./langs";
+import { fromLatex } from "./mathtext";
 
 export const STT_MAX_BYTES = 10 * 1024 * 1024;
 export const STT_MAX_SECONDS = 30;
 export const STT_MAX_KEYTERMS = 50;
 export const STT_MAX_KEYTERM_CHARS = 64;
 
-export const TTS_MAX_CHARS = 300;
+export const TTS_MAX_CHARS = 450;
 export const TTS_DEFAULT_PACE = 0.95;
 /** Verified female bulbul:v4-flash personas (one per supported language). */
 export const TTS_VOICES: Record<LangCode, string> = {
@@ -22,9 +24,14 @@ export function speakerForLang(lang: LangCode): string {
   return TTS_VOICES[lang];
 }
 
-/** Collapse extra whitespace before length checks, caching, and TTS billing. */
-export function normalizeTtsText(text: string): string {
-  return text.replace(/\s+/g, " ").trim();
+/**
+ * Collapse extra whitespace and, when `lang` is provided, convert LaTeX, minus signs,
+ * and math symbols into everyday Indian classroom speech before caching and TTS.
+ */
+export function normalizeTtsText(text: string, lang?: LangCode): string {
+  const collapsed = text.replace(/\s+/g, " ").trim();
+  if (!collapsed) return "";
+  return lang ? spokenMaths(fromLatex(collapsed), lang) : collapsed;
 }
 
 const ALLOWED_AUDIO_EXT = /\.(wav|mp3|m4a|ogg|oga|opus|webm|flac|aac|mp4)$/i;

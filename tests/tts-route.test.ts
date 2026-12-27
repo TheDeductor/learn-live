@@ -86,8 +86,8 @@ describe("POST /api/speech/tts", () => {
     expect(fn).toHaveBeenCalledTimes(2);
   });
 
-  it("rejects bad inputs and oversized text above the 300-char cap before calling Sarvam", async () => {
-    expect(TTS_MAX_CHARS).toBe(300);
+  it("rejects bad inputs and oversized text above the 450-char cap before calling Sarvam", async () => {
+    expect(TTS_MAX_CHARS).toBe(450);
     const fn = mockFetch([]);
     const cases = [
       { text: "", lang: "hi-IN" },
@@ -115,6 +115,19 @@ describe("POST /api/speech/tts", () => {
     );
     expect(badJson.status).toBe(400);
     expect(fn).not.toHaveBeenCalled();
+  });
+
+  it("converts maths, LaTeX, and minus symbols into everyday classroom speech before TTS and caching", async () => {
+    const fn = mockFetch([{ body: { audios: ["MATH_WAV"] } }]);
+    const r1 = await post({ text: "हल करें: $5 - 3 = 2$ और $\\frac{1}{2}$", lang: "hi-IN" });
+    expect(r1.status).toBe(200);
+    expect(callBody(fn, 0).text).toBe("हल करें: 5 माइनस 3 बराबर 2 और 1 बटा 2");
+
+    // Plain equivalent hits the same cache entry.
+    const r2 = await post({ text: "हल करें: 5 - 3 = 2 और 1/2", lang: "hi-IN" });
+    expect(r2.status).toBe(200);
+    expect((await r2.json()).cached).toBe(true);
+    expect(fn).toHaveBeenCalledTimes(1);
   });
 
   it("returns 502 when Sarvam omits audio", async () => {

@@ -8,6 +8,16 @@ import { PICTURE_LIST } from "./pictures";
 import type { MixStyle } from "./mix";
 import type { LessonPlan, Verdict } from "./types";
 
+function classroomMathsRule(lang: LangCode): string {
+  const hint: Record<LangCode, string> = {
+    "en-IN": "Use everyday spoken maths words (plus, minus, times, divided by, equals, square, square root of, by).",
+    "hi-IN": "For spoken wording use everyday Hindi classroom terms (जमा, माइनस/घटा, गुना, भाग, बराबर, स्क्वायर, अंडररूट, बटा), never stiff Sanskritised terms.",
+    "te-IN": "For spoken wording use everyday Telugu classroom terms (ప్లస్, మైనస్, గుణకారం, భాగహారం, సమానం, స్క్వేర్, స్క్వేర్ రూట్, బై).",
+    "ta-IN": "For spoken wording use everyday spoken Tamil classroom terms (பிளஸ், மைனஸ், பெருக்கல், வகுத்தல், சமம், ஸ்கொயர், ஸ்கொயர் ரூட், பை).",
+  };
+  return `Write formulas consistently with ASCII symbols (5 - 3 = 2, -5, 1/2, x^2, √25, H2O, CO2). ${hint[lang]}`;
+}
+
 export function planSystemPrompt(classLevel: number, lang: LangCode, chosen: SubjectId | null = null): string {
   return [
     "You are a patient school teacher in India. You plan one short whiteboard lesson before you talk to a student.",
@@ -163,7 +173,7 @@ export function sceneSystemPrompt(classLevel: number, lang: LangCode, subject?: 
     "- If fix_step_required is false: no step has fix, and leave out wrong_idea and right_idea.",
     '- verdict "partial": one step teaches the missing key point. "correct": one step confirms the student is right, then add one extra insight. "unclear": teach gently and do not mention any mistake.',
     "- The last step sums up the idea in one sentence.",
-    "- All facts must be right. Plain text only: H2O, CO2, 1/2. No LaTeX, no emoji.",
+    `- All facts must be right. ${classroomMathsRule(lang)} Plain text only: H2O, CO2, 1/2, x^2, √25. No LaTeX, no emoji.`,
     "",
     "TWO EXAMPLES of the shape (different topics, in English):",
     JSON.stringify({
@@ -319,7 +329,7 @@ export function quizSystemPrompt(classLevel: number, lang: LangCode, subject?: S
     `- ${classLevel <= 5 ? "3 options" : "4 options"}, of similar length. Never use \"all of the above\", \"none of these\", or \"both A and B\". Never mention option letters.`,
     "- Do not repeat the question in already_asked, and do not give away an answer in another question.",
     "- why: first work out the answer, then write 1 or 2 short sentences that say why it is right and clear up the most tempting wrong one.",
-    "- Every fact must be right. Plain text only, no LaTeX, no emoji.",
+    `- Every fact must be right. ${classroomMathsRule(lang)} Plain text only, no LaTeX, no emoji.`,
   ].join("\n");
 }
 

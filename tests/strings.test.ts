@@ -43,8 +43,9 @@ describe("the app's words", () => {
 });
 
 describe("strayEnglish", () => {
-  it("finds English words but allows formulas, units and short forms", () => {
+  it("finds English words but allows formulas, units, LaTeX and short forms", () => {
     expect(strayEnglish(["पत्ती में Chlorophyll होता है", "CO2 + H2O, NaCl, DNA, 5 kg, sin x"], "hi-IN")).toEqual(["Chlorophyll"]);
+    expect(strayEnglish(["मान $\\frac{1}{2} + \\sqrt{\\theta}$ और \\times है।"], "hi-IN")).toEqual([]);
     expect(strayEnglish(["Sunlight"], "en-IN")).toEqual([]);
   });
 });

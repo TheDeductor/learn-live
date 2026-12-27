@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aloud } from "@/lib/aloud";
+import { aloud, FORMAL_TERMS, SPOKEN_TERMS, spokenMaths } from "@/lib/aloud";
 
 const en = (t: string) => aloud(t, "en-IN");
 
@@ -36,5 +36,44 @@ describe("maths read aloud", () => {
     expect(en("H₂O, Na⁺ and Cl⁻.")).toBe("H2O, Na plus and Cl minus.");
     expect(en("√16 = 4")).toBe("root 16 = 4");
     expect(en("0 ≤ P")).toBe("0 is at most P");
+  });
+});
+
+describe("spokenMaths (everyday Indian classroom TTS)", () => {
+  it("keeps formal_terms and spoken_terms cleanly separated", () => {
+    expect(FORMAL_TERMS["hi-IN"].minus).toBe("ऋण");
+    expect(SPOKEN_TERMS["hi-IN"]).toMatchObject({
+      plus: "जमा",
+      minus: "माइनस",
+      times: "गुना",
+      by: "भाग",
+      equals: "बराबर",
+      squared: "स्क्वायर",
+      under: "अंडररूट",
+    });
+    expect(SPOKEN_TERMS["te-IN"]).toMatchObject({ plus: "ప్లస్", minus: "మైనస్", times: "గుణకారం", equals: "సమానం" });
+    expect(SPOKEN_TERMS["ta-IN"]).toMatchObject({ plus: "பிளஸ்", minus: "மைனஸ்", times: "பெருக்கல்", equals: "சமம்" });
+  });
+
+  it("reads +, -, =, ×, ÷, fractions, powers, roots, and Indic + in everyday classroom words", () => {
+    expect(spokenMaths("Calculate 10 - 4 = 6 and -5.", "en-IN")).toBe("Calculate 10 minus 4 equals 6 and minus 5.");
+    expect(spokenMaths("1/2 + 1/4 = 3/4", "en-IN")).toBe("1 by 2 plus 1 by 4 equals 3 by 4");
+    expect(spokenMaths("Speed is 60 km/h on 12/05/2026.", "en-IN")).toBe("Speed is 60 km/h on 12/05/2026.");
+    expect(spokenMaths("5 + 3 - 2 = 6 होता है।", "hi-IN")).toBe("5 जमा 3 माइनस 2 बराबर 6 होता है।");
+    expect(spokenMaths("5 × 2 = 10 और √25 = 5 और 5² = 25 होता है।", "hi-IN")).toBe(
+      "5 गुना 2 बराबर 10 और अंडररूट 25 बराबर 5 और 5 स्क्वायर बराबर 25 होता है।",
+    );
+    expect(spokenMaths("5 + 3 - 2 = 6 అవుతుంది.", "te-IN")).toBe("5 ప్లస్ 3 మైనస్ 2 సమానం 6 అవుతుంది.");
+    expect(spokenMaths("3 × 4 = 12, √9 = 3 అవుతుంది.", "te-IN")).toBe("3 గుణకారం 4 సమానం 12, స్క్వేర్ రూట్ 9 సమానం 3 అవుతుంది.");
+    expect(spokenMaths("CO2 + H2O → குளுக்கோஸ் + O2", "ta-IN")).toBe("CO2 பிளஸ் H2O, குளுக்கோஸ் பிளஸ் O2");
+    expect(spokenMaths("5 - 3 = 2, √9 = 3 ஆகும்.", "ta-IN")).toBe("5 மைனஸ் 3 சமம் 2, ஸ்கொயர் ரூட் 9 சமம் 3 ஆகும்.");
+  });
+
+  it("is idempotent when given output from legacy aloud()", () => {
+    expect(spokenMaths(aloud("8 - 3 = 5 होता है।", "hi-IN"), "hi-IN")).toBe("8 माइनस 3 बराबर 5 होता है।");
+    expect(spokenMaths(aloud("3 × 4 = 12 అవుతుంది.", "te-IN"), "te-IN")).toBe("3 గుణకారం 4 సమానం 12 అవుతుంది.");
+    expect(spokenMaths(aloud("The answer is 8 - 3 = 5.", "en-IN"), "en-IN")).toBe(
+      "The answer is 8 minus 3 equals 5.",
+    );
   });
 });

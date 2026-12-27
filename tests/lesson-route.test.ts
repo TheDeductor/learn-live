@@ -315,8 +315,8 @@ describe("POST /api/lesson mode=draw with raw SVG", () => {
     expect(data.captions).toEqual(testPlan.key_points.slice(0, 6));
   });
 
-  it("caps oversized fallback captions at 300 characters for TTS compatibility", async () => {
-    const longCaption = "word ".repeat(90).trim();
+  it("caps oversized fallback captions at 450 characters for TTS compatibility", async () => {
+    const longCaption = "word ".repeat(110).trim();
     mockFetch([
       { body: chatReply(JSON.stringify({ svg: "<svg>bad</svg>", captions: [longCaption] })) },
       { body: chatReply(JSON.stringify({ svg: "<svg>bad</svg>", captions: [longCaption] })) },
@@ -325,7 +325,7 @@ describe("POST /api/lesson mode=draw with raw SVG", () => {
     expect(res.status).toBe(200);
     const data = await res.json();
     expect(data.fallback).toBe(true);
-    expect(data.captions[0].length).toBeLessThanOrEqual(300);
+    expect(data.captions[0].length).toBeLessThanOrEqual(450);
   });
 
   it("rejects a missing or invalid plan, verdict, answer, or misconception id", async () => {

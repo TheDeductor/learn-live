@@ -43,18 +43,22 @@ export async function POST(req: Request) {
     }
     const b = body as Record<string, unknown>;
 
-    const text = typeof b.text === "string" ? normalizeTtsText(b.text) : "";
+    if (!isLangCode(b.lang)) {
+      return badInput(`lang must be one of ${LANG_CODES.join(", ")}.`);
+    }
+    const lang: LangCode = b.lang;
+
+    const rawText = typeof b.text === "string" ? b.text.replace(/\s+/g, " ").trim() : "";
+    if (!rawText) {
+      return badInput("text is required.");
+    }
+    const text = normalizeTtsText(rawText, lang);
     if (!text) {
       return badInput("text is required.");
     }
     if (text.length > TTS_MAX_CHARS) {
       return badInput(`text must be ${TTS_MAX_CHARS} characters or fewer.`);
     }
-
-    if (!isLangCode(b.lang)) {
-      return badInput(`lang must be one of ${LANG_CODES.join(", ")}.`);
-    }
-    const lang: LangCode = b.lang;
 
     let speaker = speakerForLang(lang);
     if (b.speaker !== undefined && b.speaker !== null && b.speaker !== "") {

@@ -32,9 +32,19 @@ export function languageRule(code: LangCode): string {
 
 const LATIN_OK = /^(?:sin|cos|tan|log|cot|sec|max|min|mol|kwh|kmph)$/i;
 
-/** English words left in text that should be in another language. Formulas, units and short forms are fine. */
+/** Removes LaTeX math spans and commands so strayEnglish() never flags \frac, \sqrt, etc. */
+function stripLatex(text: string): string {
+  return text
+    .replace(/\$\$[\s\S]*?\$\$/g, " ")
+    .replace(/\$[^$]+\$/g, " ")
+    .replace(/\\\[[\s\S]*?\\\]/g, " ")
+    .replace(/\\\([\s\S]*?\\\)/g, " ")
+    .replace(/\\[A-Za-z]+/g, " ");
+}
+
+/** English words left in text that should be in another language. Formulas, units, LaTeX and short forms are fine. */
 export function strayEnglish(texts: (string | null | undefined)[], code: LangCode): string[] {
   if (code === "en-IN") return [];
-  const words = texts.flatMap((t) => t?.match(/[A-Za-z]{3,}/g) ?? []);
+  const words = texts.flatMap((t) => (t ? stripLatex(t) : "").match(/[A-Za-z]{3,}/g) ?? []);
   return [...new Set(words.filter((w) => !/[A-Z]/.test(w.slice(1)) && !LATIN_OK.test(w)))];
 }
