@@ -569,20 +569,34 @@ export const FIGURES = {
     ],
     parts: { demand: [26, 24], old_supply: [88, 36], new_supply: [70, 22], old_price: [10, 61], new_price: [10, 45], old_meeting_point: [63, 61], new_meeting_point: [47, 45], shift_left: [72, 37] },
   },
-  // Above SN2: attack from behind in one step, and the three bonds turn over. Below SN1: the group leaves first, then a flat ion is attacked.
-  sn1_and_sn2: {
+  // One step: the nucleophile comes from behind, both are half joined in the middle, and the three bonds turn over.
+  sn2_attack: {
     paths: [
-      p("M 26 24 L 21 13 M 26 24 L 17 31 M 26 24 L 24 36 M 26 24 L 38 24 M 82 24 L 70 24 M 82 24 L 87 13 M 82 24 L 91 31 M 82 24 L 84 36", "blue", "thick"),
-      p("M 14 76 L 27 76 M 14 76 L 9 65 M 14 76 L 5 83 M 14 76 L 12 88 M 54 76 L 54 64 M 54 76 L 46 84 M 54 76 L 62 84 M 85 76 L 95 76 M 85 76 L 80 65 M 85 76 L 76 83 M 85 76 L 83 88", "blue", "thick"),
-      p(`${oval(26, 24, 3.4)} ${oval(82, 24, 3.4)} ${oval(14, 76, 3.4)} ${oval(54, 76, 3.4)} ${oval(85, 76, 3.4)}`, "blue", "normal", true),
-      p(`${oval(6, 24, 3)} ${oval(67, 24, 3)}`, "green", "normal", true),
-      p(`${oval(41, 24, 3)} ${oval(30, 76, 3)}`, "red", "normal", true),
-      p(`${oval(97, 76, 3)}`, "green", "normal", true),
-      p("M 10 24 L 18.5 24 M 15 22.1 L 18.5 24 L 15 25.9", "green"),
-      p("M 47 24 L 58 24 M 54.5 22.1 L 58 24 L 54.5 25.9 M 35.5 76 L 46 76 M 42.5 74.1 L 46 76 L 42.5 77.9 M 63 72 L 74 72 M 70.5 70.1 L 74 72 L 70.5 73.9", "grey"),
-      p("M 58.5 65 L 63.5 65 M 61 62.5 L 61 67.5", "orange"),
+      p("M 50 20 L 62 20 M 50 20 L 45 9 M 50 20 L 41 27 M 50 20 L 48 32 M 50 51 L 50 40 M 50 51 L 45 61 M 50 51 L 56 60 M 38 82 L 50 82 M 50 82 L 55 71 M 50 82 L 59 89 M 50 82 L 52 94", "blue", "thick"),
+      p(`${dashes(38, 51, 46, 51, 3)} ${dashes(54, 51, 62, 51, 3)}`, "grey"),
+      p("M 29 39 L 25 39 L 25 63 L 29 63 M 71 39 L 75 39 L 75 63 L 71 63", "grey"),
+      p(`${oval(50, 20, 4)} ${oval(50, 51, 4)} ${oval(50, 82, 4)}`, "blue", "normal", true),
+      p(`${oval(18, 20, 4)} ${oval(34, 51, 4)} ${oval(34, 82, 4)}`, "green", "normal", true),
+      p(`${oval(66, 20, 4)} ${oval(66, 51, 4)} ${oval(76, 82, 4)}`, "red", "normal", true),
+      p("M 24 20 L 38 20 M 33.6 17.6 L 38 20 L 33.6 22.4", "green", "thick"),
+      p("M 62 82 L 70 82 M 66.5 80.1 L 70 82 L 66.5 83.9", "red"),
+      p("M 87 24 L 87 44 M 89.4 39.6 L 87 44 L 84.6 39.6 M 87 58 L 87 78 M 89.4 73.6 L 87 78 L 84.6 73.6", "grey"),
     ],
-    parts: { nucleophile: [6, 24], leaving_group: [41, 24], carbon: [26, 24], turned_over: [87, 13], flat_carbocation: [54, 76], slow_step: [40, 76], fast_step: [68, 72] },
+    parts: { nucleophile: [18, 20], attack_from_behind: [30, 20], carbon: [50, 82], leaving_group: [66, 20], transition_state: [75, 43], turned_over: [55, 71], group_gone: [76, 82] },
+  },
+  // Two steps: the group leaves slowly and a flat ion is left. Then the nucleophile joins fast, from either side.
+  sn1_steps: {
+    paths: [
+      p("M 44 20 L 56 20 M 44 20 L 39 9 M 44 20 L 35 27 M 44 20 L 42 32 M 50 51 L 50 40 M 50 51 L 45 61 M 50 51 L 56 60 M 14 82 L 27 82 M 27 82 L 32 71 M 27 82 L 36 89 M 27 82 L 29 94 M 63 82 L 76 82 M 63 82 L 58 71 M 63 82 L 54 89 M 63 82 L 61 94", "blue", "thick"),
+      p(`${oval(44, 20, 4)} ${oval(50, 51, 4)} ${oval(27, 82, 4)} ${oval(63, 82, 4)}`, "blue", "normal", true),
+      p(`${oval(60, 20, 4)}`, "red", "normal", true),
+      p("M 66 20 L 76 20 M 72.5 18.1 L 76 20 L 72.5 21.9", "red"),
+      p(`${oval(20, 51, 4)} ${oval(78, 51, 4)} ${oval(12, 82, 4)} ${oval(79, 82, 4)}`, "green", "normal", true),
+      p("M 26 51 L 39 51 M 34.6 48.6 L 39 51 L 34.6 53.4 M 72 51 L 61 51 M 65.4 53.4 L 61 51 L 65.4 48.6", "green"),
+      p("M 54.5 40 L 60.5 40 M 57.5 37 L 57.5 43", "orange", "thick"),
+      p("M 91 24 L 91 44 M 93.4 39.6 L 91 44 L 88.6 39.6 M 91 58 L 91 78 M 93.4 73.6 L 91 78 L 88.6 73.6", "grey"),
+    ],
+    parts: { leaving_group: [60, 20], carbon: [44, 20], slow_step: [91, 33], flat_carbocation: [50, 51], nucleophile: [20, 51], fast_step: [91, 67], two_products: [27, 82] },
   },
   glass_slab: {
     paths: [
@@ -772,15 +786,18 @@ export const FIGURE_NAMES = Object.keys(FIGURES) as FigureName[];
 
 /** Topics that one figure shows best. The first match wins. */
 const BEST: [RegExp, FigureName][] = [
-  [/\bmoon\b.*\b(?:phases?|shapes?|crescent)\b|\bphases? of the moon\b|चंद्रमा की कला|चाँद का आकार/i, "moon_phases"],
-  [/\bseasons?\b|\bsummer and winter\b|ऋतु/i, "seasons"],
-  [/^(?!.*(?:meiosis|अर्धसूत्री)).*(?:\bmitosis\b|समसूत्री)/i, "mitosis_stages"],
-  [/^(?!.*(?:mitosis|समसूत्री)).*(?:\bmeiosis\b|अर्धसूत्री)/i, "meiosis_stages"],
-  [/\bsynap(?:se|tic)\b/i, "synapse"],
-  [/\bbenzene\b/i, "benzene_resonance"],
-  [/\bphotoelectric\b|प्रकाश.?विद्युत/i, "photoelectric_effect"],
+  [/\bmoon\b.*\b(?:phases?|shapes?|crescent)\b|\bphases? of the moon\b|चंद्रमा की कला|चाँद का आकार|நிலவின் (?:கலை|வடிவ|பிறை)|చంద్ర(?:కళ|ుని ఆకార)/i, "moon_phases"],
+  // "The rainy season" is not a lesson about why there are seasons.
+  [/\bseasons\b|\bsummer and winter\b|\bseason\b.*\bchange|\bchange of season|ऋतुएँ|ऋतुएं|ऋतुओं|ऋतु परिवर्तन|பருவ ?காலங்கள்|பருவ ?கால மாற்ற|ఋతువులు|రుతువులు/i, "seasons"],
+  [/^(?!.*(?:meiosis|अर्धसूत्री)).*(?:\bmitosis\b|समसूत्री|மைட்டாசிஸ்|సమవిభజన)/i, "mitosis_stages"],
+  [/^(?!.*(?:mitosis|समसूत्री)).*(?:\bmeiosis\b|अर्धसूत्री|மியோசிஸ்|ஒடுக்கற்|క్షయకరణ)/i, "meiosis_stages"],
+  [/\bsynap(?:se|tic)\b|सिनैप्|सिनेप्|சினாப்|సినాప్/i, "synapse"],
+  [/\bbenzene\b|बेंजीन|बेंज़ीन|பென்சீன்|బెంజీన్/i, "benzene_resonance"],
+  [/\bphotoelectric\b|प्रकाश.?विद्युत|ஒளிமின்|కాంతి ?విద్యుత్/i, "photoelectric_effect"],
   [/\bball\b.*\bthrown (?:straight |vertically )?up/i, "ball_thrown_up"],
-  [/\bSN1\b.*\bSN2\b|\bSN2\b.*\bSN1\b/i, "sn1_and_sn2"],
+  [/^(?!.*\bSN_?1).*\bSN_?2/i, "sn2_attack"],
+  [/^(?!.*\bSN_?2).*\bSN_?1/i, "sn1_steps"],
+  [/^(?!.*\b(?:demand|rises in supply)\b).*(?:\b(?:crop|harvest)s?\b.*\b(?:fail|damage|bad|poor)|\b(?:bad|poor|failed) (?:crop|harvest)|\bsupply (?:falls|fell|drops|shifts left|decreases)|\b(?:fall|drop|decrease) in supply)|पूर्ति (?:में कमी|घट)|आपूर्ति (?:में कमी|घट)|సప్లై తగ్|సరఫరా తగ్|పంట దెబ్బ|அளிப்பு குறை|வழங்கல் குறை|விளைச்சல் குறை/i, "supply_falls"],
   [/\bangles? sum\b.*\btriangle|\btriangle\b.*\b(?:angles? sum|180)|\b(?:sum of|angles (?:of|in)) .*\btriangle|त्रिभुज.*कोण.*(?:योग|180)|త్రిభుజ.*కోణా.*(?:మొత్తం|180)|முக்கோண.*கோண.*(?:கூடுதல்|180)/i, "triangle_angles"],
   [/\bglass slab\b|(?:काँच|कांच).*(?:स्लैब|पट्टिका)|గాజు.*(?:దిమ్మ|పలక|స్లాబ్)|கண்ணாடி.*(?:பாளம்|கட்டி|பலகை)/i, "glass_slab"],
   [/\b(?:blocks?|box|forces?)\b.*\b(?:slope|inclined?|incline)\b|\b(?:slope|inclined plane)\b.*\b(?:blocks?|forces?)\b/i, "incline_forces"],
@@ -802,7 +819,8 @@ const ABOUT: Partial<Record<FigureName, RegExp>> = {
   photoelectric_effect: /photoelectric|photon|work function|threshold/i,
   ball_thrown_up: /thrown|upward|free fall|gravity/i,
   supply_falls: /supply|price|demand/i,
-  sn1_and_sn2: /\bsn\s?[12]\b|nucleophil|substitution/i,
+  sn2_attack: /\bsn_?\s?2|nucleophil|substitution/i,
+  sn1_steps: /\bsn_?\s?1|nucleophil|substitution|carbocation/i,
   glass_slab: /slab|refract/i,
   incline_forces: /slope|inclin/i,
   wire_and_charge: /wire/i,

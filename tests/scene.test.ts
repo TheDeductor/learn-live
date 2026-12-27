@@ -381,7 +381,17 @@ describe("boards that are not boxes and arrows", () => {
   it("never ends a cut name in half a bracket", () => {
     expect(fit("Image (real, inverted and larger than the object)", 60, 15, 2).lines.join(" ")).toBe("Image");
     expect(fit("Focus (F)", 90, 15, 2).lines.join(" ")).toBe("Focus (F)");
-    expect(["గాజు దిమ్మ గుండా కాంతి ఎలా వెళ్తుంది?", "A ball is thrown straight up at 20 m/s", "Explain the photoelectric effect", "Compare SN1 and SN2"].map(bestFigure)).toEqual(["glass_slab", "ball_thrown_up", "photoelectric_effect", "sn1_and_sn2"]);
+    expect(["గాజు దిమ్మ గుండా కాంతి ఎలా వెళ్తుంది?", "A ball is thrown straight up at 20 m/s", "Explain the photoelectric effect", "Compare SN1 and SN2", "SN2 வினை", "SN1: Carbocation"].map(bestFigure)).toEqual(["glass_slab", "ball_thrown_up", "photoelectric_effect", null, "sn2_attack", "sn1_steps"]);
+    expect(["Why do onion prices rise when the crop fails?", "పంట దెబ్బతింటే ఉల్లి ధర ఎందుకు పెరుగుతుంది?", "Why does the price of umbrellas rise in the rainy season?", "Demand shifts right", "பருவ காலங்கள் ஏன் மாறுகின்றன?", "Why do we have seasons?", "वर्षा ऋतु में छाते महँगे क्यों?"].map(bestFigure)).toEqual(["supply_falls", "supply_falls", null, null, "seasons", "seasons", null]);
+  });
+
+  it("refuses a market whose curves slope the wrong way", () => {
+    const steps = ["One.", "Two.", "Three."].map((caption) => ({ caption, highlight: "", fix: false }));
+    const line = (id: string, label: string, from: number[], to: number[]) => ({ id, label, points: [from, to], step: 1, color: "blue" });
+    const errorsOf = (...items: object[]) => normalizeScene({ layout: "graph", title: "t", x_label: "Q", y_label: "P", items, steps }, { fixExpected: false, stepsMin: 3, stepsMax: 6 }).errors;
+    expect(errorsOf(line("d", "D: demand", [10, 90], [90, 10]), line("s", "S: supply", [90, 90], [10, 10]))).toEqual([]);
+    expect(errorsOf(line("d", "D డిమాండ్", [10, 10], [90, 90]), line("s", "S: supply", [10, 10], [90, 90]))).toHaveLength(1);
+    expect(errorsOf(line("s", "New supply", [10, 90], [90, 10]), line("e", "Excess of demand over supply", [10, 10], [90, 90]))).toHaveLength(1);
   });
 
   it("moves a name off the lines, with a thin line to what it names", () => {

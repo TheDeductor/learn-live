@@ -171,8 +171,12 @@ async function handleDraw(
   const task = drawUserContent({ plan, classLevel, lang, verdict, misconceptionId, studentAnswer, theme }) + (part ? partTask(part) : "");
 
   // The title of a first part may say only "Forces on the block": the question says that it stands on a slope.
-  const figure = theme ? null : bestFigure(part ? part.part.title : plan.topic) ?? (part?.index === 0 ? bestFigure(part.question) : null);
-  const figureHint = figure ? `\n\nThe figure ${figure} shows this topic best, so draw with it. Tell teach_through in the captions.` : "";
+  const named = theme ? null : bestFigure(part ? part.part.title : plan.topic);
+  const asked = theme || !part ? null : bestFigure(part.question);
+  const figure = named ?? (part?.index === 0 ? asked : null);
+  const figureHint = figure
+    ? `\n\nThe figure ${figure} shows this topic best, so draw with it. Tell teach_through in the captions.`
+    : asked ? `\n\nThe figure ${asked} shows the whole question. Use it here too when it has the things this part is about.` : "";
 
   const errors: string[] = [];
   let previousSvg = "";

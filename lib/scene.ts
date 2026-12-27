@@ -334,6 +334,20 @@ export function normalizeScene(
     }
   }
   const formula = layout === "graph" ? plotScene(items, list(raw.items).map((r) => ({ id: idOf(r.id), expr: r.expr })), raw.x_range) : null;
+  if (layout === "graph") {
+    // A market with its curves the wrong way round teaches the opposite of the law.
+    const demand = /\bdemand\b|मांग|माँग|డిమాండ్|தேவை/i;
+    const supply = /\bsupply\b|आपूर्ति|पूर्ति|సరఫరా|సప్లై|அளிப்பு|வழங்கல்/i;
+    for (const { label, points } of items) {
+      const [isDemand, isSupply] = [demand.test(label), supply.test(label)];
+      if (points.length < 2 || isDemand === isSupply) continue;
+      const ends = [...points].sort((a, b) => a[0] - b[0]);
+      const [run, rise] = [ends[ends.length - 1][0] - ends[0][0], ends[ends.length - 1][1] - ends[0][1]];
+      if (run > 0 && (isDemand ? rise > 0 : rise < 0)) {
+        errors.push(`graph: "${label}" slopes the wrong way. Demand goes down to the right and supply goes up to the right. Correct the points of both curves and where they meet`);
+      }
+    }
+  }
   if (layout === "graph" && !formula) {
     // Real units, such as 3 seconds and 9 metres, are stretched to fill the axes. Zero stays at the corner.
     for (const axis of [0, 1] as const) {
