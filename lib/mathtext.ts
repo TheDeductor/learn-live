@@ -21,7 +21,9 @@ const SYMBOLS: Record<string, string> = {
 };
 
 /** LaTeX, as found on a scanned page or typed by a student, in the plain form the lessons use. */
-export function fromLatex(text: string): string {
+export function fromLatex(source: string): string {
+  // 19e-6, as a computer writes it.
+  const text = source.replace(/(\d)\s?[eE]([-−+])0?(\d{1,2})(?![\w.])/g, (_, n: string, sign: string, power: string) => `${n} × 10^${sign === "+" ? "" : "-"}${power}`);
   if (!/\\[a-zA-Z(\[]|\$[^$]+\$/.test(text)) return text;
   let s = text.replace(/\$\$?([^$]*[\\^_=][^$]*)\$\$?/g, "$1").replace(/\\[()[\]]/g, "").replace(/\\(?:left|right|displaystyle|,|;|!)(?![a-zA-Z])/g, "");
   s = s.replace(/\\(?:text|mathrm|mathbf|mathit)\s*\{([^{}]*)\}/g, "$1");

@@ -34,6 +34,7 @@ describe("written maths", () => {
     expect(set("$x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}$")).toBe("x = [-b ± √{b^{2} - 4ac}|2a]");
     expect(fromLatex("Area is \\pi r^{2}")).toBe("Area is πr^2");
     expect(fromLatex("It costs $5 or $6.")).toBe("It costs $5 or $6.");
+    expect(fromLatex("alpha = 19e-6")).toBe("alpha = 19 × 10^-6");
   });
 
   it("keeps a sum in one piece and counts the spoken words it covers", () => {

@@ -394,6 +394,19 @@ export const FIGURES = {
     ],
     parts: { sun: [16, 50], earth: [57, 46], umbra: [76, 52], penumbra: [80, 36], moon: [87, 50] },
   },
+  // Brass grows more than iron, so it is on the outside of the bend and the strip curls towards the iron.
+  bimetallic_strip: {
+    paths: [
+      p("M 3 20 L 12 20 L 12 46 L 3 46 Z", "grey", "thick", true),
+      p("M 64 28 L 69 28 M 73 28 L 78 28 M 82 28 L 87 28 M 91 28 L 96 28 L 96 33 M 96 36 L 96 38 L 92 38 M 88 38 L 83 38 M 79 38 L 77 38", "grey", "fine"),
+      p("M 12 28 C 40 28 68 36 88 62 L 84 65 C 65 41 39 33 12 33 Z", "orange", "normal", true),
+      p("M 12 33 C 39 33 65 41 84 65 L 80 68 C 62 46 38 38 12 38 Z", "blue", "normal", true),
+      p("M 97 44 C 98 50 97 54 94 58 M 94 52 L 94 58 L 99 56", "red"),
+      p("M 40 62 C 47 70 51 76 48 84 C 45 91 34 91 32 84 C 30 78 36 74 40 62 Z", "red", "normal", true),
+      p("M 40 76 C 44 80 44 86 40 87 C 36 86 36 81 40 76 Z", "orange", "fine", true),
+    ],
+    parts: { fixed_end: [7, 33], brass: [52, 37], iron: [50, 43], cold_position: [84, 28], bent_free_end: [84, 64], flame: [40, 80] },
+  },
 } satisfies Record<string, Figure>;
 
 export type FigureName = keyof typeof FIGURES;
