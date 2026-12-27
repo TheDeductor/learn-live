@@ -3,7 +3,7 @@ import { guardRequest } from "@/lib/guard";
 import { inStyle, styleFrom } from "@/lib/mix";
 import { chatJson } from "@/lib/model";
 import { parseJsonObject } from "@/lib/plan";
-import { apiErrorResponse, badInput, firstMessageContent } from "@/lib/sarvam";
+import { apiErrorResponse, badInput, firstMessageContent, SarvamError } from "@/lib/sarvam";
 import { isSeniorModeEnabled, SENIOR_FIRST_CLASS } from "@/lib/senior/flag";
 import { isDetailMode, normalizeOutline, OUTLINE_SCHEMA, outlineSystemPrompt } from "@/lib/senior/outline";
 import { fitSubject, isSubject } from "@/lib/subjects";
@@ -48,7 +48,16 @@ export async function POST(req: Request) {
         18_000,
         cut ? "none" : "low",
         deadlineAt,
-      );
+        attempt,
+      ).catch((err: unknown) => {
+        // Too slow with thinking: the second try writes at once.
+        if (attempt === 0 && err instanceof SarvamError && err.code !== "MISSING_KEY" && err.code !== "NO_CREDITS") return null;
+        throw err;
+      });
+      if (!payload) {
+        cut = true;
+        continue;
+      }
       const raw = parseJsonObject(firstMessageContent(payload));
       cut = !raw;
       const made = normalizeOutline(raw, { question: input, classLevel, chosenSubject: chosen, detail });

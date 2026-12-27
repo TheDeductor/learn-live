@@ -9,6 +9,19 @@ const SAMPLES = 260;
 const pair = (v: unknown): Pt | null =>
   Array.isArray(v) && v.length === 2 && v.every((k) => typeof k === "number" && Number.isFinite(k)) && v[1] > v[0] ? [v[0], v[1]] : null;
 
+/** e^x climbs to 400 while ln x stays near 2. The tall curve leaves the picture, so that the others can be seen. */
+function together(curves: number[][]): Pt | null {
+  if (curves.length < 2) return null;
+  const spans = curves.map((ys) => computeYRange(ys)).filter((r): r is Pt => r !== null);
+  const sizes = spans.map(([lo, hi]) => hi - lo).sort((a, b) => a - b);
+  const typical = sizes[Math.floor((sizes.length - 1) / 2)];
+  const calm = spans.filter(([lo, hi]) => hi - lo <= typical * 6);
+  if (calm.length === spans.length) return null;
+  const [lo, hi] = [Math.min(...calm.map((r) => r[0])), Math.max(...calm.map((r) => r[1]))];
+  const [least, most] = [Math.min(...spans.map((r) => r[0])), Math.max(...spans.map((r) => r[1]))];
+  return [Math.max(least, lo - (hi - lo) * 0.6), Math.min(most, hi + (hi - lo) * 0.6)];
+}
+
 /**
  * Works out every curve that has a formula, and puts all points of the graph on 0 to 100.
  * Null when no curve has one: then the points are a sketch.
@@ -32,7 +45,7 @@ export function plotScene(items: SceneItem[], raw: { id: string; expr: unknown }
   const upright = (it: SceneItem) => it.points.length > 1 && it.points.every((p) => p[0] === it.points[0][0]);
   const marks = items.filter((it) => !curves.has(it) && !upright(it)).flatMap((it) => it.points.map((p) => p[1]));
   const seen = [...curves.values()].flatMap((v) => v.map(([, y]) => y).filter((y) => Number.isFinite(y) && Math.abs(y) < 1e6));
-  const auto = computeYRange(seen);
+  const auto = together([...curves.values()].map((v) => v.map(([, y]) => y).filter((y) => Number.isFinite(y) && Math.abs(y) < 1e6))) ?? computeYRange(seen);
   if (!auto) return null;
   const pad = (auto[1] - auto[0]) * 0.08;
   // A mark far away from the curve is a slip, and must not flatten it.

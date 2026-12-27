@@ -60,7 +60,13 @@ export async function POST(req: Request) {
       : [];
 
     const deadlineAt = Date.now() + 54_000;
+    /** One question that both agree on is better than no question. */
+    let spare: CheckQuestion[] = [];
     for (let attempt = 0; attempt < 2; attempt++) {
+      const late = (err: unknown) => {
+        if (spare.length && err instanceof SarvamError) return null;
+        throw err;
+      };
       const payload = await chatJson(
         [
           { role: "system", content: inStyle(quizSystemPrompt(classLevel, b.lang, plan.subject), b.lang, styleFrom(b.style, b.lang)) },
@@ -81,13 +87,16 @@ export async function POST(req: Request) {
         // Fast draft. The blind solve below is the careful step.
         "none",
         deadlineAt,
-      );
+      ).catch(late);
+      if (!payload) break;
       // Mixed before the blind solve, so a habit of picking one position cannot make both agree.
       const questions = normalizeQuiz(parseJsonObject(firstMessageContent(payload)), [plan.check.question, ...asked]).map((q) => mixOptions(q));
       if (questions.length < MIN_QUESTIONS) continue;
-      const checked = await agreed(questions, deadlineAt);
+      const checked = (await agreed(questions, deadlineAt).catch(late)) ?? [];
       if (checked.length >= MIN_QUESTIONS) return Response.json({ questions: checked.slice(0, QUIZ_LENGTH) });
+      if (checked.length > spare.length) spare = checked;
     }
+    if (spare.length) return Response.json({ questions: spare });
     throw new SarvamError("UPSTREAM", "The teacher could not write good questions this time. Please try again.", {
       status: 502,
     });

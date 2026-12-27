@@ -13,6 +13,9 @@ describe("written maths", () => {
     expect(kinds("[Fe(CN)6]3-")).toEqual(["sub:6", "sup:3−"]);
     expect(kinds("d5 and dz2")).toEqual(["sup:5", "sub:z²"]);
     expect(kinds("x^2+3 and x^2 + 3")).toEqual(["sup:2", "sup:2"]);
+    expect(kinds("e^-x^2 and e^(-x^2) and x^2")).toEqual(["sup:−x²", "sup:−x²", "sup:2"]);
+    expect(kinds("ux = u cos θ, Fy")).toEqual(["sub:x", "sub:y"]);
+    expect(kinds("ax + b, uv, x^2y, e^2x")).toEqual(["sup:2", "sup:2x"]);
     expect(kinds("∫_a^b u dv")).toEqual(["sub:a", "sup:b"]);
     expect(fromLatex("2*350 + 2*(3)")).toBe("2 × 350 + 2 × (3)");
   });

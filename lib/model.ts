@@ -11,6 +11,8 @@ export function chatJson(
   timeoutMs: number,
   effort: Effort,
   deadlineAt: number,
+  /** Set to 0 when the caller has a better second try of its own. */
+  retries = 1,
 ) {
   const options: SarvamJsonOptions = {
     json: {
@@ -26,7 +28,7 @@ export function chatJson(
       reasoning_effort: effort,
     },
     timeoutMs,
-    retries: 1,
+    retries,
     deadlineAt,
   };
   return sarvamJson<ChatCompletion>("/v2/chat/completions", options);

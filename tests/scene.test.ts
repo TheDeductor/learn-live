@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { layoutScene, MAX_SCENE_TEXTS, WIDE_W } from "@/lib/layout";
 import { LAYOUTS, normalizeScene, placePath } from "@/lib/scene";
-import { figureFits, FIGURES } from "@/lib/figures";
+import { bestFigure, figureFits, figureSuits, FIGURES } from "@/lib/figures";
 import { ICONS } from "@/lib/icons";
 import { iconFor } from "@/lib/pictures";
 import PICTURES from "@/lib/pictures.json";
@@ -336,6 +336,16 @@ describe("boards that are not boxes and arrows", () => {
     for (const scene of [poles, line]) expect(validateSvg(layoutScene(scene), { fixExpected: false, maxTexts: MAX_SCENE_TEXTS }).ok).toBe(true);
   });
 
+  it("keeps ln x readable beside e^x", () => {
+    const steps = ["One.", "Two.", "Three."].map((caption) => ({ caption, highlight: "", fix: false }));
+    const curve = (id: string, expr: string) => ({ id, label: id, step: 1, color: "blue", points: [], expr });
+    const { scene } = normalizeScene(
+      { layout: "graph", title: "t", x_label: "x", y_label: "y", x_range: [-3, 6], items: [curve("exp", "exp(x)"), curve("log", "ln(x)"), curve("line", "x")], steps },
+      { fixExpected: false, stepsMin: 3, stepsMax: 6 },
+    );
+    expect(Math.max(...scene!.axes!.y.map((t) => Number(t.name.replace("−", "-"))))).toBeLessThan(20);
+  });
+
   it("sends back a jump that lands on the wrong number", () => {
     const line = (label: string) =>
       normalizeScene(
@@ -355,5 +365,7 @@ describe("boards that are not boxes and arrows", () => {
     expect(figureFits("galvanic_cell", "Nernst equation for a Daniell cell")).toBe(true);
     expect(figureFits("synapse", "तंत्रिका आवेग कैसे आगे बढ़ता है")).toBe(true);
     expect(figureFits("plant_cell", "anything")).toBe(true);
+    expect(["Mitosis: Equal Division", "Meiosis: Two Divisions"].map((t) => figureSuits("mitosis_stages", t))).toEqual([true, false]);
+    expect(["Why does the Moon change shape?", "Mitosis: Equal Division", "Mitosis vs Meiosis", "Photosynthesis"].map(bestFigure)).toEqual(["moon_phases", "mitosis_stages", null, null]);
   });
 });

@@ -352,6 +352,44 @@ export const FIGURES = {
     ],
     parts: { sunlight: [94, 20], earth: [46, 50], new_moon: [78, 50], crescent: [70, 28], first_quarter: [46, 16], gibbous: [22, 26], full_moon: [12, 50], last_quarter: [46, 84] },
   },
+  // The axis leans the same way on both sides of the Sun: that is the whole idea.
+  seasons: {
+    paths: [
+      p(oval(50, 50, 38, 20), "grey", "fine"),
+      p(oval(50, 50, 9), "orange", "normal", true),
+      p("M 50 36 L 50 31 M 50 64 L 50 69 M 63 50 L 69 50 M 37 50 L 31 50 M 59 41 L 63 37 M 41 41 L 37 37 M 59 59 L 63 63 M 41 59 L 37 63", "orange"),
+      ...([12, 88] as const).flatMap((x) => [
+        p(oval(x, 50, 9), "blue", "normal", true),
+        p(`M ${x - 5} 61.5 L ${x + 5} 38.5`, "red", "thick"),
+        p(`M ${x - 8.2} 46.4 L ${x + 8.2} 53.6`, "green"),
+      ]),
+      p("M 48 27.5 L 42 30.3 L 48 33", "grey"),
+    ],
+    parts: { sun: [50, 50], summer_in_north: [15, 45], winter_in_north: [90, 44], tilted_axis: [17, 38.5], equator: [80, 46.5], orbit: [66, 68] },
+  },
+  mitosis_stages: {
+    paths: [
+      ...([[25, 26], [75, 26], [25, 74]] as Pt[]).map(([x, y]) => p(oval(x, y, 20, 19), "blue", "thick")),
+      // Prophase: the copied chromosomes are thick, and the nucleus is still there.
+      p(oval(25, 26, 13), "grey", "fine"),
+      p("M 17 20 L 23 28 M 23 20 L 17 28", "purple", "thick"),
+      p("M 27 24 L 33 32 M 33 24 L 27 32", "orange", "thick"),
+      // Metaphase: in one line in the middle.
+      p("M 57 26 L 75 18 L 93 26 L 75 34 Z M 57 26 L 93 26", "green", "fine"),
+      p("M 72 14 L 78 22 M 78 14 L 72 22", "purple", "thick"),
+      p("M 72 30 L 78 38 M 78 30 L 72 38", "orange", "thick"),
+      // Anaphase: the sister chromatids move apart.
+      p("M 7 74 L 14 69 M 7 74 L 14 79 M 43 74 L 36 69 M 43 74 L 36 79", "green", "fine"),
+      p("M 19 65 L 14 69 L 19 73 M 31 65 L 36 69 L 31 73", "purple", "thick"),
+      p("M 19 75 L 14 79 L 19 83 M 31 75 L 36 79 L 31 83", "orange", "thick"),
+      // Telophase: two nuclei, and the cell pinches in.
+      p("M 75 63 C 70 52 53 56 53 74 C 53 92 70 96 75 85 C 80 96 97 92 97 74 C 97 56 80 52 75 63 Z", "blue", "thick"),
+      p(`${oval(64, 74, 7.5)} ${oval(86, 74, 7.5)}`, "grey", "fine"),
+      p("M 61 71 L 65 73 M 83 71 L 87 73", "purple", "thick"),
+      p("M 62 77 L 66 76 M 84 77 L 88 76", "orange", "thick"),
+    ],
+    parts: { prophase: [9, 15], metaphase: [91, 15], anaphase: [9, 85], telophase: [93, 87], chromosome: [20, 24], spindle_fibres: [63, 23.5], sister_chromatids: [33, 81], new_nucleus: [86, 67] },
+  },
   day_and_night: {
     paths: [
       p(oval(10, 50, 6, 14), "orange", "normal", true),
@@ -504,6 +542,19 @@ export const FIGURES = {
     ],
     parts: { object: [30, 36], image: [60, 53], mirror: [85, 79], focus: [70, 45], centre_of_curvature: [50, 45], pole: [90, 45] },
   },
+  benzene_resonance: {
+    paths: [
+      p("M 23.0 10.0 L 36.9 18.0 L 36.9 34.0 L 23.0 42.0 L 9.1 34.0 L 9.1 18.0 Z", "blue", "thick"),
+      p("M 23.0 14.2 L 33.2 20.1 M 33.2 31.9 L 23.0 37.8 M 12.8 31.9 L 12.8 20.1", "orange"),
+      p("M 77.0 10.0 L 90.9 18.0 L 90.9 34.0 L 77.0 42.0 L 63.1 34.0 L 63.1 18.0 Z", "blue", "thick"),
+      p("M 87.2 20.1 L 87.2 31.9 M 77.0 37.8 L 66.8 31.9 M 66.8 20.1 L 77.0 14.2", "orange"),
+      p("M 43 26 L 57 26 M 47 22 L 43 26 L 47 30 M 53 22 L 57 26 L 53 30", "purple"),
+      p("M 50.0 55.0 L 64.7 63.5 L 64.7 80.5 L 50.0 89.0 L 35.3 80.5 L 35.3 63.5 Z", "blue", "thick", true),
+      p("M 50.0 55.0 L 50.0 49.0 M 64.7 63.5 L 69.9 60.5 M 64.7 80.5 L 69.9 83.5 M 50.0 89.0 L 50.0 95.0 M 35.3 80.5 L 30.1 83.5 M 35.3 63.5 L 30.1 60.5", "grey"),
+      p(oval(50, 72, 10), "green", "thick"),
+    ],
+    parts: { first_structure: [10, 24], second_structure: [90, 24], resonance_arrow: [50, 26], resonance_hybrid: [35.3, 70], pi_cloud: [59, 76], carbon: [64.7, 63.5], hydrogen: [50, 94] },
+  },
   synapse: {
     paths: [
       p("M 40 3 L 40 15 C 40 24 14 22 12 37 C 11 47 18 52 26 52 L 43 52 C 43 43 57 43 57 52 L 74 52 C 82 52 89 47 88 37 C 86 22 60 24 60 15 L 60 3", "blue", "thick", true),
@@ -592,9 +643,22 @@ export const FIGURES = {
 export type FigureName = keyof typeof FIGURES;
 export const FIGURE_NAMES = Object.keys(FIGURES) as FigureName[];
 
+/** Topics that one figure shows best. The first match wins. */
+const BEST: [RegExp, FigureName][] = [
+  [/\bmoon\b.*\b(?:phases?|shapes?|crescent)\b|\bphases? of the moon\b|चंद्रमा की कला|चाँद का आकार/i, "moon_phases"],
+  [/\bseasons?\b|\bsummer and winter\b|ऋतु/i, "seasons"],
+  [/^(?!.*meiosis).*\bmitosis\b/i, "mitosis_stages"],
+  [/\bsynap(?:se|tic)\b/i, "synapse"],
+  [/\bbenzene\b/i, "benzene_resonance"],
+];
+export const bestFigure = (topic: string): FigureName | null => BEST.find(([re]) => re.test(topic))?.[1] ?? null;
+
 /** What a lesson must be about for a figure of one special thing. A cell with two beakers is not a nerve. */
 const ABOUT: Partial<Record<FigureName, RegExp>> = {
   galvanic_cell: /galvanic|voltaic|daniell|electro(?:de|chem|lyt)|nernst|salt bridge|redox|batter|\bcells?\b.*\b(?:zinc|copper|emf)|zinc|\bemf\b/i,
+  benzene_resonance: /benzene|aromatic|kekul|arene/i,
+  mitosis_stages: /mitosis|cell division|cell cycle|chromosom/i,
+  seasons: /season|summer|winter|\btilt/i,
   synapse: /synap|neuro|nerve|neuron|impulse/i,
   dna_replication: /\bdna\b|replicat/i,
   lcr_circuit: /\blcr\b|\brlc\b|impedance|resonan|reactance|alternating|\bac\b|inductor|capacitor/i,
@@ -606,6 +670,9 @@ const ABOUT: Partial<Record<FigureName, RegExp>> = {
   octahedral_splitting: /crystal|ligand|octahedr|splitting|orbital|complex/i,
   tetrahedral_splitting: /crystal|ligand|tetrahedr|splitting|orbital|complex/i,
 };
+
+/** In meiosis whole pairs part first, so the figure of mitosis would teach it wrongly. */
+export const figureSuits = (name: unknown, title: string) => name !== "mitosis_stages" || !/meiosis|अर्धसूत्री|క్షయకరణ|மியோசிஸ்|ஒடுக்கற்/i.test(title);
 
 /** Lessons in an Indian script are not checked: the names above are English. */
 export function figureFits(name: unknown, lesson: string): boolean {

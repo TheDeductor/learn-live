@@ -32,9 +32,17 @@ describe("POST /api/quiz", () => {
     expect(blind).not.toContain("Because");
   });
 
-  it("tries again when too few questions agree, then gives a clear error", async () => {
+  it("gives the one question that both agreed on when no better set comes", async () => {
     keepOrder();
     mockFetch([quiz(q(1), q(2), q(3)), solve(-1, -1, 0), quiz(q(1), q(2), q(3)), solve(1, 1, 1)]);
+    const res = await post(base);
+    expect(res.status).toBe(200);
+    expect((await res.json()).questions.map((x: { question: string }) => x.question)).toEqual([q(3).question]);
+  });
+
+  it("tries again when no question agrees, then gives a clear error", async () => {
+    keepOrder();
+    mockFetch([quiz(q(1), q(2), q(3)), solve(-1, -1, -1), quiz(q(1), q(2), q(3)), solve(1, 1, 1)]);
     const res = await post(base);
     expect(res.status).toBe(502);
     expect((await res.json()).error.message).toContain("could not write good questions");
