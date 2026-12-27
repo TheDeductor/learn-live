@@ -1,0 +1,144 @@
+[
+  {
+    "id": 1,
+    "question": "Why does a ring roll down more slowly than a disc?",
+    "classLevel": 11,
+    "subject": "physics",
+    "chapter": "System of Particles and Rotational Motion",
+    "expectedLevels": [2, 3],
+    "expectedVisuals": ["diagram", "worked"],
+    "record": { "rightLevel": null, "correctContent": null, "readableBoard": null, "workingChecks": null, "timeToFirstStepMs": null, "costEstimate": null }
+  },
+  {
+    "id": 2,
+    "question": "Explain Lenz's law.",
+    "classLevel": 12,
+    "subject": "physics",
+    "chapter": "Electromagnetic Induction",
+    "expectedLevels": [2, 3],
+    "expectedVisuals": ["diagram", "process"],
+    "record": { "rightLevel": null, "correctContent": null, "readableBoard": null, "workingChecks": null, "timeToFirstStepMs": null, "costEstimate": null }
+  },
+  {
+    "id": 3,
+    "question": "Integrate x * e^x.",
+    "classLevel": 12,
+    "subject": "maths",
+    "chapter": "Integrals",
+    "expectedLevels": [2, 3],
+    "expectedVisuals": ["worked"],
+    "checkExpr": { "type": "antiderivative", "integrand": "x * exp(x)", "candidate": "(x - 1) * exp(x)" },
+    "record": { "rightLevel": null, "correctContent": null, "readableBoard": null, "workingChecks": null, "timeToFirstStepMs": null, "costEstimate": null }
+  },
+  {
+    "id": 4,
+    "question": "Find the area between y = x^2 and y = x.",
+    "classLevel": 12,
+    "subject": "maths",
+    "chapter": "Application of Integrals",
+    "expectedLevels": [2, 3],
+    "expectedVisuals": ["graph", "worked"],
+    "graphSample": { "curves": [{ "expr": "x^2", "label": "y = x^2" }, { "expr": "x", "label": "y = x" }], "x": [-0.5, 1.5], "xLabel": "x", "yLabel": "y", "shade": [0, 1] },
+    "record": { "rightLevel": null, "correctContent": null, "readableBoard": null, "workingChecks": null, "timeToFirstStepMs": null, "costEstimate": null }
+  },
+  {
+    "id": 5,
+    "question": "Solve a Bayes' theorem problem with two bags.",
+    "classLevel": 12,
+    "subject": "maths",
+    "chapter": "Probability",
+    "expectedLevels": [2, 3],
+    "expectedVisuals": ["worked", "diagram"],
+    "record": { "rightLevel": null, "correctContent": null, "readableBoard": null, "workingChecks": null, "timeToFirstStepMs": null, "costEstimate": null }
+  },
+  {
+    "id": 6,
+    "question": "How does a catalyst affect equilibrium?",
+    "classLevel": 11,
+    "subject": "chemistry",
+    "chapter": "Equilibrium",
+    "expectedLevels": [2, 3],
+    "expectedVisuals": ["graph", "diagram"],
+    "record": { "rightLevel": null, "correctContent": null, "readableBoard": null, "workingChecks": null, "timeToFirstStepMs": null, "costEstimate": null }
+  },
+  {
+    "id": 7,
+    "question": "Compare SN1 and SN2.",
+    "classLevel": 12,
+    "subject": "chemistry",
+    "chapter": "Haloalkanes and Haloarenes",
+    "expectedLevels": [2, 3],
+    "expectedVisuals": ["diagram", "process"],
+    "record": { "rightLevel": null, "correctContent": null, "readableBoard": null, "workingChecks": null, "timeToFirstStepMs": null, "costEstimate": null }
+  },
+  {
+    "id": 8,
+    "question": "Calculate a cell potential with the Nernst equation.",
+    "classLevel": 12,
+    "subject": "chemistry",
+    "chapter": "Electrochemistry",
+    "expectedLevels": [2, 3],
+    "expectedVisuals": ["worked"],
+    "record": { "rightLevel": null, "correctContent": null, "readableBoard": null, "workingChecks": null, "timeToFirstStepMs": null, "costEstimate": null }
+  },
+  {
+    "id": 9,
+    "question": "Explain transcription.",
+    "classLevel": 12,
+    "subject": "biology",
+    "chapter": "Molecular Basis of Inheritance",
+    "expectedLevels": [2, 3],
+    "expectedVisuals": ["process", "diagram"],
+    "record": { "rightLevel": null, "correctContent": null, "readableBoard": null, "workingChecks": null, "timeToFirstStepMs": null, "costEstimate": null }
+  },
+  {
+    "id": 10,
+    "question": "Explain the light reactions of photosynthesis.",
+    "classLevel": 11,
+    "subject": "biology",
+    "chapter": "Photosynthesis",
+    "expectedLevels": [2, 3],
+    "expectedVisuals": ["process", "diagram"],
+    "record": { "rightLevel": null, "correctContent": null, "readableBoard": null, "workingChecks": null, "timeToFirstStepMs": null, "costEstimate": null }
+  },
+  {
+    "id": 11,
+    "question": "Why is the image in a plane mirror the same size?",
+    "classLevel": 10,
+    "subject": "physics",
+    "chapter": "Light: Reflection and Refraction",
+    "expectedLevels": [2, 3],
+    "expectedVisuals": ["diagram"],
+    "record": { "rightLevel": null, "correctContent": null, "readableBoard": null, "workingChecks": null, "timeToFirstStepMs": null, "costEstimate": null }
+  },
+  {
+    "id": 12,
+    "question": "Prove the basic proportionality theorem.",
+    "classLevel": 10,
+    "subject": "maths",
+    "chapter": "Triangles",
+    "expectedLevels": [2, 3],
+    "expectedVisuals": ["diagram", "worked"],
+    "record": { "rightLevel": null, "correctContent": null, "readableBoard": null, "workingChecks": null, "timeToFirstStepMs": null, "costEstimate": null }
+  },
+  {
+    "id": 13,
+    "question": "What is torque?",
+    "classLevel": 11,
+    "subject": "physics",
+    "chapter": "System of Particles and Rotational Motion",
+    "expectedLevels": [1],
+    "expectedVisuals": ["diagram"],
+    "record": { "rightLevel": null, "correctContent": null, "readableBoard": null, "workingChecks": null, "timeToFirstStepMs": null, "costEstimate": null }
+  },
+  {
+    "id": 14,
+    "question": "What is a mole?",
+    "classLevel": 11,
+    "subject": "chemistry",
+    "chapter": "Some Basic Concepts",
+    "expectedLevels": [1],
+    "expectedVisuals": ["diagram"],
+    "record": { "rightLevel": null, "correctContent": null, "readableBoard": null, "workingChecks": null, "timeToFirstStepMs": null, "costEstimate": null }
+  }
+]
