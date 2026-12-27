@@ -1,4 +1,4 @@
-import { aloud } from "./aloud";
+import { aloud, spokenMaths } from "./aloud";
 import { fromLatex } from "./mathtext";
 import type { LangCode } from "./langs";
 import type { BoardStep, LessonPlan } from "./types";
@@ -104,6 +104,11 @@ export function wordAt(text: string, ratio: number): number {
 }
 
 export const MAX_SPOKEN_CHARS = 300;
+export const MAX_LIVE_SPOKEN_CHARS = 450;
 
-/** The text as sent to the voice, with its maths in words. */
+/** The text as sent to the voice for recorded lessons (legacy aloud() keeps public/ready/ keys intact). */
 export const spokenText = (text: string, lang: LangCode) => aloud(fromLatex(text), lang).slice(0, MAX_SPOKEN_CHARS).trim();
+
+/** The text as sent to live TTS (matches /api/speech/tts: everyday classroom wording + 450 char limit). */
+export const spokenLiveText = (text: string, lang: LangCode) =>
+  spokenMaths(fromLatex(text), lang).slice(0, MAX_LIVE_SPOKEN_CHARS).trim();

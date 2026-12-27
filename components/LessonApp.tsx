@@ -12,6 +12,7 @@ import HeroSketch from "./HeroSketch";
 import ScoreStars from "./ScoreStars";
 import ExamSheet from "./ExamSheet";
 import NotesSheet from "./NotesSheet";
+import SeniorLesson from "./SeniorLesson";
 import { EMPTY_PAD, SketchPad, SketchPanel, type Pad } from "./SketchPad";
 import SoundMenu, { DEFAULT_PREFS, type SoundPrefs } from "./SoundMenu";
 import WipeBoard from "./WipeBoard";
@@ -453,6 +454,8 @@ export default function LessonApp() {
   /** The numbered questions found on an uploaded page. */
   const [found, setFound] = useState<string[]>([]);
   const [handsOn, setHandsOn] = useState(false);
+  const [seniorEnabled, setSeniorEnabled] = useState(false);
+  const [seniorQuestion, setSeniorQuestion] = useState<string | null>(null);
   /** The open question was asked by voice, so the lesson goes on by itself after the answer. */
   const voiceTurnRef = useRef(false);
   const resumeTimerRef = useRef<number | null>(null);
@@ -779,7 +782,7 @@ export default function LessonApp() {
       }
       window.setTimeout(() => topicRef.current?.focus(), 0);
     },
-    [clearPractice, pageText, stopDocPolling, stopStepPlayback],
+    [clearPractice, pageText, setPhase, stopDocPolling, stopStepPlayback],
   );
 
   const totalSteps = drawing ? (drawing.kind === "svg" ? drawing.steps.length : drawing.captions.length) : 0;
@@ -934,6 +937,22 @@ export default function LessonApp() {
       stopStepPlayback();
     };
   }, [phase, spokenLine, voiceOn, replayNonce, fetchTtsAudio, followWords, stopStepPlayback, closeAsk]);
+
+  // Ask the server once whether Senior Mode (SENIOR_MODE=1) is enabled.
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/senior/status", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : { enabled: false }))
+      .then((data: { enabled?: boolean }) => {
+        if (!cancelled) setSeniorEnabled(Boolean(data.enabled));
+      })
+      .catch(() => {
+        if (!cancelled) setSeniorEnabled(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // The lines most likely to come next are fetched early, one at a time, so the teacher answers at once.
   const upcoming: string[] = [];
@@ -1232,7 +1251,7 @@ export default function LessonApp() {
   }
 
   /** `level` teaches this topic at another class, without changing the student's own class. */
-  async function startLesson(level: number | null) {
+  async function startLesson(level: number | null, skipSenior = false) {
     if (docReading) {
       setError("pageBusy");
       return;
@@ -1247,6 +1266,17 @@ export default function LessonApp() {
     const rawCombined =
       text && page ? `${text}\n\nTextbook page:\n${page}` : page || text;
     const combinedInput = rawCombined.slice(0, COMBINED_INPUT_MAX);
+
+    if (
+      seniorEnabled &&
+      !skipSenior &&
+      level === null &&
+      myClass >= 10 &&
+      !readyFor(text, lang)
+    ) {
+      setSeniorQuestion(combinedInput);
+      return;
+    }
 
     const myRun = ++runId.current;
     photoRef.current = Promise.resolve(null);
@@ -3146,6 +3176,25 @@ export default function LessonApp() {
         </div>
       </header>
 
+      {seniorQuestion ? (
+        <SeniorLesson
+          question={seniorQuestion}
+          classLevel={myClass}
+          lang={lang}
+          subject={mySubject}
+          voiceOn={voiceOn}
+          consent={consent}
+          onConsentChange={setConsent}
+          onFallback={() => {
+            setSeniorQuestion(null);
+            void startLesson(null, true);
+          }}
+          onExit={() => {
+            setSeniorQuestion(null);
+            setPhase("start");
+          }}
+        />
+      ) : (
       <main className={phase === "start" ? `${styles.main} ${styles.mainStart}` : styles.main}>
         <section ref={boardRef} className={styles.boardArea} aria-label={t.whiteboard}>
           {/* One form throughout, so the board itself is never replaced and can be rubbed clean. */}
@@ -3179,6 +3228,7 @@ export default function LessonApp() {
             </div>
           </section>
       </main>
+      )}
 
       {notesOpen && plan && drawing && (
         <NotesSheet make={makeNotes} className={{ main: styles.btnPrimary, other: styles.btnGhost, text: styles.btnText }} onClose={() => setNotesOpen(false)} />

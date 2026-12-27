@@ -1,0 +1,269 @@
+.wrap {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 12px 16px 32px;
+  display: grid;
+  gap: 14px;
+}
+
+.topBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: #fbf7ec;
+  border: 1px solid #d8cfbb;
+  border-radius: 14px;
+  padding: 10px 14px;
+}
+
+.meta {
+  display: grid;
+  gap: 4px;
+}
+
+.levelRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.badge {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #2c6379;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.reason {
+  margin: 0;
+  font-size: 13px;
+  color: #55616c;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.progress {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.partPill {
+  border: 1px solid #cfc4ab;
+  background: #fffdf7;
+  color: #22303c;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.partPill:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.pillActive {
+  border-color: #2c6379;
+  background: #e6f2f6;
+  font-weight: 700;
+}
+
+.pillDone {
+  border-color: #2c6e4a;
+  background: #e7f4ec;
+  color: #1e5236;
+}
+
+.pillRevise {
+  border-color: #b45309;
+  background: #fef3e2;
+  color: #8a3f06;
+}
+
+.notation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #22303c;
+}
+
+.chip {
+  background: #f3ede0;
+  border: 1px solid #dfd5be;
+  border-radius: 8px;
+  padding: 3px 8px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.card {
+  background: #fffdf7;
+  border: 1px solid #d8cfbb;
+  border-radius: 14px;
+  padding: 16px;
+  display: grid;
+  gap: 12px;
+}
+
+.card h2,
+.card h3 {
+  margin: 0;
+  color: #22303c;
+}
+
+.stepNav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.options {
+  display: grid;
+  gap: 8px;
+}
+
+.optionBtn {
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid #cfc4ab;
+  background: #fbf7ec;
+  color: #22303c;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.optionBtn:hover {
+  border-color: #2c6379;
+  background: #eef6f8;
+}
+
+.answerForm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.answerInput {
+  flex: 1 1 160px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid #cfc4ab;
+  background: #fff;
+  color: #22303c;
+}
+
+.consentRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #55616c;
+}
+
+.btnPrimary {
+  background: #2c6379;
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  padding: 8px 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btnPrimary:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.btnGhost {
+  background: transparent;
+  color: #2c6379;
+  border: 1px solid #2c6379;
+  border-radius: 10px;
+  padding: 7px 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btnGhost:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.noticeOk {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #e7f4ec;
+  border: 1px solid #a8d5b8;
+  color: #1e5236;
+  font-size: 14px;
+}
+
+.noticeWarn {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #fef3e2;
+  border: 1px solid #ecc992;
+  color: #7c3a06;
+  font-size: 14px;
+}
+
+.workedList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+
+.workedLine {
+  padding: 8px 10px;
+  border-left: 3px solid #2c6379;
+  background: #f8f4ea;
+  border-radius: 0 8px 8px 0;
+  font-size: 14px;
+}
+
+.workedTag {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #55616c;
+  display: block;
+}
+
+.reviseList {
+  margin: 0;
+  padding-left: 18px;
+  color: #8a3f06;
+}
+
