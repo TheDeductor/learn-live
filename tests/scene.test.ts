@@ -390,6 +390,13 @@ describe("boards that are not boxes and arrows", () => {
     expect(["गर्मी से धातु क्यों फैलती है?", "सर्दी में साँस से भाप क्यों निकलती है?"].map(bestFigure)).not.toContain("seasons");
   });
 
+  it("draws the water cycle for how rain comes, and only for that", () => {
+    const rain = ["How does rain form?", "How rain is formed", "Why does it rain?", "The water cycle", "बारिश कैसे होती है?", "వర్షం ఎలా వస్తుంది?", "மழை எப்படி பெய்கிறது?", "நீர்ச்சுழற்சி"];
+    expect(rain.map(bestFigure)).toEqual(rain.map(() => "water_cycle"));
+    const other = ["How does acid rain form?", "How is a rainbow formed?", "Why does it rain more in Mumbai than in Pune?", "Why does the price of umbrellas rise in the rainy season?", "बारिश में बाढ़ क्यों आती है?", "How do trains stop?"];
+    expect(other.map(bestFigure)).not.toContain("water_cycle");
+  });
+
   it("refuses a market whose curves slope the wrong way", () => {
     const steps = ["One.", "Two.", "Three."].map((caption) => ({ caption, highlight: "", fix: false }));
     const line = (id: string, label: string, from: number[], to: number[]) => ({ id, label, points: [from, to], step: 1, color: "blue" });

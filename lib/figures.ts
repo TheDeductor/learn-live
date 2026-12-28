@@ -806,6 +806,8 @@ const BEST: [RegExp, FigureName][] = [
   [/^(?!.*(?:mitosis|समसूत्री)).*(?:\bmeiosis\b|अर्धसूत्री|மியோசிஸ்|ஒடுக்கற்|క్షయకరణ)/i, "meiosis_stages"],
   [/\bsynap(?:se|tic)\b|सिनैप्|सिनेप्|சினாப்|సినాప్/i, "synapse"],
   [/\bbenzene\b|बेंजीन|बेंज़ीन|பென்சீன்|బెంజీన్/i, "benzene_resonance"],
+  // Only how rain comes: not acid rain, a rainbow, or prices in the rainy season.
+  [/\bwater cycle\b|^(?!.*\b(?:acid|artificial|crops?|prices?|shadow)\b).*(?:\bhow (?:is |does |do )?(?:the )?rain (?:is )?(?:form|fall|come|happen|made)|\bwhy does (?:the )?rain (?:fall|come|happen)|\b(?:how|why) does it rain\b(?! (?:more|less|so|only|in)\b)|\bwhere does (?:the )?rain come)|जल.?चक्र|(?:बारिश|वर्षा|बरसात) (?:कैसे|क्यों) (?:होती|आती|बनती|गिरती)|(?:నీటి|జల) ?చక్రం|(?:వర్షం|వాన) (?:ఎలా|ఎందుకు) (?:వస్తుంది|పడుతుంది|కురుస్తుంది|ఏర్పడుతుంది)|நீர்(?:ச்| )?சுழற்சி|மழை (?:எப்படி|எவ்வாறு|ஏன்) (?:பெய்|வரு|உருவா|பொழி)/i, "water_cycle"],
   [/\bphotoelectric\b|प्रकाश.?विद्युत|ஒளிமின்|కాంతి ?విద్యుత్/i, "photoelectric_effect"],
   [/\bball\b.*\bthrown (?:straight |vertically )?up/i, "ball_thrown_up"],
   [/^(?!.*\bSN_?1).*\bSN_?2/i, "sn2_attack"],
