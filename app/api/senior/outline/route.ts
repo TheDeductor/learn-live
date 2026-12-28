@@ -33,7 +33,8 @@ export async function POST(req: Request) {
     const deadlineAt = Date.now() + 38_000;
     let errors: string[] = [];
     /** The reply ran out of room while the model was still thinking. The next try writes at once. */
-    let cut = false;
+    // In an Indian script the thinking fills the whole reply, so there it writes at once from the start.
+    let cut = lang !== "en-IN";
 
     for (let attempt = 0; attempt < 2; attempt++) {
       const payload = await chatJson(
@@ -59,7 +60,7 @@ export async function POST(req: Request) {
         continue;
       }
       const raw = parseJsonObject(firstMessageContent(payload));
-      cut = !raw;
+      cut ||= !raw;
       const made = normalizeOutline(raw, { question: input, classLevel, chosenSubject: chosen, detail });
       if (!made.errors.length) return Response.json({ outline: made.outline });
       ({ errors } = made);
