@@ -85,7 +85,8 @@ async function handlePlan(
   /** A good plan with some English left in it: used if the second try is no better. */
   let spare: LessonPlan | null = null;
   /** The reply ran out of room while the model was still thinking. The next try writes at once. */
-  let cut = false;
+  // In an Indian script the thinking fills the whole reply, so there it writes at once from the start.
+  let cut = lang !== "en-IN";
 
   const deadlineAt = Date.now() + 56_000;
   for (let attempt = 0; attempt < 2; attempt++) {
@@ -107,18 +108,18 @@ async function handlePlan(
       payload = await hedged(() => {
         const plain = cut || asked++ > 0;
         return chatJson(messages, "lesson_plan", PLAN_SCHEMA, 3500, plain ? 30_000 : 22_000, plain ? "none" : "low", deadlineAt, attempt);
-      }, lang === "en-IN" ? 12_000 : 7_000);
+      }, lang === "en-IN" ? 12_000 : 10_000);
     } catch (err) {
       if (spare) break;
       // Thinking about a hard topic in an Indian script can take too long. The second try writes at once.
       if (attempt === 0 && err instanceof SarvamError && err.code !== "MISSING_KEY" && err.code !== "NO_CREDITS") {
-        cut = err.code === "TIMEOUT";
+        cut ||= err.code === "TIMEOUT";
         continue;
       }
       throw err;
     }
     const raw = parseJsonObject(firstMessageContent(payload));
-    cut = !raw;
+    cut ||= !raw;
     const { plan, errors: planErrors } = normalizePlan(raw);
     if (plan) {
       const subject = fitSubject(plan.subject, classLevel) ?? chosen ?? undefined;

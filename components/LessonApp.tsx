@@ -2170,7 +2170,7 @@ export default function LessonApp() {
       if (!c) return;
       const said = await askChat(
         plan,
-        `The student answered the check question "${plan.check.question}" with "${plan.check.options[index]}", which is wrong. Explain the idea behind the question from a different angle: an everyday comparison or a simpler case. Two or three short, kind sentences. Do not say which option is right.`,
+        `The student answered the check question "${plan.check.question}" with "${plan.check.options[index]}", which is wrong. Explain the idea behind the question from a different angle: an everyday comparison, or the first step to take in this same question. Use only the numbers and names of this question, never those of another example. Two or three short, kind sentences. Do not work out the answer or say which option is right.`,
       );
       if (runId.current === myRun && courseRef.current?.at === c.at) setOtherWay(said);
       return;
