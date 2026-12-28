@@ -11,12 +11,12 @@ import { guardRequest } from "@/lib/guard";
 import { normalizeClassLevel } from "@/lib/bands";
 import { fitSubject, isSubject } from "@/lib/subjects";
 import { isLangCode, LANG_CODES, strayEnglish, type LangCode } from "@/lib/langs";
-import { bestFigure, figureFits, figureSuits } from "@/lib/figures";
+import { bestFigure, figureFits, figureSuits, mainParts } from "@/lib/figures";
 import { drawingFromScene, englishLeft, keepsEnglish, strayInDrawing } from "@/lib/drawing";
 import { readPhoto } from "@/lib/pinned";
 import { DRAW_SCHEMA, photoSchema, PLAN_SCHEMA, SCENE_SCHEMA } from "@/lib/schemas";
 import { mixOptions, normalizePlan, parseJsonObject } from "@/lib/plan";
-import { drawSystemPrompt, drawUserContent, photoTask, planSystemPrompt, sceneSystemPrompt } from "@/lib/prompts";
+import { clearerTask, drawSystemPrompt, drawUserContent, photoTask, planSystemPrompt, sceneSystemPrompt } from "@/lib/prompts";
 import { partTask, readPartTask } from "@/lib/senior/part";
 import { TTS_MAX_CHARS } from "@/lib/speech";
 import { validateSvg } from "@/lib/svg";
@@ -144,6 +144,12 @@ async function handlePlan(
   });
 }
 
+/** What the drawing said that the student found confusing. Null when this is a first drawing. */
+function confusingSteps(raw: unknown): string[] | null {
+  if (!Array.isArray(raw)) return null;
+  return raw.filter((c): c is string => typeof c === "string").slice(0, 8).map((c) => c.trim().slice(0, 300)).filter(Boolean);
+}
+
 async function handleDraw(
   body: Record<string, unknown>,
   classLevel: number,
@@ -186,6 +192,9 @@ async function handleDraw(
     ? `\n\nThe figure ${figure} shows this topic best, so draw with it. Tell teach_through in the captions.`
     : asked ? `\n\nThe figure ${asked} shows the whole question. Use it here too when it has the things this part is about.` : "";
 
+  const confusing = theme ? null : confusingSteps(body.confusing);
+  const clearer = confusing ? clearerTask(confusing, mainParts(figure ?? asked)) : "";
+
   const errors: string[] = [];
   let previousSvg = "";
   let fallbackCaptions: string[] = [];
@@ -199,7 +208,7 @@ async function handleDraw(
     try {
       const messages: ChatMessage[] = [
         { role: "system", content: inStyle(sceneSystemPrompt(classLevel, lang, plan.subject), lang, style) },
-        { role: "user", content: photo ? task + photoTask(photo) : task + figureHint },
+        { role: "user", content: (photo ? task + photoTask(photo) : task + figureHint) + clearer },
       ];
       // Slow is not the same as wrong: after a timeout there is no time for the slower way below.
       const schema = photo ? photoSchema(photo.parts.map((p) => p.label)) : SCENE_SCHEMA;
@@ -214,7 +223,7 @@ async function handleDraw(
         );
         const result = wrongFigure
           ? { drawing: null, errors: [`the figure ${String(scene.figure)} shows another topic. Use another figure or another layout`] }
-          : drawingFromScene(scene, classLevel, verdict === "misconception", plan.subject, photo);
+          : drawingFromScene(scene, classLevel, verdict === "misconception", plan.subject, photo, confusing !== null);
         const { drawing } = result;
         const sceneErrors: string[] = [...result.errors];
         if (drawing) {
@@ -242,9 +251,9 @@ async function handleDraw(
   for (let attempt = 0; attempt < 2; attempt++) {
     const userContent =
       attempt === 0
-        ? task
+        ? task + clearer
         : [
-            task,
+            task + clearer,
             previousSvg ? `YOUR PREVIOUS SVG:\n${previousSvg.slice(0, 14000)}` : "",
             `YOUR PREVIOUS SVG FAILED: ${errors.join("; ")}. Return the full corrected JSON.`,
           ]

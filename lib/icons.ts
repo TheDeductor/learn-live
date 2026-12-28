@@ -15,6 +15,18 @@ const oval = (cx: number, cy: number, rx: number, ry: number) =>
 const CLOUD = "M 26 86 C 8 86 6 64 24 62 C 24 42 50 36 58 52 C 72 42 90 54 84 68 C 98 72 94 86 80 86 Z";
 
 export const ICONS = {
+  fridge: [
+    p("M 26 6 C 24 6 22 8 22 10 L 22 88 C 22 90 24 92 26 92 L 74 92 C 76 92 78 90 78 88 L 78 10 C 78 8 76 6 74 6 Z", "blue", "normal", true),
+    p("M 22 36 L 78 36", "blue"),
+    p("M 32 16 L 32 28 M 32 46 L 32 66", "grey", "thick"),
+    p("M 28 92 L 28 96 M 72 92 L 72 96", "grey"),
+  ],
+  fan: [
+    p(ring(50, 38, 32), "grey"),
+    p("M 50 38 C 38 30 38 14 50 10 C 60 16 58 30 50 38 Z M 50 38 C 63 33 77 41 75 53 C 64 57 53 50 50 38 Z M 50 38 C 49 52 36 60 26 53 C 27 42 39 35 50 38 Z", "blue", "normal", true),
+    p(ring(50, 38, 4), "grey", "normal", true),
+    p("M 50 70 L 50 88 M 32 92 C 36 86 64 86 68 92 Z", "grey", "thick"),
+  ],
   sun: [
     p(ring(50, 50, 20), "orange", "normal", true),
     p("M 50 20 L 50 6 M 71 29 L 81 19 M 80 50 L 94 50 M 71 71 L 81 81 M 50 80 L 50 94 M 29 71 L 19 81 M 20 50 L 6 50 M 29 29 L 19 19", "orange"),
@@ -277,6 +289,7 @@ export const ICONS = {
 export type IconName = keyof typeof ICONS;
 /** Other words for the same picture. Only true matches: a wrong picture teaches a wrong idea. */
 export const SAME: Record<string, IconName> = {
+  refrigerator: "fridge", freezer: "fridge", "electric fan": "fan", "table fan": "fan",
   sunlight: "sun", raindrop: "drop", droplet: "drop", water: "drop", "water drop": "drop",
   vapour: "steam", vapor: "steam", "water vapour": "steam", "water vapor": "steam", evaporation: "steam",
   ocean: "sea", lake: "sea", pond: "sea", rainfall: "rain", hill: "mountain", "rain cloud": "rain",

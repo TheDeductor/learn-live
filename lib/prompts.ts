@@ -443,3 +443,16 @@ export function examMarkPrompt(classLevel: number, lang: LangCode): string {
     "- No emoji, no markdown.",
   ].join("\n");
 }
+
+/** For a student who tapped "Drawing confusing?": the same idea, with less on the board. */
+export const clearerTask = (steps: string[], parts: string[] | null = null) =>
+  [
+    "",
+    "",
+    "The student found the last drawing of this confusing. Draw the same idea again so that it is easy to read at a glance.",
+    ...(steps.length ? [`The last drawing said: ${steps.join(" | ")}`] : []),
+    "Show at most 4 things (5 labels on a ready figure), each with a short label in plain words. Leave out every object, arrow and label that the idea does not need.",
+    "The picture itself must show the main idea: what moves or changes, and where. Use another layout or figure if the last one did not show it.",
+    ...(parts ? [`On the ready figure label only these parts: ${parts.join(", ")}. Never name another part or its letter in a caption.`] : []),
+    "Each caption tells the student where to look and what it shows. Use simpler words than before, and never mention the last drawing.",
+  ].join("\n");

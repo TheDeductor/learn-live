@@ -466,6 +466,8 @@ export default function LessonApp() {
   const [marking, setMarking] = useState(false);
   /** The everyday world the drawing on the board is told through, if one was picked. */
   const [theme, setTheme] = useState<Theme | null>(null);
+  /** A board drawn a second time: both drawings, so the student can go back without a new request. */
+  const [twice, setTwice] = useState<{ first: BoardDrawing; second: BoardDrawing; points: PointQuestion[] } | null>(null);
   const [exam, setExam] = useState<Exam | null>(null);
   const [written, setWritten] = useState("");
   const [pad, setPad] = useState<Pad>(EMPTY_PAD);
@@ -1841,6 +1843,60 @@ export default function LessonApp() {
       setPhase("done");
     }
     else goShow();
+  }
+
+  /** Puts one of the two drawings of the same idea on the board. */
+  function putBoard(next: BoardDrawing, asks?: PointQuestion[]) {
+    if (!plan) return;
+    closeAsk();
+    stopStepPlayback();
+    setError(null);
+    setPad(EMPTY_PAD);
+    setStep(1);
+    setDrawing(next);
+    setPhase("board");
+    const c = courseRef.current;
+    if (c) changeCourse(withBoard(c, c.at, { drawing: next, checked: null }));
+    preparePoints(plan, next, asks);
+  }
+
+  /** For a student who finds the drawing confusing: the same idea with less on the board. The old one stays if this fails. */
+  async function drawAgain() {
+    if (!plan || !drawing || phase !== "board" || theme) return;
+    const first = drawing;
+    const myRun = runId.current;
+    const c = courseRef.current;
+    const at = c?.at ?? 0;
+    const here = () => runId.current === myRun && (courseRef.current?.at ?? 0) === at;
+    // Ringing things comes once in a lesson, so a student who has done it is not asked again.
+    const noRinging = shownRef.current || at > 0 || Boolean(c?.marks[0]);
+    const wrongIdea = at === 0 && verdict === "misconception" && misconceptionId !== null;
+    closeAsk();
+    stopStepPlayback();
+    setError(null);
+    setPhase("drawing");
+    const keepOld = (key: ErrorKey) => {
+      setPhase("board");
+      setError(key);
+    };
+    try {
+      const res = await postJson<DrawResponse>("/api/lesson", {
+        mode: "draw", classLevel, ...tongue, plan,
+        ...(c && { part: taskOfPart(c, at) }),
+        verdict: wrongIdea ? "misconception" : at === 0 && verdict && verdict !== "misconception" ? verdict : "unclear",
+        misconceptionId: wrongIdea ? misconceptionId : null,
+        studentAnswer: (at === 0 && answersSoFar.join(" ").trim().slice(0, 2000)) || "?",
+        confusing: first.kind === "svg" ? first.steps.map((s) => s.caption) : first.captions,
+      });
+      if (!here()) return;
+      if (!res.ok) return keepOld("generic");
+      light("deepseek");
+      const second: BoardDrawing = { kind: "svg", svg: res.svg, wide: res.wide, steps: res.steps, spots: res.spots };
+      setTwice({ first, second, points: noRinging ? [] : points });
+      putBoard(second, noRinging ? [] : undefined);
+    } catch (err) {
+      if (here()) keepOld(keyOf(err));
+    }
   }
 
   /** The same idea again, told through cricket, cooking or a train. */
@@ -3288,6 +3344,26 @@ export default function LessonApp() {
     );
   }
 
+  // A worked sum or a plotted graph is exact, so only a drawing can be drawn another way.
+  const drawn = !course || course.outline.parts[course.at]?.visual === "drawing" || (course.at === 0 && verdict === "misconception");
+  const other = twice && (drawing === twice.second ? twice.first : drawing === twice.first ? twice.second : null);
+  const redrawLine = theme || !drawing || !drawn ? null : other && twice ? (
+    <button
+      type="button"
+      className={styles.btnText}
+      onClick={() => {
+        setTwice({ ...twice, points });
+        putBoard(other, shownRef.current ? [] : twice.points);
+      }}
+    >
+      {other === twice.first ? t.firstDrawing : t.newDrawing}
+    </button>
+  ) : (
+    <button type="button" className={styles.btnText} onClick={() => void drawAgain()}>
+      {t.redraw}
+    </button>
+  );
+
   if (canAsk && askOpen) {
     panel = (
       <form className={styles.form} onSubmit={submitDoubt}>
@@ -3375,6 +3451,7 @@ export default function LessonApp() {
         {handsToggle}
         {consentWarn && consentLine}
         {errorLine}
+        {redrawLine}
         {course && !theme && course.at === 0 && !course.marks[0] && (
           <button type="button" className={styles.btnText} onClick={inOneDrawing}>
             {t.oneDrawing}

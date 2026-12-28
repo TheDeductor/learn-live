@@ -1,5 +1,5 @@
 import { isMove, type Move } from "./subjects";
-import { figureFor, partNamed } from "./figures";
+import { figureFor, mainParts, partNamed } from "./figures";
 import { plotScene, type Axes } from "./formula";
 import { safeEvalNumber } from "./senior/mathcheck";
 import { iconFor } from "./pictures";
@@ -207,7 +207,11 @@ const anyPoint = (v: unknown): Pt | null =>
 /** "Angle A" and "angleA" are fine names. They only have to match each other. */
 const idOf = (v: unknown) => text(v, 60).toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").replace(/^(?=\d)/, "n").slice(0, 25);
 
-export type SceneOptions = { fixExpected: boolean; stepsMin: number; stepsMax: number; photo?: Photo | null };
+export type SceneOptions = { fixExpected: boolean; stepsMin: number; stepsMax: number; photo?: Photo | null; /** The student found a drawing confusing, so this one gets few labels. */ clearer?: boolean };
+
+/** Labels on a ready figure, and on one drawn again to be clearer. */
+const FIGURE_LABELS = 8;
+const FEW_LABELS = 5;
 
 /** Stands in for the photo until it is hung (lib/pinned.ts). */
 const FRAME: SketchPath[] = [{ d: "M 0 0 L 100 0 L 100 100 Z", marker: "normal", color: "grey", fill: false }];
@@ -307,10 +311,12 @@ export function normalizeScene(
       seen.add(name);
       return [{ ...it, ...(photo && { label: name }), sketch: [], at }];
     });
+    const main = opts.clearer ? mainParts(raw.figure) : null;
+    const kept = main ? labels.filter((it) => main.includes(partOf.get(it.id) || it.id)) : labels;
     const whole: SceneItem = {
       ...BLANK, id: "whole_figure", label: "", note: "", step: 1, color: "blue", sketch: figure.paths,
     };
-    items.splice(0, items.length, whole, ...labels.slice(0, 8));
+    items.splice(0, items.length, whole, ...kept.slice(0, opts.clearer ? FEW_LABELS : FIGURE_LABELS));
     ids.clear();
     items.forEach((it) => ids.add(it.id));
   }
