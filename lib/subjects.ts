@@ -248,6 +248,10 @@ export function moveFor(subject: SubjectId | null | undefined, move: Move | unde
 
 export const isMove = (value: unknown): value is Move => (MOVES as readonly unknown[]).includes(value);
 
+/** The opening question, every part and every problem of a lesson must tell the same story. */
+export const SAME_FACTS =
+  "- Keep to the conditions the student gave. Never add one: a surface is smooth or frictionless only when the question says so, and with friction in the lesson no line may call it smooth. Use g = 10 m/s^2 everywhere, unless the question gives another value.";
+
 /** What to open the lesson with. With no subject yet, the model takes the line of the subject it finds. */
 export function startRule(subject: SubjectId | null | undefined, classLevel: number): string[] {
   const list = subject ? [subject] : subjectsForClass(classLevel);

@@ -102,7 +102,12 @@ async function handlePlan(
     let payload: Awaited<ReturnType<typeof chatJson>>;
     try {
       // Indian scripts take several times the tokens of English, so the limit is generous.
-      payload = await chatJson(messages, "lesson_plan", PLAN_SCHEMA, 3500, cut ? 30_000 : 22_000, cut ? "none" : "low", deadlineAt, attempt);
+      // A plan that is slow to come is asked for once more, without the thinking, and the first one counts.
+      let asked = 0;
+      payload = await hedged(() => {
+        const plain = cut || asked++ > 0;
+        return chatJson(messages, "lesson_plan", PLAN_SCHEMA, 3500, plain ? 30_000 : 22_000, plain ? "none" : "low", deadlineAt, attempt);
+      }, 12_000);
     } catch (err) {
       if (spare) break;
       // Thinking about a hard topic in an Indian script can take too long. The second try writes at once.

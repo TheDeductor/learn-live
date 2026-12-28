@@ -3,6 +3,7 @@ import { guardRequest } from "@/lib/guard";
 import { normalizeClassLevel } from "@/lib/bands";
 import { isLangCode, LANG_CODES, type LangCode } from "@/lib/langs";
 import { normalizePlan } from "@/lib/plan";
+import { hedged } from "@/lib/model";
 import { buildPrismBody, decideVerdict, type Judgement } from "@/lib/judge";
 
 export const maxDuration = 60;
@@ -39,12 +40,13 @@ export async function POST(req: Request) {
 
     let judgement: Judgement;
     try {
-      const response = await sarvamJson<unknown>("/v2/systemone", {
+      const deadlineAt = Date.now() + 40_000;
+      const response = await hedged(() => sarvamJson<unknown>("/v2/systemone", {
         json: buildPrismBody(plan, classLevel, lang, studentAnswer),
-        timeoutMs: 17_000,
+        timeoutMs: 15_000,
         retries: 2,
-        deadlineAt: Date.now() + 56_000,
-      });
+        deadlineAt,
+      }), 4_000);
       judgement = decideVerdict(response, validIds);
     } catch (err) {
       if (err instanceof SarvamError && (err.code === "MISSING_KEY" || err.code === "NO_CREDITS")) {

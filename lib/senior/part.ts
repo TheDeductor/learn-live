@@ -1,3 +1,4 @@
+import { SAME_FACTS } from "@/lib/subjects";
 import { MAX_PARTS, readNotation, readOutlinePart, type NotationItem, type OutlinePart } from "./outline";
 
 /** Where a drawing stands in a lesson of several parts. */
@@ -38,6 +39,7 @@ export function partTask({ question, part, index, titles, notation }: PartTask):
     ...(index > 0
       ? ["The student has just seen the part before it. Start at once with this part's own idea: no greeting, and do not explain the earlier ideas again."]
       : []),
+    SAME_FACTS,
     ...notationLines(notation),
   ].join("\n");
 }

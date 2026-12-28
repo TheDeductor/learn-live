@@ -385,6 +385,11 @@ describe("boards that are not boxes and arrows", () => {
     expect(["Why do onion prices rise when the crop fails?", "పంట దెబ్బతింటే ఉల్లి ధర ఎందుకు పెరుగుతుంది?", "Why does the price of umbrellas rise in the rainy season?", "Demand shifts right", "Law of demand", "பருவ காலங்கள் ஏன் மாறுகின்றன?", "Why do we have seasons?", "वर्षा ऋतु में छाते महँगे क्यों?"].map(bestFigure)).toEqual(["supply_falls", "supply_falls", null, "demand_rises", null, "seasons", "seasons", null]);
   });
 
+  it("knows a lesson on summer and winter in every language", () => {
+    expect(["सर्दी और गर्मी क्यों होती है?", "सर्दी-गर्मी का कारण", "వేసవి, చలికాలం ఎందుకు వస్తాయి?", "கோடை காலமும் குளிர்காலமும் ஏன் வருகின்றன?"].map(bestFigure)).toEqual(["seasons", "seasons", "seasons", "seasons"]);
+    expect(["गर्मी से धातु क्यों फैलती है?", "सर्दी में साँस से भाप क्यों निकलती है?"].map(bestFigure)).not.toContain("seasons");
+  });
+
   it("refuses a market whose curves slope the wrong way", () => {
     const steps = ["One.", "Two.", "Three."].map((caption) => ({ caption, highlight: "", fix: false }));
     const line = (id: string, label: string, from: number[], to: number[]) => ({ id, label, points: [from, to], step: 1, color: "blue" });
