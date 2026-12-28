@@ -80,8 +80,8 @@ export function aloud(text: string, lang: LangCode): string {
     // Below zero: -5, (-3), = -2.
     .replace(new RegExp(`([(=,:;<>+×÷/*]\\s*)-\\s?${RIGHT}`, "gu"), `$1${w.minus} `)
     .replace(new RegExp(`(^|\\s)-${RIGHT}`, "gu"), `$1${w.minus} `)
-    .replace(/\^\{?2\}?(?![\d.])/g, "²")
-    .replace(/\^\{?3\}?(?![\d.])/g, "³")
+    .replace(/\^\{?2\}?(?!\d|\.\d)/g, "²")
+    .replace(/\^\{?3\}?(?!\d|\.\d)/g, "³")
     .replace(/²(?![⁰¹²³⁴-⁹])/g, ` ${w.squared} `)
     .replace(/³(?![⁰¹²³⁴-⁹])/g, ` ${w.cubed} `)
     .replace(/\^\(?(-?)(\w+)\)?/g, (_, sign: string, p: string) => ` ${w.power} ${sign ? `${w.minus} ` : ""}${p} `)

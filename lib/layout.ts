@@ -27,7 +27,10 @@ export function layoutScene(scene: Scene, W = TALL_W, spots?: Spot[]): string {
     taken.push(...lines.map((l) => l.box));
     top = 42;
   }
-  const bottom = scene.wrong_idea ? 250 : H - MARGIN;
+  // On a phone the names of a figure are small, so its board is only as high as they need. A lower board is shown larger.
+  const names = Math.ceil((scene.items.length - 1) / 2);
+  const low = scene.layout === "labelled" && !wide && !scene.photo ? top + Math.max(178, names * 50) : H;
+  const bottom = Math.min(scene.wrong_idea ? 250 : H - MARGIN, low);
   const area: Box = { x1: MARGIN, y1: top, x2: W - MARGIN, y2: bottom };
 
   const placed = new Map<string, Placed>();
@@ -387,8 +390,8 @@ export function layoutScene(scene: Scene, W = TALL_W, spots?: Spot[]): string {
       const oneLine = fit(text, room, 15, 1);
       return estimateTextWidth(text, oneLine.size) <= room ? oneLine : fit(text, room, 13, 2);
     };
-    const wrong = setLines(strip(scene.wrong_idea), W / 4 + 2, 258, "middle");
-    const right = setLines(strip(scene.right_idea), (W * 3) / 4 - 2, 258, "middle");
+    const wrong = setLines(strip(scene.wrong_idea), W / 4 + 2, bottom + 8, "middle");
+    const right = setLines(strip(scene.right_idea), (W * 3) / 4 - 2, bottom + 8, "middle");
     wrong.forEach((l) => put(fixStep, textSvg(l, RED)));
     for (const l of wrong) {
       const y = l.y - l.size * 0.32;

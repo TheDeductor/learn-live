@@ -220,3 +220,8 @@ export function setCachedTts(key: string, audioBase64: string): void {
 export function clearTtsCache(): void {
   ttsCache.clear();
 }
+
+/** English units the voice would spell out: "10 m/s squared" is said as "10 metres per second squared". */
+export function unitsAloud(text: string): string {
+  return text.replace(/(\d) ?(km\/h|m\/s)(?![\w/])/g, (_, digit: string, unit: string) => `${digit} ${unit === "m/s" ? "metres per second" : "kilometres per hour"}`);
+}

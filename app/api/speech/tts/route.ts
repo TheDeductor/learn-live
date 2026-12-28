@@ -13,6 +13,7 @@ import {
   normalizeTtsText,
   setCachedTts,
   speakerForLang,
+  unitsAloud,
   TTS_ALLOWED_SPEAKERS,
   TTS_DEFAULT_PACE,
   TTS_MAX_CHARS,
@@ -86,7 +87,7 @@ export async function POST(req: Request) {
     const key = ttsCacheKey({ model: TTS_MODEL, lang, speaker, pace, text });
     const cached = getCachedTts(key);
     if (cached) {
-      return Response.json({ audioBase64: cached, mime: "audio/wav", cached: true });
+      return Response.json({ audioBase64: cached, mime: "audio/mpeg", cached: true });
     }
 
     const overspent = spendOne("voice");
@@ -96,11 +97,13 @@ export async function POST(req: Request) {
     // A silent teacher is worse than a second call: one that hangs is asked for again.
     const payload = await hedged(() => sarvamJson<TtsResponse>("/text-to-speech", {
       json: {
-        text,
+        text: lang === "en-IN" ? unitsAloud(text) : text,
         language_code: lang,
         speaker,
         model: TTS_MODEL,
         pace,
+        // A third of the size of WAV, so the teacher starts sooner on a slow connection.
+        output_audio_codec: "mp3",
       },
       timeoutMs: 12_500,
       retries: 1,
@@ -115,7 +118,7 @@ export async function POST(req: Request) {
     }
 
     setCachedTts(key, first);
-    return Response.json({ audioBase64: first, mime: "audio/wav", cached: false });
+    return Response.json({ audioBase64: first, mime: "audio/mpeg", cached: false });
   } catch (err) {
     return apiErrorResponse(err);
   }

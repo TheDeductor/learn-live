@@ -107,7 +107,7 @@ async function handlePlan(
       payload = await hedged(() => {
         const plain = cut || asked++ > 0;
         return chatJson(messages, "lesson_plan", PLAN_SCHEMA, 3500, plain ? 30_000 : 22_000, plain ? "none" : "low", deadlineAt, attempt);
-      }, 12_000);
+      }, lang === "en-IN" ? 12_000 : 7_000);
     } catch (err) {
       if (spare) break;
       // Thinking about a hard topic in an Indian script can take too long. The second try writes at once.
@@ -129,8 +129,10 @@ async function handlePlan(
       if (!stray.length || attempt > 0) return Response.json({ plan: ready });
       spare = ready;
       errors.push(englishLeft(stray, lang));
+      console.error("[plan] some English left:", stray.join(", "));
       continue;
     }
+    console.error("[plan] not accepted:", raw ? planErrors.join("; ") : "not JSON");
     errors.push(...(planErrors.length ? planErrors : ["Reply was not valid JSON."]));
   }
 

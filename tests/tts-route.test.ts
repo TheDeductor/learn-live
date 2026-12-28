@@ -27,7 +27,7 @@ describe("POST /api/speech/tts", () => {
     expect(first.status).toBe(200);
     expect(await first.json()).toEqual({
       audioBase64: "UklGRgAA",
-      mime: "audio/wav",
+      mime: "audio/mpeg",
       cached: false,
     });
 
@@ -38,6 +38,7 @@ describe("POST /api/speech/tts", () => {
       speaker: "ishita_hi_edtech",
       model: "bulbul:v4-flash",
       pace: 0.95,
+      output_audio_codec: "mp3",
     });
 
     // Extra whitespace normalizes to the same cache key and saves credits.
@@ -45,7 +46,7 @@ describe("POST /api/speech/tts", () => {
     expect(second.status).toBe(200);
     expect(await second.json()).toEqual({
       audioBase64: "UklGRgAA",
-      mime: "audio/wav",
+      mime: "audio/mpeg",
       cached: true,
     });
     expect(fn).toHaveBeenCalledTimes(1);
@@ -75,13 +76,13 @@ describe("POST /api/speech/tts", () => {
       pace: 1.0,
     });
     expect(r1.status).toBe(200);
-    expect(await r1.json()).toEqual({ audioBase64: "AAA=", mime: "audio/wav", cached: false });
+    expect(await r1.json()).toEqual({ audioBase64: "AAA=", mime: "audio/mpeg", cached: false });
     expect(callBody(fn, 0).speaker).toBe("meenakshi_ta_narration");
     expect(callBody(fn, 0).pace).toBe(1.0);
 
     const r2 = await post({ text: "Hello", lang: "en-IN", pace: 1.0 });
     expect(r2.status).toBe(200);
-    expect(await r2.json()).toEqual({ audioBase64: "BBB=", mime: "audio/wav", cached: false });
+    expect(await r2.json()).toEqual({ audioBase64: "BBB=", mime: "audio/mpeg", cached: false });
     expect(callBody(fn, 1).speaker).toBe("aparna_en_edtech");
     expect(fn).toHaveBeenCalledTimes(2);
   });

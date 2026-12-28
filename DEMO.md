@@ -1,28 +1,29 @@
-# Demo script (about 3 minutes)
+# Demo script (about 4 minutes)
 
 Live app: https://learn-live-one.vercel.app
 
+It follows the demo video, so the video can take over at any point.
+
 ## Before you start
 - Use a laptop, Chrome, full screen, sound on. Open the page once and allow the microphone.
-- Choose **English** first: the app opens in Hindi.
+- The app opens in Hindi. The first lesson is in Hindi, so leave it.
 - Try "Talk freely" in the real room. If the teacher keeps stopping on its own, use earphones or the Speak button.
 - Do not start many lessons in the same minute: the AI service limits calls.
-- Keep the backup video open in another tab.
+- Keep the backup video open in another tab, and a phone ready with the app open.
 
 ## What to do and say
 
 | Time | Do | Say |
 |---|---|---|
-| 0:00 | First screen. Ring the brass bell by the clock | "Students often know the wrong thing, and a video cannot notice that. This teacher asks first, finds the wrong idea, and fixes it on a whiteboard." |
-| 0:15 | **Ready lessons**, then "How does a bulb light up?" | "It starts by asking what I already think." |
-| 0:25 | Type: *The bulb uses up the current, so nothing goes back to the cell.* Send. If the internet is slow, tap the same idea in the list instead: it is recorded. | "This is a very common mistake. Sarvam Prism works out which wrong idea I have." |
-| 0:35 | Let step 1 play, turn on **Talk freely**, press Next | "The drawing is made for my mistake. Red is the step that fixes it." |
-| 0:55 | Interrupt out loud: *Can the bulb glow with only one wire?* | Stay quiet while the teacher answers. "I just spoke. It stopped, answered, and went back to the step." |
-| 1:25 | Next, to the red step | Let the teacher speak. |
-| 1:45 | **Check question**, then ring the part it asks for | "I answer by drawing on the board, not only by picking options." |
-| 2:05 | Answer the check question | |
-| 2:15 | **Now you teach me**: explain it in two sentences | "The best test is teaching it back. It tells me what I left out." |
-| 2:45 | **New lesson**, then tap हिंदी, తెలుగు, தமிழ் | "All of it works in four languages, for Class 1 to 12, using six Sarvam products." |
+| 0:00 | Class 8, विज्ञान. Type: *सर्दी और गर्मी क्यों होती है?* | "Students often know the wrong thing, and a video cannot notice that. This teacher asks first." |
+| 0:20 | Answer: *गर्मी में पृथ्वी सूरज के पास होती है* | "A very common mistake: in summer the Earth is close to the Sun. Sarvam Prism works out which wrong idea I have." |
+| 0:35 | Next, to the red step | "The drawing is made for my mistake. Red is the step that fixes it." |
+| 1:15 | Answer the check question | |
+| 1:30 | **New lesson**, English, Class 11, Physics. Type: *A 5 kg block rests on a slope of 30 degrees. Show all the forces on it.* Answer: *Only gravity acts on it* | "The same teacher for Class 11, with an exact figure and real numbers." |
+| 2:00 | Turn on **Talk freely**, press Next, and interrupt out loud: *Why does friction act up the slope, and not down?* | Stay quiet while the teacher answers. "I just spoke. It stopped, answered, and went back to the step." |
+| 2:40 | Go through the check question to part 2 | "The sum is solved line by line. It is solved a second time on its own, and the answers must agree." |
+| 3:15 | On the phone: తెలుగు, Class 12, Economics. Type: *పంట దెబ్బతింటే ఉల్లి ధర ఎందుకు పెరుగుతుంది?* | "Why onions cost more when the crop fails, in Telugu, on a phone." |
+| 3:50 | Back to the laptop | "Four languages, Class 1 to 12, built with Sarvam AI." |
 
 ## If there is time, or someone asks
 - **Notes picture:** after the check question, "Save or share my notes".
@@ -33,7 +34,9 @@ Live app: https://learn-live-one.vercel.app
 - **The teacher's clothes:** change the subject or class on the first screen.
 
 ## If something goes wrong
-- **Slow or no internet AI:** tap an idea from the list, and the whole lesson plays from recordings. Skip "Talk freely" and "Now you teach me".
+- **The teacher is silent:** the words are on the board, so read the line out yourself and press Next. After 8 seconds the page stops waiting for the voice. If it comes late, it still plays.
+- **The drawing takes more than 20 seconds:** say "it is drawing this one live", and open the video at the same lesson.
+- **Slow or no internet AI:** open **Ready lessons**, choose "How does a bulb light up?" and tap an idea from the list. The whole lesson plays from recordings. Skip "Talk freely" and "Now you teach me".
 - **The microphone does not work:** press "Ask about this step" and type.
 - **The app does not open:** play the backup video.
 
