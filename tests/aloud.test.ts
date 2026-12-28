@@ -1,3 +1,4 @@
+import { unitsAloud } from "@/lib/speech";
 import { describe, expect, it } from "vitest";
 import { aloud, FORMAL_TERMS, SPOKEN_TERMS, spokenMaths } from "@/lib/aloud";
 
@@ -86,5 +87,15 @@ describe("spokenMaths (everyday Indian classroom TTS)", () => {
     expect(spokenMaths(aloud("The answer is 8 - 3 = 5.", "en-IN"), "en-IN")).toBe(
       "The answer is 8 minus 3 equals 5.",
     );
+  });
+});
+
+describe("units", () => {
+  it("reads a unit at the end of a sentence", () => {
+    expect(aloud("Take g = 10 m/s^2. Then W = 50 N.", "en-IN")).toBe("Take g = 10 m/s squared. Then W = 50 N.");
+    expect(aloud("x^2.5 is not a square", "en-IN")).not.toContain("squared");
+  });
+  it("says metres per second in full", () => {
+    expect(unitsAloud("g = 10 m/s squared, at 36 km/h.")).toBe("g = 10 metres per second squared, at 36 kilometres per hour.");
   });
 });

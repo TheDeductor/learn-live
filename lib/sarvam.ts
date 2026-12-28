@@ -92,11 +92,14 @@ async function sarvamRequest<T>(
     const callTimeout = Math.max(100, Math.min(timeoutMs, remaining));
 
     let res: Response;
+    let text: string;
     try {
       res = await fetch(SARVAM_BASE + path, {
         ...buildInit(key),
         signal: AbortSignal.timeout(callTimeout),
       });
+      // The time limit also covers the body: a reply can start and then stall.
+      text = await res.text();
     } catch (err) {
       const isTimeout =
         err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
@@ -108,7 +111,6 @@ async function sarvamRequest<T>(
       continue;
     }
 
-    const text = await res.text();
     if (res.ok) {
       try {
         return JSON.parse(text) as T;

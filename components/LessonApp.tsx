@@ -76,6 +76,8 @@ const NO_PHOTO: (SubjectId | undefined)[] = ["maths", "english", "computer", "ec
 const MAX_MISSES = 2;
 /** After a spoken answer, a moment for one more question before the lesson goes on. */
 const RESUME_MS = 1400;
+/** After this long without a voice, the page stops saying that the teacher is getting ready to speak. */
+const VOICE_PATIENCE_MS = 8_000;
 const NEXT_STEP_PAUSE_MS = 700;
 const COMBINED_INPUT_MAX = 4000;
 
@@ -559,6 +561,7 @@ export default function LessonApp() {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ text: trimmed, lang: talk, pace }),
+            signal: AbortSignal.timeout(30_000),
           });
           if (!res.ok) return null;
           const data = (await res.json()) as Partial<TtsResponse>;
@@ -879,8 +882,19 @@ export default function LessonApp() {
       if (cancelled) return;
       setAudioState("loading");
 
+      const patience = window.setTimeout(() => {
+        // The student can read on. If the voice still comes, it is played.
+        if (cancelled) return;
+        setAudioState("fallback");
+        scheduleAdvance();
+      }, VOICE_PATIENCE_MS);
       const url = await fetchTtsAudio(caption, myRun);
+      window.clearTimeout(patience);
       if (cancelled) return;
+      if (fallbackTimerRef.current !== null) {
+        window.clearTimeout(fallbackTimerRef.current);
+        fallbackTimerRef.current = null;
+      }
       if (!url) {
         setAudioState("fallback");
         scheduleAdvance();
@@ -955,7 +969,11 @@ export default function LessonApp() {
       await Promise.resolve();
       if (cancelled) return;
       setAudioState("loading");
+      const patience = window.setTimeout(() => {
+        if (!cancelled) setAudioState("fallback");
+      }, VOICE_PATIENCE_MS);
       const url = await fetchTtsAudio(spokenLine, myRun);
+      window.clearTimeout(patience);
       if (cancelled) return;
       if (!url) {
         setAudioState("fallback");
