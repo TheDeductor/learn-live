@@ -14,9 +14,10 @@ export function drawingFromScene(
   fixExpected: boolean,
   subject?: SubjectId,
   photo?: Photo | null,
+  clearer = false,
 ): { drawing: Drawing; errors: [] } | { drawing: null; errors: string[] } {
   const band = bandForClass(classLevel);
-  const { scene, errors } = normalizeScene(raw, { fixExpected, stepsMin: band.stepsMin, stepsMax: band.stepsMax, photo });
+  const { scene, errors } = normalizeScene(raw, { fixExpected, stepsMin: band.stepsMin, stepsMax: band.stepsMax, photo, clearer });
   if (!scene) return { drawing: null, errors };
   // The layout output still goes through the same safety checks as model SVG.
   const spots: Spots = { tall: [], wide: [] };

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { layoutScene, MAX_SCENE_TEXTS, WIDE_W } from "@/lib/layout";
 import { LAYOUTS, normalizeScene, placePath } from "@/lib/scene";
 import { fit } from "@/lib/ink";
-import { bestFigure, figureFits, figureSuits, FIGURES, partNamed } from "@/lib/figures";
+import { bestFigure, figureFits, figureSuits, FIGURES, mainParts, partNamed } from "@/lib/figures";
 import { ICONS } from "@/lib/icons";
 import { iconFor } from "@/lib/pictures";
 import PICTURES from "@/lib/pictures.json";
@@ -376,6 +376,17 @@ describe("boards that are not boxes and arrows", () => {
     const raw = { figure: "incline_forces", title: "बल", steps, items: [item("a", "भार", "Weight", "weight_into_slope"), item("b", "घर्षण", "Friction", "friction")] };
     const { scene } = normalizeScene(raw, { fixExpected: false, stepsMin: 3, stepsMax: 6 });
     expect(scene!.items[1].at).toEqual(FIGURES.incline_forces.parts.weight);
+  });
+
+  it("labels only the main parts when a drawing was confusing", () => {
+    const parts = Object.keys(FIGURES.supply_falls.parts);
+    const steps = ["One.", "Two.", "Three."].map((caption) => ({ caption, highlight: "", fix: false }));
+    const items = parts.map((part) => ({ id: part, label: part.replace(/_/g, " "), english: part.replace(/_/g, " "), part, step: 1, color: "blue" }));
+    const raw = { figure: "supply_falls", title: "Supply falls", steps, items };
+    const names = (clearer: boolean) => normalizeScene(raw, { fixExpected: false, stepsMin: 3, stepsMax: 6, clearer }).scene!.items.slice(1).map((it) => it.id);
+    expect(names(false)).toEqual(parts);
+    expect(names(true)).toEqual(["demand", "old_supply", "new_supply", "old_price", "new_price"]);
+    for (const name of ["supply_falls", "demand_rises", "heart_parts"] as const) expect(Object.keys(FIGURES[name].parts)).toEqual(expect.arrayContaining(mainParts(name)!));
   });
 
   it("never ends a cut name in half a bracket", () => {

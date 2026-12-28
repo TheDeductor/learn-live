@@ -878,6 +878,14 @@ export function partNamed(chosen: string, english: string, parts: string[]): str
   return same.length === 1 ? same[0] : chosen;
 }
 
+/** The parts that carry the idea, for figures whose full set of labels is a lot to read. */
+const MAIN_PARTS: Partial<Record<FigureName, string[]>> = {
+  heart_parts: ["right_atrium", "left_atrium", "right_ventricle", "left_ventricle", "aorta"],
+  supply_falls: ["demand", "old_supply", "new_supply", "old_price", "new_price"],
+  demand_rises: ["supply", "old_demand", "new_demand", "old_price", "new_price"],
+};
+export const mainParts = (name: unknown): string[] | null => (typeof name === "string" && MAIN_PARTS[name as FigureName]) || null;
+
 export function figureFor(name: unknown): Figure | null {
   return typeof name === "string" && Object.hasOwn(FIGURES, name) ? FIGURES[name as FigureName] : null;
 }

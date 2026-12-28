@@ -27,6 +27,26 @@ const goodDraw = JSON.stringify({
   captions: ["Step 1: plants make food.", "Step 2: fix it.", "Step 3: plants give oxygen."],
 });
 
+describe("a drawing the student found confusing", () => {
+  const draw = async (extra: object) => {
+    const fn = mockFetch([{ body: chatReply(goodDraw) }, { body: chatReply(goodDraw) }, { body: chatReply(goodDraw) }]);
+    await post({ ...drawBase, verdict: "unclear", misconceptionId: null, ...extra });
+    return JSON.stringify(callBody(fn, 0).messages);
+  };
+
+  it("asks for a simpler drawing and says what the last one said", async () => {
+    const sent = await draw({ confusing: ["Look at the leaf.", 7, "x".repeat(900)] });
+    expect(sent).toContain("found the last drawing of this confusing");
+    expect(sent).toContain("Look at the leaf.");
+    expect(sent).not.toContain("x".repeat(301));
+  });
+
+  it("says nothing of it for a first drawing", async () => {
+    expect(await draw({})).not.toContain("confusing. Draw the same idea");
+    expect(await draw({ confusing: "yes" })).not.toContain("confusing. Draw the same idea");
+  });
+});
+
 describe("POST /api/lesson mode=plan", () => {
   it("returns a valid plan and calls DeepSeek with the model, schema and band", async () => {
     const fn = mockFetch([{ body: chatReply(JSON.stringify(testPlan)) }]);

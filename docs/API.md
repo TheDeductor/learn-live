@@ -30,7 +30,7 @@ In the tables below, `classLevel` is 1 to 12 and `lang` is `hi-IN`, `te-IN`, `ta
 | `POST /api/opener` | `{ classLevel, lang, subject?, input }` | `{ topic, school_topic, ask_first, picture }` | 20 s |
 | `POST /api/lesson`, plan | `{ mode: "plan", classLevel, lang, input }`, input 2 to 4000 characters | `{ plan }` | 60 s |
 | `POST /api/judge` | `{ classLevel, lang, plan, studentAnswer }`, answer up to 2000 characters | `{ verdict, misconceptionId, confidence, probabilities, degraded? }` | 60 s |
-| `POST /api/lesson`, draw | `{ mode: "draw", classLevel, lang, plan, verdict, misconceptionId, studentAnswer }` | `{ ok: true, svg, steps, ... }`, or `{ ok: false, fallback: true, captions }` | 60 s |
+| `POST /api/lesson`, draw | `{ mode: "draw", classLevel, lang, plan, verdict, misconceptionId, studentAnswer, confusing? }`, `confusing` is the list of captions of a drawing the student wants drawn more simply | `{ ok: true, svg, steps, ... }`, or `{ ok: false, fallback: true, captions }` | 60 s |
 | `POST /api/chat` | `{ classLevel, lang, plan?, messages }`, 1 to 8 messages | `{ reply }` | 30 s |
 | `POST /api/senior/outline` | `{ classLevel, lang, subject?, input, detail? }`, class 10 to 12, `detail` is `normal` or `more` | `{ outline }`, or `{ outline: null }` when one lesson is enough | 45 s |
 | `POST /api/senior/part` | `{ classLevel, lang, subject?, part }`, class 10 to 12, for a graph or a worked solution | `{ drawing, checked }` | 60 s |
