@@ -4,7 +4,7 @@
 
 A stuck student usually has a wrong idea, and a longer explanation does not remove it. Cap Off asks what the student already thinks, finds the wrong idea, then draws and speaks the lesson that fixes it.
 
-**[Open the live app](https://learn-live-one.vercel.app)** · [Demo script](DEMO.md) · [How it works, in one page](https://learn-live-one.vercel.app/how-it-works)
+**[Open the live app](https://learn-live-one.vercel.app)** · [Demo script](DEMO.md) · [Video script](VIDEO.md) · [How it works, in one page](https://learn-live-one.vercel.app/how-it-works)
 
 ![A lesson on how a bulb lights up. The red line on the board corrects the student's idea, and the notebook shows a spoken question with the teacher's answer.](docs/images/lesson.jpg)
 
@@ -26,7 +26,7 @@ Ready lessons are recorded, so this works even when the AI services are slow.
 |---|---|---|
 | **Your doubt** | Types it, says it, or photographs a textbook page | Starts from a problem, an experiment or a story |
 | **Your idea** | Says what they already think | Compares it with common wrong ideas. If unsure, asks once more instead of guessing |
-| **The drawing** | Watches, and can interrupt by speaking | Draws and speaks each step. A red step fixes the wrong idea |
+| **The drawing** | Watches, can interrupt by speaking, and can ask for a clearer drawing | Draws and speaks each step. A red step fixes the wrong idea |
 | **Quick check** | Rings a part on the board and answers a question | Says why the answer is right, or goes back to the board |
 
 After the lesson, the student can take a quiz, teach the idea back, draw it from memory, hear it told through cricket, cooking or a train, or save the notes as a picture. Classes 9 to 12 can also write a 3-mark exam answer and have it marked.

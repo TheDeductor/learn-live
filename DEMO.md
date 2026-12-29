@@ -1,8 +1,8 @@
-# Demo script (about 4 minutes)
+# Cap Off: live demo script (about 4 minutes)
 
 Live app: https://learn-live-one.vercel.app
 
-It follows the demo video, so the video can take over at any point.
+For showing it live. The recorded video has its own [script](VIDEO.md), with the same three lessons, so the video can take over at any point.
 
 ## Before you start
 - Use a laptop, Chrome, full screen, sound on. Open the page once and allow the microphone.
@@ -26,6 +26,7 @@ It follows the demo video, so the video can take over at any point.
 | 3:50 | Back to the laptop | "Four languages, Class 1 to 12, built with Sarvam AI." |
 
 ## If there is time, or someone asks
+- **A confusing drawing:** tap "Drawing confusing? Draw it another way" under the board (about 4 to 7 seconds). "Show the first drawing" goes back.
 - **Notes picture:** after the check question, "Save or share my notes".
 - **Same idea through cricket:** tap Cricket on the result screen (about 5 to 15 seconds).
 - **A real photo, pinned and labelled:** ask *What was the Great Bath of Mohenjo-daro?* Things a camera can show get a photo with its credit. How something works gets a drawing: try *How does a bimetallic strip bend when heated?*
