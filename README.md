@@ -1,8 +1,8 @@
-# Whiteboard Teacher
+# Cap Off
 
 **A teacher who asks before explaining.** For Indian school students in Classes 1 to 12, in Hindi, Telugu, Tamil and English.
 
-A stuck student usually has a wrong idea, and a longer explanation does not remove it. Whiteboard Teacher asks what the student already thinks, finds the wrong idea, then draws and speaks the lesson that fixes it.
+A stuck student usually has a wrong idea, and a longer explanation does not remove it. Cap Off asks what the student already thinks, finds the wrong idea, then draws and speaks the lesson that fixes it.
 
 **[Open the live app](https://learn-live-one.vercel.app)** · [Demo script](DEMO.md) · [How it works, in one page](https://learn-live-one.vercel.app/how-it-works)
 

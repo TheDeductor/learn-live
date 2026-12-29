@@ -22,9 +22,12 @@ describe("the app's words", () => {
   it.each(LANG_CODES)("%s has every text, in its own script", (lang) => {
     const all = texts(STRINGS[lang]);
     expect(all.map(([path]) => path)).toEqual(texts(STRINGS["en-IN"]).map(([path]) => path));
-    for (const [path, text] of all) expect(text, path).toMatch(SCRIPT[lang]);
+    // A brand is written the same way in every language.
+    expect(STRINGS[lang].app).toBe("Cap Off");
+    const words = all.filter(([path]) => path !== ".app");
+    for (const [path, text] of words) expect(text, path).toMatch(SCRIPT[lang]);
     // Only the maker's name stays in English.
-    const left = strayEnglish(all.map(([, text]) => text), lang).filter((w) => w !== "Sarvam");
+    const left = strayEnglish(words.map(([, text]) => text), lang).filter((w) => w !== "Sarvam");
     expect(left).toEqual([]);
   });
 
