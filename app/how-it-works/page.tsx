@@ -3,7 +3,7 @@ import Link from "next/link";
 import styles from "./page.module.css";
 
 export const metadata: Metadata = {
-  title: "How Whiteboard Teacher works",
+  title: "How Cap Off works",
   description: "The problem, the lesson from start to finish, and where each of the six Sarvam products does its work.",
 };
 
@@ -31,7 +31,7 @@ export default function HowItWorks() {
         <header className={styles.head}>
           <h1>A teacher who asks before explaining</h1>
           <p>
-            A student who is stuck usually has a wrong idea, and a longer explanation does not remove it. In a full classroom nobody has time to find it. Whiteboard Teacher finds the
+            A student who is stuck usually has a wrong idea, and a longer explanation does not remove it. In a full classroom nobody has time to find it. Cap Off finds the
             wrong idea first, then draws the lesson that fixes it, in the student&apos;s own language, for Classes 1 to 12.
           </p>
           <Link href="/" className={styles.open}>

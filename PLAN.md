@@ -1,4 +1,4 @@
-# AI Whiteboard Teacher — Detailed Plan
+# Cap Off: detailed plan
 
 > **This is the first plan, from 26 December 2026, kept as a record.** The app has changed since. For how it works now, read [README.md](README.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
@@ -163,7 +163,7 @@ Single page, two columns on a laptop; whiteboard on top on a phone.
 
 ```
 ┌──────────────────────────────────────────────────────────────────────┐
-│  Whiteboard Teacher      Class [7 ▾]  Language [हिंदी ▾]  [New]      │
+│  Cap Off                 Class [7 ▾]  Language [हिंदी ▾]  [New]      │
 │  [✓ Document AI] [✓ DeepSeek] [✓ 105B] [✓ Saaras] [✓ Bulbul] [✓ Prism]│
 ├───────────────────────────────────┬──────────────────────────────────┤
 │                                   │  TEACHER                         │

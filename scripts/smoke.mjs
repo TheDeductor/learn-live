@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Smoke test for the six Sarvam products used by AI Whiteboard Teacher.
+// Smoke test for the six Sarvam products used by Cap Off.
 //
 // Usage:
 //   npm run smoke                 # run all six

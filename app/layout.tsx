@@ -62,9 +62,9 @@ const fontVariables = [ui, uiDevanagari, uiTelugu, uiTamil, hand, telugu, tamil]
   .join(" ");
 
 export const metadata: Metadata = {
-  title: "Whiteboard Teacher",
+  title: "Cap Off",
   description: "A patient teacher who draws your doubt step by step, in your language.",
-  appleWebApp: { capable: true, title: "Whiteboard" },
+  appleWebApp: { capable: true, title: "Cap Off" },
 };
 
 export const viewport: Viewport = { themeColor: "#2c6379" };

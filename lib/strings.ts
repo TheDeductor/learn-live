@@ -4,7 +4,7 @@ import type { Move, SubjectId } from "./subjects";
 
 /** Every word the app itself shows, in each language. The lesson's own words come from the teacher. */
 const EN = {
-  app: "Whiteboard Teacher",
+  app: "Cap Off",
   stages: ["Your doubt", "Your idea", "The drawing", "Quick check"],
   progress: "Lesson progress",
   newLesson: "New lesson",
@@ -319,7 +319,7 @@ export type Strings = typeof EN;
 export type ErrorKey = keyof Strings["errors"];
 
 const HI: Strings = {
-  app: "व्हाइटबोर्ड टीचर",
+  app: "Cap Off",
   stages: ["आपका सवाल", "आपका विचार", "चित्र", "छोटी जाँच"],
   progress: "पाठ की प्रगति",
   newLesson: "नया पाठ",
@@ -630,7 +630,7 @@ const HI: Strings = {
 };
 
 const TE: Strings = {
-  app: "వైట్‌బోర్డ్ టీచర్",
+  app: "Cap Off",
   stages: ["మీ సందేహం", "మీ ఆలోచన", "బొమ్మ", "చిన్న పరీక్ష"],
   progress: "పాఠం పురోగతి",
   newLesson: "కొత్త పాఠం",
@@ -941,7 +941,7 @@ const TE: Strings = {
 };
 
 const TA: Strings = {
-  app: "வெண்பலகை டீச்சர்",
+  app: "Cap Off",
   stages: ["உங்கள் சந்தேகம்", "உங்கள் எண்ணம்", "படம்", "சிறு சோதனை"],
   progress: "பாடத்தின் முன்னேற்றம்",
   newLesson: "புதிய பாடம்",
